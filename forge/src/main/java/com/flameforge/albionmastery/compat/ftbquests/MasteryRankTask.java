@@ -2,9 +2,6 @@ package com.flameforge.albionmastery.compat.ftbquests;
 
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.api.MasteryRankApi;
-import com.flameforge.albionmastery.client.ClientMasteryCache;
-import com.flameforge.albionmastery.client.rank.ClientRank;
-import com.flameforge.albionmastery.client.screen.MasteryScreen;
 import com.flameforge.albionmastery.mastery.rank.MasteryRank;
 import com.flameforge.albionmastery.mastery.rank.MasteryRankTracker;
 import dev.architectury.hooks.level.entity.PlayerHooks;
@@ -13,13 +10,11 @@ import dev.ftb.mods.ftblibrary.config.NameMap;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.ui.Button;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
-import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.TeamData;
 import dev.ftb.mods.ftbquests.quest.task.Task;
 import dev.ftb.mods.ftbquests.quest.task.TaskType;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -27,8 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.Locale;
 
@@ -64,6 +57,9 @@ public final class MasteryRankTask extends Task {
 
     /** 登记后的任务类型，见 {@link FtbQuestsBridge#register()}。 */
     static TaskType type;
+
+    // 专用服务端上一直是 null；任务界面的那几个方法只在客户端被调
+    private static RankTaskClientView clientView;
 
     /** 比较哪个指标。 */
     public enum Metric {
@@ -281,7 +277,6 @@ public final class MasteryRankTask extends Task {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void fillConfigGroup(ConfigGroup config) {
         super.fillConfigGroup(config);
         config.addEnum("metric", metric, v -> metric = v, METRICS);
@@ -291,7 +286,6 @@ public final class MasteryRankTask extends Task {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public Component getAltTitle() {
         long target = target();
         if (metric == Metric.RANK) {
@@ -305,10 +299,13 @@ public final class MasteryRankTask extends Task {
      * 按段位任务画目标段位的徽章；按段位经验的任务画这么多经验对应的段位。
      */
     @Override
-    @OnlyIn(Dist.CLIENT)
     public Icon getAltIcon() {
         long target = target();
-        return RankEmblemIcon.of(metric == Metric.RANK ? (int) target : MasteryRank.rankFor(target));
+        RankTaskClientView view = clientView;
+        if (view == null) {
+            return super.getAltIcon();
+        }
+        return view.emblem(metric == Metric.RANK ? (int) target : MasteryRank.rankFor(target));
     }
 
     /**
@@ -316,7 +313,6 @@ public final class MasteryRankTask extends Task {
      * 按段位经验的任务在编辑模式下还会提醒目标值是否设得完成不了，见 {@link #addRankXpWarnings}。
      */
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void addMouseOverText(TooltipList list, TeamData teamData) {
         super.addMouseOverText(list, teamData);
         long target = target();
@@ -330,11 +326,15 @@ public final class MasteryRankTask extends Task {
                     formatNumber(target), MasteryRank.name(MasteryRank.rankFor(target))).withStyle(ChatFormatting.GRAY));
             addRankXpWarnings(list, target);
         }
-        int selfRank = ClientRank.selfRank();
+        RankTaskClientView view = clientView;
+        if (view == null) {
+            return;
+        }
+        int selfRank = view.selfRank();
         list.add(Component.translatable(LANG + ".hover.self_rank",
                 MasteryRank.name(selfRank), Integer.toString(selfRank)).withStyle(ChatFormatting.YELLOW));
         list.add(Component.translatable(LANG + ".hover.self_rank_xp",
-                formatNumber(ClientRank.selfRankXp())).withStyle(ChatFormatting.YELLOW));
+                formatNumber(view.selfRankXp())).withStyle(ChatFormatting.YELLOW));
         list.add(Component.translatable(LANG + ".hover.click_open").withStyle(ChatFormatting.DARK_GRAY));
     }
 
@@ -345,11 +345,14 @@ public final class MasteryRankTask extends Task {
      * 已完成、还没解锁的任务点了也照样打开，看段位不需要条件。编辑模式下 Shift + 左键仍是 FTB 的编辑，走不到这里。
      */
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void onButtonClicked(Button button, boolean canClick) {
+        RankTaskClientView view = clientView;
+        if (view == null) {
+            super.onButtonClicked(button, canClick);
+            return;
+        }
         button.playClickSound();
-        Minecraft minecraft = Minecraft.getInstance();
-        minecraft.setScreen(new MasteryScreen(ClientMasteryCache.data(), null, minecraft.screen));
+        view.openMasteryScreen();
     }
 
     /**
@@ -362,13 +365,13 @@ public final class MasteryRankTask extends Task {
      * @param list   悬停文字
      * @param target 目标段位经验
      */
-    @OnlyIn(Dist.CLIENT)
     private void addRankXpWarnings(TooltipList list, long target) {
-        if (!ClientQuestFile.canClientPlayerEdit()) {
+        RankTaskClientView view = clientView;
+        if (view == null || !view.canEdit()) {
             return;
         }
         boolean exact = comparison == Comparison.EQ;
-        int perLevel = Math.max(1, ClientRank.xpPerLevel());
+        int perLevel = Math.max(1, view.xpPerLevel());
         if (target % perLevel != 0) {
             // ≥ / > / ≤ / < 只是实际门槛落到相邻的整数倍上，不影响完成，灰字提一句；= 就是永远达不到
             list.add(Component.translatable(LANG + ".hover.warn_not_multiple", formatNumber(perLevel))
@@ -377,6 +380,15 @@ public final class MasteryRankTask extends Task {
         if (exact) {
             list.add(Component.translatable(LANG + ".hover.warn_eq").withStyle(ChatFormatting.RED));
         }
+    }
+
+    public static void setClientView(RankTaskClientView view) {
+        clientView = view;
+    }
+
+    static Icon typeIcon() {
+        RankTaskClientView view = clientView;
+        return view != null ? view.emblem(TYPE_ICON_RANK) : Icon.empty();
     }
 
     /** 千分位写法，例如 1,000,000。 */

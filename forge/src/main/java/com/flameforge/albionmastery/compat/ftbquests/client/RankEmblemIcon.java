@@ -1,19 +1,17 @@
-package com.flameforge.albionmastery.compat.ftbquests;
+package com.flameforge.albionmastery.compat.ftbquests.client;
 
 import com.flameforge.albionmastery.client.rank.RankEmblem;
 import com.flameforge.albionmastery.mastery.rank.MasteryRank;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 /**
  * FTB 任务界面里的段位徽章图标。
  *
  * <p>不另做贴图，直接调 {@link RankEmblem} 画徽章，任务界面给多大的格子就按多大画。
- * 只从客户端代码里创建（任务的 {@code getAltIcon}、任务类型的图标 lambda），服务端不会画它。
+ * 只由 {@link FtbQuestsClient} 创建，服务端不会画它。
  */
 final class RankEmblemIcon extends Icon {
 
@@ -38,7 +36,6 @@ final class RankEmblemIcon extends Icon {
      * 在缩放还原后的坐标系里按真实大小画。
      */
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void draw(GuiGraphics graphics, int x, int y, int w, int h) {
         if (w <= 0 || h <= 0) {
             return;

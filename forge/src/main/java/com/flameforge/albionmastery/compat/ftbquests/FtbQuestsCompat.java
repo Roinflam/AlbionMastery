@@ -1,11 +1,10 @@
 package com.flameforge.albionmastery.compat.ftbquests;
 
 import com.flameforge.albionmastery.AlbionMastery;
-import net.minecraft.server.level.ServerPlayer;
+import com.flameforge.albionmastery.compat.ftbquests.forge.FtbQuestsForge;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * FTB 任务联动的入口：多一种「专精段位」任务（{@code albionmastery:mastery_rank}）。
@@ -24,22 +23,20 @@ public final class FtbQuestsCompat {
     private FtbQuestsCompat() {
     }
 
-    /**
-     * 模组构造时调用：装了 FTB 任务就登记任务类型，没装什么都不做。
-     *
-     * <p>登记本身推迟到通用初始化阶段的主线程任务里做：模组构造是多线程并行跑的，
-     * FTB 任务自己也在构造函数里往同一张不加锁的类型表里登记，两边同时写有概率把表写坏。
-     * 服务端要到服务器启动完才读任务文件，客户端进服才收到任务数据，这个时机足够早。
-     */
+    // 转给 Forge 侧；入口改调 FtbQuestsForge.init() 之后删掉
     public static void init() {
-        if (!LOADED) {
-            return;
-        }
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(FtbQuestsCompat::onCommonSetup);
+        FtbQuestsForge.init();
     }
 
-    private static void onCommonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> FtbQuestsBridge.register());
+    /**
+     * 登记任务类型，没启用 FTB 任务时什么都不做。由平台入口调一次，必须在主线程上、所有模组构造完之后：
+     * FTB 任务自己也往同一张不加锁的类型表里登记，并行构造期间同时写有概率把表写坏。
+     * 服务端要到服务器启动完才读任务文件，客户端进服才收到任务数据，这个时机足够早。
+     */
+    public static void registerTaskType() {
+        if (LOADED) {
+            FtbQuestsBridge.register();
+        }
     }
 
     /**
