@@ -1,20 +1,19 @@
 package com.flameforge.albionmastery.client.weapon;
 
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.weapon.compat.BowSupport;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.List;
-import java.util.Map;
-import net.minecraft.resources.ResourceKey;
 
 /**
  * 通用弓弩的客户端来源：遍历物品注册表，弓一类、弩一类。被别的来源认走的不重复列。
@@ -45,8 +44,7 @@ public final class BowProvider implements IWeaponProvider {
     public void collect(List<WeaponEntry> out) {
         int sort = 0;
         // 直接遍历注册表本身，不再复制一份临时表
-        for (Map.Entry<ResourceKey<Item>, Item> entry : ForgeRegistries.ITEMS.getEntries()) {
-            Item item = entry.getValue();
+        for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);
             if (!BowSupport.isBowOrCrossbow(stack)) {
                 continue;
@@ -55,7 +53,7 @@ public final class BowProvider implements IWeaponProvider {
             if (resolved == null || !WeaponKeys.PROVIDER_BOW.equals(resolved.providerId())) {
                 continue;
             }
-            ResourceLocation id = entry.getKey().location();
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             out.add(new WeaponEntry(
                     resolved.weaponKey(),
                     resolved.typeKey(),

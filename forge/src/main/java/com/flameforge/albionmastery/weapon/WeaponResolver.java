@@ -9,6 +9,7 @@ import com.flameforge.albionmastery.weapon.compat.LrTacticalSupport;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
 import com.flameforge.albionmastery.weapon.compat.VanillaMeleeSupport;
 import com.flameforge.albionmastery.weapon.compat.TaczSupport;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
@@ -18,7 +19,6 @@ import java.util.List;
 import com.flameforge.albionmastery.weapon.compat.TinkersSupport;
 import com.flameforge.albionmastery.weapon.compat.SweetMagicSupport;
 import com.flameforge.albionmastery.weapon.compat.WeaponOverrides;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * 物品堆 -&gt; 专精定位的统一入口（双端可用）。
@@ -226,7 +226,7 @@ public final class WeaponResolver {
 
         // 排除表在这里统一拦一道：TACZ、拔刀剑、铁魔法这些是按 NBT 认身份的，
         // 各自的 support 里不查这张表，只在这儿拦才对所有来源都成立
-        if (WeaponOverrides.isExcluded(ForgeRegistries.ITEMS.getKey(stack.getItem()))) {
+        if (WeaponOverrides.isExcluded(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
             return null;
         }
 

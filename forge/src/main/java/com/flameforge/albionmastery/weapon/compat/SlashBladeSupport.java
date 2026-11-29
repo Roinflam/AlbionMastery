@@ -8,6 +8,7 @@ import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -17,7 +18,6 @@ import javax.annotation.Nullable;
 import java.util.List;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.registries.ForgeRegistries;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 
 /**
@@ -55,7 +55,7 @@ public final class SlashBladeSupport {
         if (key.isBlank()) {
             key = tagTranslationKey(stack);
         }
-        ResourceLocation id = key.isBlank() ? ForgeRegistries.ITEMS.getKey(stack.getItem()) : parseKey(key);
+        ResourceLocation id = key.isBlank() ? BuiltInRegistries.ITEM.getKey(stack.getItem()) : parseKey(key);
         if (id == null || id.getPath().isEmpty()) {
             return null;
         }
@@ -154,7 +154,7 @@ public final class SlashBladeSupport {
         if (direct instanceof EntityAbstractSummonedSword) {
             return true;
         }
-        ResourceLocation typeId = ForgeRegistries.ENTITY_TYPES.getKey(direct.getType());
+        ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType());
         return typeId != null && WeaponResolver.SLASHBLADE_MOD_ID.equals(typeId.getNamespace());
     }
 }

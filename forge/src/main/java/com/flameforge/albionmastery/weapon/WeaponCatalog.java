@@ -2,18 +2,18 @@ package com.flameforge.albionmastery.weapon;
 
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
 import com.flameforge.albionmastery.weapon.compat.IronsArtificeSupport;
 import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
 import com.flameforge.albionmastery.weapon.compat.LrTacticalSupport;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
 import com.flameforge.albionmastery.weapon.compat.TaczSupport;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -178,9 +178,7 @@ public final class WeaponCatalog {
      * 但解析器会先把它们认走，不会混进来。
      */
     private static void collectItems(List<Entry> out, boolean split) {
-        for (Map.Entry<ResourceKey<Item>, Item> registryEntry
-                : ForgeRegistries.ITEMS.getEntries()) {
-            Item item = registryEntry.getValue();
+        for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);
             if (stack.isEmpty()) {
                 continue;
@@ -195,7 +193,7 @@ public final class WeaponCatalog {
                     && !WeaponKeys.PROVIDER_SWEETMAGIC.equals(provider)) {
                 continue;
             }
-            ResourceLocation id = registryEntry.getKey().location();
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             if (!id.equals(resolved.weaponId())) {
                 continue;
             }

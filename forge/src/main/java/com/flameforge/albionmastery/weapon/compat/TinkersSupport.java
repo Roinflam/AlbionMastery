@@ -2,12 +2,12 @@ package com.flameforge.albionmastery.weapon.compat;
 
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -128,7 +128,7 @@ public final class TinkersSupport {
         if (stack.isEmpty() || !stack.is(MELEE_PRIMARY)) {
             return null;
         }
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null || WeaponOverrides.isExcluded(id) || EXCLUDED.contains(id.toString())) {
             return null;
         }
@@ -162,7 +162,7 @@ public final class TinkersSupport {
         if (type == null) {
             return null;
         }
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) {
             return null;
         }

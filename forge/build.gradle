@@ -207,11 +207,15 @@ tasks.register('checkSourceGateUsage') {
     def sources = fileTree('src/main/java') { include '**/*.java' }
     inputs.files(sources)
     doLast {
+        // 装没装问 Platform.isModLoaded，启用没启用问 SourceGate；模组列表只有平台实现能直接碰
         def offenders = sources.files.findAll { File f ->
-            !f.name.startsWith('SourceGate') && f.getText('UTF-8').contains('ModList.get().isLoaded')
+            def path = f.path.replace('\\', '/')
+            def text = f.getText('UTF-8')
+            (text.contains('ModList.get().isLoaded') && !path.endsWith('/platform/forge/ForgePlatform.java')) ||
+                    (text.contains('import net.minecraftforge.fml.ModList;') && !path.contains('/platform/forge/'))
         }
         if (!offenders.isEmpty()) {
-            throw new GradleException('ModList.get().isLoaded 只能出现在 SourceGate 里：'
+            throw new GradleException('ModList 只能在 platform/forge 里用，ModList.get().isLoaded 只能出现在 ForgePlatform 里：'
                     + offenders.collect { it.path }.join(', '))
         }
     }

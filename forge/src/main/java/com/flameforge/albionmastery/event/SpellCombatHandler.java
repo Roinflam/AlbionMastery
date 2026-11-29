@@ -14,6 +14,7 @@ import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
 import io.redspace.ironsspellbooks.api.spells.CastType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import java.util.HashSet;
 import java.util.Set;
@@ -27,7 +28,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -466,7 +466,7 @@ public final class SpellCombatHandler {
         if (spellId == null || !MasteryConfig.COMMON.spellEffectDurationSpells.get().contains(spellId.toString())) {
             return;
         }
-        ResourceLocation effectId = ForgeRegistries.MOB_EFFECTS.getKey(instance.getEffect());
+        ResourceLocation effectId = BuiltInRegistries.MOB_EFFECT.getKey(instance.getEffect());
         if (effectId == null || isCastStateEffect(effectId)
                 || MasteryConfig.COMMON.spellEffectDurationIgnoredEffects.get().contains(effectId.toString())) {
             return;

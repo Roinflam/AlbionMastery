@@ -1,17 +1,17 @@
 package com.flameforge.albionmastery.mastery;
 
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import javax.annotation.Nullable;
-import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.util.FakePlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -103,7 +103,7 @@ public final class MasteryExperienceHook {
      * @return 能发返回 true
      */
     public static boolean isEligibleKill(LivingEntity victim, @Nullable Player killer) {
-        if (!(killer instanceof ServerPlayer player) || player instanceof FakePlayer || player.isSpectator()) {
+        if (!(killer instanceof ServerPlayer player) || Platform.get().isFakePlayer(player) || player.isSpectator()) {
             return false;
         }
         if (victim == killer) {
@@ -166,7 +166,7 @@ public final class MasteryExperienceHook {
         if (entity == null) {
             return false;
         }
-        ResourceLocation typeId = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         return typeId != null && CUSTOM_NPCS_MOD_ID.equals(typeId.getNamespace());
     }
 
@@ -210,7 +210,7 @@ public final class MasteryExperienceHook {
     }
 
     private static void award(Player killer, double originalExperience, double droppedExperience) {
-        if (!(killer instanceof ServerPlayer player) || player instanceof FakePlayer
+        if (!(killer instanceof ServerPlayer player) || Platform.get().isFakePlayer(player)
                 || !(player.level() instanceof ServerLevel level)) {
             return;
         }
@@ -238,7 +238,7 @@ public final class MasteryExperienceHook {
         List<Participant> participants = new ArrayList<>();
         for (ServerPlayer candidate : level.players()) {
             // 旁观者、假玩家、已经死了还没重生的（开了死亡不掉落时手里照样拿着武器）都不占人头
-            if (candidate.isSpectator() || candidate instanceof FakePlayer || !candidate.isAlive()) {
+            if (candidate.isSpectator() || Platform.get().isFakePlayer(candidate) || !candidate.isAlive()) {
                 continue;
             }
             // 半径设成 0 就退化成「只有击杀者自己」

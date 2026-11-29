@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery;
 
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.event.CommonEventHandler;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.dev.DevMixinAudit;
@@ -29,7 +30,6 @@ import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLLoader;
-import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
@@ -123,7 +123,7 @@ public class AlbionMastery {
             // 等级上限或曲线变了，排行榜上存的「满级数」这些概况就不对了，得按新曲线重算。
             // 配置重载事件是文件监视线程发出来的，不在主线程，SavedData 不能在这里直接碰，
             // 用 server.execute 丢回主线程去做
-            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            MinecraftServer server = Platform.get().currentServer();
             if (server == null) {
                 MasteryConfig.migrateSpecBalance();
                 MasteryConfig.refreshServerSnapshot();

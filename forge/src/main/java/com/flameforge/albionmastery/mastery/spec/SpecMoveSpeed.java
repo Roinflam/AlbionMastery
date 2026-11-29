@@ -5,6 +5,7 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
+import com.flameforge.albionmastery.platform.PlatformAttributes;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
@@ -12,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.common.ForgeMod;
 
 import java.util.UUID;
 import com.flameforge.albionmastery.weapon.compat.BowSupport;
@@ -107,7 +107,7 @@ public final class SpecMoveSpeed {
         // 攻击距离同理只给吃原版属性的那几个来源：近战附属用自己的判定盒，
         // 拔刀剑有自己的斩击范围，都不看这个属性。
         // Forge 的实体交互距离属性会同步给客户端，准星选中实体的距离跟着变
-        apply(player, ForgeMod.ENTITY_REACH.get(), REACH_ID, REACH_NAME,
+        apply(player, PlatformAttributes.get().entityReach(), REACH_ID, REACH_NAME,
                 vanillaMelee ? values.reach() : 1.0D);
 
         // 下面三个是「画面该放多快」，会同步给所有看得见这个玩家的客户端（见 SpecVisualAttributes）。
@@ -193,7 +193,11 @@ public final class SpecMoveSpeed {
             return;
         }
         AttributeModifier existing = instance.getModifier(id);
-        double wanted = multiplier - 1.0D;
+        // 交互距离在有的加载器上只能挂加值，修饰符交给平台换算
+        AttributeModifier modifier = attribute == PlatformAttributes.get().entityReach()
+                ? PlatformAttributes.get().reachModifier(id, name, multiplier)
+                : new AttributeModifier(id, name, multiplier - 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        double wanted = modifier.getAmount();
 
         // 已经挂着同样的值就什么都不做：这个方法在主手 NBT 每次变化时都会被叫到，
         // 枪械开一枪就变一次，不能每次都摘了重挂
@@ -206,8 +210,7 @@ public final class SpecMoveSpeed {
         if (Math.abs(wanted) < 1.0E-9D) {
             return;
         }
-        instance.addTransientModifier(new AttributeModifier(
-                id, name, wanted, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        instance.addTransientModifier(modifier);
         AlbionMastery.LOGGER.debug("玩家 {} 的特化修饰符 {} 更新为 x{}",
                 player.getGameProfile().getName(), name, multiplier);
     }
@@ -226,7 +229,7 @@ public final class SpecMoveSpeed {
         if (attack != null && attack.getModifier(ATTACK_SPEED_ID) != null) {
             attack.removeModifier(ATTACK_SPEED_ID);
         }
-        AttributeInstance reach = player.getAttribute(ForgeMod.ENTITY_REACH.get());
+        AttributeInstance reach = player.getAttribute(PlatformAttributes.get().entityReach());
         if (reach != null && reach.getModifier(REACH_ID) != null) {
             reach.removeModifier(REACH_ID);
         }

@@ -2,12 +2,12 @@ package com.flameforge.albionmastery.weapon.compat;
 
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -68,7 +68,7 @@ public final class AddonSpellDamage {
         }
         Entity direct = source.getDirectEntity();
         if (direct != null && direct != player) {
-            ResourceLocation entityId = ForgeRegistries.ENTITY_TYPES.getKey(direct.getType());
+            ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType());
             if (entityId != null && namespace.equals(entityId.getNamespace())) {
                 return last.spell();
             }

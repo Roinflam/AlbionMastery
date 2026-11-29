@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.client.weapon;
 
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.client.ClientMasteryCache;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
@@ -17,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fml.ModList;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -262,8 +262,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
             return Component.translatable(overrideKey);
         }
         // 2) 命名空间基本都对应一个已安装的模组，直接用模组名
-        Optional<String> modName = ModList.get().getModContainerById(type)
-                .map(container -> container.getModInfo().getDisplayName());
+        Optional<String> modName = Platform.get().modDisplayName(type);
         if (modName.isPresent() && !modName.get().isBlank()) {
             return Component.literal(modName.get());
         }

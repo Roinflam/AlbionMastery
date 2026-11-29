@@ -1,8 +1,10 @@
 package com.flameforge.albionmastery.client.weapon;
 
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.AxeItem;
@@ -10,12 +12,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.List;
-import java.util.Map;
 import com.flameforge.albionmastery.weapon.compat.VanillaMeleeSupport;
-import net.minecraft.resources.ResourceKey;
 
 /**
  * 通用近战武器的客户端来源：遍历物品注册表，剑一类、斧一类、三叉戟一类。被别的来源认走的不重复列。
@@ -47,8 +46,7 @@ public final class VanillaMeleeProvider implements IWeaponProvider {
         int sort = 0;
         // 直接遍历注册表本身：以前先 stream().map().toList() 复制一份一两万条的临时表，
         // 那份表唯一的用处就是被遍历一次，纯属白扔内存
-        for (Map.Entry<ResourceKey<Item>, Item> entry : ForgeRegistries.ITEMS.getEntries()) {
-            Item item = entry.getValue();
+        for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);
             // 判定统一交给 VanillaMeleeSupport：它认标签，模组自己写基类的武器也能收到
             if (!VanillaMeleeSupport.isVanillaMelee(stack)) {
@@ -59,7 +57,7 @@ public final class VanillaMeleeProvider implements IWeaponProvider {
             if (resolved == null || !WeaponKeys.PROVIDER_VANILLA_MELEE.equals(resolved.providerId())) {
                 continue;
             }
-            ResourceLocation id = entry.getKey().location();
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             out.add(new WeaponEntry(
                     resolved.weaponKey(),
                     resolved.typeKey(),

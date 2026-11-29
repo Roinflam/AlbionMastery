@@ -8,13 +8,13 @@ import com.tacz.guns.api.item.builder.GunItemBuilder;
 import com.tacz.guns.client.resource.index.ClientGunIndex;
 import com.tacz.guns.resource.index.CommonGunIndex;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.List;
 import java.util.Map;
@@ -121,8 +121,8 @@ public final class TaczGunProvider implements IWeaponProvider {
             AlbionMastery.LOGGER.debug("构建枪械图标失败，回退到手动方式: {}", gunId, exception);
         }
 
-        Item item = ForgeRegistries.ITEMS.getValue(MODERN_KINETIC_GUN);
-        // Forge 注册表查不到时会返回默认值（空气），所以要判空而不是判 null
+        Item item = BuiltInRegistries.ITEM.get(MODERN_KINETIC_GUN);
+        // 注册表查不到时返回默认值（空气），所以要判空而不是判 null
         if (item == null) {
             return ItemStack.EMPTY;
         }

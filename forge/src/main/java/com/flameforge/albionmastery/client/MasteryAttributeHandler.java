@@ -5,6 +5,8 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.platform.ClientPlatform;
+import com.flameforge.albionmastery.platform.PlatformAttributes;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.client.Minecraft;
@@ -15,11 +17,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.ItemAttributeModifierEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.util.thread.EffectiveSide;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -90,7 +90,7 @@ public final class MasteryAttributeHandler {
      */
     @SubscribeEvent
     public static void onItemAttributeModifiers(ItemAttributeModifierEvent event) {
-        if (EffectiveSide.get().isServer()) {
+        if (!ClientPlatform.get().isClientLogicThread()) {
             return;
         }
         if (!MasteryConfig.CLIENT.overrideDamageDisplay.get()) {
@@ -127,10 +127,9 @@ public final class MasteryAttributeHandler {
                 rescale(event, player, Attributes.ATTACK_SPEED, 1.0D / values.attackInterval());
             }
             if (Math.abs(values.reach() - 1.0D) > 1.0E-6D) {
-                // 和实际挂的修饰符一样是「乘总值」，属性栏会显示成「+15% 实体交互距离」
-                event.addModifier(ForgeMod.ENTITY_REACH.get(), new AttributeModifier(REACH_DISPLAY_ID,
-                        "albionmastery:spec_reach_display", values.reach() - 1.0D,
-                        AttributeModifier.Operation.MULTIPLY_TOTAL));
+                // 和实际挂的修饰符同一种算法，Forge 上属性栏显示成「+15% 实体交互距离」
+                event.addModifier(PlatformAttributes.get().entityReach(), PlatformAttributes.get().reachModifier(
+                        REACH_DISPLAY_ID, "albionmastery:spec_reach_display", values.reach()));
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.weapon.compat;
 
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
@@ -10,18 +11,16 @@ import io.redspace.irons_artifice.gun.ArmPoseKind;
 import io.redspace.irons_artifice.gun.ShotProfile;
 import io.redspace.irons_artifice.item.GunItem;
 import io.redspace.irons_artifice.registry.ItemRegistry;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 铁枪（Iron's Arms 'n Artifice）的火器。
@@ -80,7 +79,7 @@ public final class IronsArtificeSupport {
         if (!(stack.getItem() instanceof GunItem gun)) {
             return null;
         }
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(gun);
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(gun);
         return id == null ? null : ResolvedWeapon.of(WeaponKeys.PROVIDER_IRONS_ARTIFICE, id, typeOf(gun));
     }
 
@@ -90,12 +89,12 @@ public final class IronsArtificeSupport {
      * @param out 输出
      */
     public static void catalog(List<WeaponCatalog.Entry> out) {
-        for (Map.Entry<ResourceKey<Item>, Item> entry : ForgeRegistries.ITEMS.getEntries()) {
-            if (!(entry.getValue() instanceof GunItem gun)) {
+        for (Item registered : Platform.get().items()) {
+            if (!(registered instanceof GunItem gun)) {
                 continue;
             }
             ResolvedWeapon weapon = ResolvedWeapon.of(WeaponKeys.PROVIDER_IRONS_ARTIFICE,
-                    entry.getKey().location(), typeOf(gun));
+                    BuiltInRegistries.ITEM.getKey(registered), typeOf(gun));
             out.add(new WeaponCatalog.Entry(weapon, () -> gunItems(gun)));
         }
     }

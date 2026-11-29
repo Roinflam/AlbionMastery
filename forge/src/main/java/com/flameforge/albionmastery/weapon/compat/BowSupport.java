@@ -1,14 +1,15 @@
 package com.flameforge.albionmastery.weapon.compat;
 
+import com.flameforge.albionmastery.platform.PlatformData;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import com.flameforge.albionmastery.AlbionMastery;
@@ -70,7 +71,7 @@ public final class BowSupport {
         if (stack.isEmpty()) {
             return null;
         }
-        ResourceLocation overrideId = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation overrideId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (WeaponOverrides.isExcluded(overrideId)) {
             return null;
         }
@@ -120,7 +121,7 @@ public final class BowSupport {
         if (!isBowOrCrossbow(stack)) {
             return null;
         }
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) {
             return null;
         }
@@ -142,7 +143,7 @@ public final class BowSupport {
         tag.putString("provider", weapon.providerId());
         tag.putString("id", weapon.weaponId().toString());
         tag.putString("type", weapon.type());
-        arrow.getPersistentData().put(TAG_WEAPON, tag);
+        PlatformData.get().entityData(arrow).put(TAG_WEAPON, tag);
     }
 
     /**
@@ -153,7 +154,7 @@ public final class BowSupport {
      */
     @Nullable
     public static ResolvedWeapon fromArrow(AbstractArrow arrow) {
-        CompoundTag data = arrow.getPersistentData();
+        CompoundTag data = PlatformData.get().entityData(arrow);
         if (!data.contains(TAG_WEAPON)) {
             return null;
         }

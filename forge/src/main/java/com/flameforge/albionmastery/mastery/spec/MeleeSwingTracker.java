@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.mastery.spec;
 
+import com.flameforge.albionmastery.platform.Platform;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
@@ -7,7 +8,6 @@ import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraftforge.entity.PartEntity;
 
 /**
  * 记一下「这一 tick 玩家真正点的是谁」。
@@ -57,8 +57,7 @@ public final class MeleeSwingTracker {
         // 部件和本体两个 ID 都记：一般的多部件 Boss 是本体吃伤害，
         // 但也有模组的部件自己吃，只记一个的话另一种就被当成溅射掐掉了
         int targetId = target.getId();
-        int rootId = target instanceof PartEntity<?> part && part.getParent() != null
-                ? part.getParent().getId() : targetId;
+        int rootId = Platform.get().partParent(target).getId();
         LAST.put(player.getUUID(), new Swing(player.level().getGameTime(), targetId, rootId));
     }
 

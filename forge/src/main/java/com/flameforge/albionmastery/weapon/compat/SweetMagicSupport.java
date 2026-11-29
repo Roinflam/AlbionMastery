@@ -1,14 +1,15 @@
 package com.flameforge.albionmastery.weapon.compat;
 
+import com.flameforge.albionmastery.platform.PlatformData;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 import sweetmagic.api.emagic.SMElement;
 import sweetmagic.api.iitem.IMagic;
 import sweetmagic.api.iitem.IWand;
@@ -112,7 +113,7 @@ public final class SweetMagicSupport {
         if (type == null) {
             return null;
         }
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) {
             return null;
         }
@@ -287,7 +288,7 @@ public final class SweetMagicSupport {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", weapon.weaponId().toString());
         tag.putString("type", weapon.type());
-        entity.getPersistentData().put(TAG_MAGIC, tag);
+        PlatformData.get().entityData(entity).put(TAG_MAGIC, tag);
     }
 
     /**
@@ -301,7 +302,7 @@ public final class SweetMagicSupport {
         if (entity == null) {
             return null;
         }
-        CompoundTag data = entity.getPersistentData();
+        CompoundTag data = PlatformData.get().entityData(entity);
         if (!data.contains(TAG_MAGIC)) {
             return null;
         }
