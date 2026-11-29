@@ -12,6 +12,7 @@
     "MagicManagerManaMixin",
     "CastingItemManaMixin",
     "ServerPlayerEventsManaMixin",
+    "LegacySpellCooldownMixin",
     "range.BlackHoleSpellRangeMixin",
     "range.FirecrackerSpellRangeMixin",
     "range.SpectralHammerSpellRangeMixin",

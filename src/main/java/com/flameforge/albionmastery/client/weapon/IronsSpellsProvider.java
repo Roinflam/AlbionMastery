@@ -53,7 +53,7 @@ public final class IronsSpellsProvider implements IWeaponProvider {
         Iterable<AbstractSpell> spells;
         try {
             spells = SpellRegistry.REGISTRY.get();
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("读取铁魔法法术注册表失败", exception);
             return;
         }
@@ -118,7 +118,7 @@ public final class IronsSpellsProvider implements IWeaponProvider {
                     return name;
                 }
             }
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("读取法术显示名失败: {}", spell.getSpellResource(), exception);
         }
         return Component.translatable("spell." + spell.getSpellResource().getNamespace()

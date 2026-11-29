@@ -21,9 +21,14 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class CastingItemManaMixin {
 
     @WrapOperation(
-            method = {"use", "m_7203_"},
+            method = {
+                    "use(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;"
+                            + "Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResultHolder;",
+                    "m_7203_(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;"
+                            + "Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResultHolder;"
+            },
             at = @At(value = "INVOKE", target = "Lio/redspace/ironsspellbooks/api/spells/AbstractSpell;getManaCost(I)I"),
-            require = 0
+            require = 0, expect = 1
     )
     private int albionmastery$useCost(AbstractSpell spell, int level, Operation<Integer> original,
                                       Level world, Player player, InteractionHand hand) {
