@@ -12,7 +12,6 @@ import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
-import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -24,6 +23,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -53,11 +53,9 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
  * <p>普通挥砍与拔刀技（{@code CircleSlash}、{@code SakuraEnd} 等）都从
  * {@code AttackManager} / {@code AttackHelper} 触发这个事件，所以两者都能覆盖到。
  *
- * <p>本类直接引用拔刀剑的类型，靠 {@code mods.toml} 里的可选依赖 + 事件类不存在时
- * Forge 不会注册该监听来保证缺模组时不报错。
- *
- * <p>方法签名里有拔刀剑的事件类，没装拔刀剑时不能让事件总线去反射它，所以不用
- * {@code @Mod.EventBusSubscriber}，由主类判断装了才手动注册。
+ * <p>这里只听 Forge 自己的事件。拔刀剑的事件各版本有增有减，事件总线注册时会反射整个类，
+ * 缺一个参数类型整类失败，所以拔刀技、刀魂的监听各在单独的类里，由
+ * {@code SlashBladeRegistration} 按版本和事件类在不在分别注册。
  */
 public final class SlashBladeCombatHandler {
 
@@ -174,22 +172,18 @@ public final class SlashBladeCombatHandler {
     private static final Map<UUID, Long> SLASH_ART_TICKS = new HashMap<>();
 
     /**
-     * 记下玩家放了拔刀技（SA）。
-     *
-     * <p>拔刀剑的 SA 由好几段斩击组成，每一段都走 {@code DoSlashEvent}，但那个事件本身分不出
-     * 「这是普通连段还是 SA」。所以在 SA 发动时打个时间戳，之后一小段时间里的斩击都按 SA 算。
-     *
-     * @param event 拔刀技事件
+     * 记下玩家放了拔刀技（SA）。拔刀剑的 SA 由好几段斩击组成，事件本身分不出「普通连段还是 SA」，
+     * 所以发动时打个时间戳，之后一小段时间里的斩击都按 SA 算。各版本发的事件不同，监听在
+     * {@link SlashBladeSlashArtHandler} 和 {@link SlashBladeChargeActionHandler}。
      */
-    @SubscribeEvent
-    public static void onSlashArt(SlashBladeEvent.PerformSlashArtEvent event) {
-        if (event.isCanceled() || !(event.getEntityLiving() instanceof ServerPlayer player)) {
+    static void recordSlashArt(boolean canceled, @Nullable LivingEntity entity,
+                               @Nullable SlashArts.ArtsType type, @Nullable ResourceLocation combo) {
+        if (canceled || !(entity instanceof ServerPlayer player)) {
             return;
         }
         // 蓄力不够时拔刀剑也会发这个事件（类型是失败、没有招式）。不挡的话，短按一下右键，
         // 之后一秒半里的普通斩击都能吃到拔刀技倍率，可以无限刷
-        if (event.getType() == SlashArts.ArtsType.Fail || event.getComboState() == null
-                || event.getComboState().equals(ComboStateRegistry.NONE.getId())) {
+        if (type == SlashArts.ArtsType.Fail || combo == null || combo.equals(ComboStateRegistry.NONE.getId())) {
             return;
         }
         SLASH_ART_TICKS.put(player.getUUID(), player.level().getGameTime());
@@ -239,31 +233,10 @@ public final class SlashBladeCombatHandler {
         }
     }
 
-    /**
-     * 刀魂获取：按特化倍率缩放这次加到刀上的刀魂数。带小数时按概率取整，长期平均正好是倍率。
-     *
-     * @param event 刀魂事件
-     */
-    @SubscribeEvent
-    public static void onAddProudSoul(SlashBladeEvent.AddProudSoulEvent event) {
-        ServerPlayer player = soulPlayer;
-        if (player == null || player.getMainHandItem() != event.getBlade() || event.getNewCount() <= 0) {
-            return;
-        }
-        ResolvedWeapon blade = SlashBladeSupport.resolve(event.getBlade());
-        if (blade == null) {
-            return;
-        }
-        double factor = SpecializationEffects.forWeapon(player, blade).soulGain();
-        if (factor == 1.0D) {
-            return;
-        }
-        double scaled = event.getNewCount() * factor;
-        int whole = (int) Math.floor(scaled);
-        if (player.getRandom().nextDouble() < scaled - whole) {
-            whole++;
-        }
-        event.setNewCount(Math.max(0, whole));
+    /** 掉经验事件里记下的击杀者；不在掉经验的那一 tick 里时为 null。 */
+    @Nullable
+    static ServerPlayer soulPlayer() {
+        return soulPlayer;
     }
 
     /**

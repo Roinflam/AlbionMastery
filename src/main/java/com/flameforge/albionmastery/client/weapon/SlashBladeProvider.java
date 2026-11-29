@@ -75,6 +75,15 @@ public final class SlashBladeProvider implements IWeaponProvider {
         if (!isAvailable()) {
             return;
         }
+        // 版本不对时缺类缺方法抛的是 LinkageError，外面的清单只接 Exception
+        try {
+            collectBlades(out);
+        } catch (Exception | LinkageError error) {
+            AlbionMastery.LOGGER.warn("列出拔刀剑的武器失败", error);
+        }
+    }
+
+    private void collectBlades(List<WeaponEntry> out) {
         // 数据包注册表要从世界拿，没进世界时读不到——界面本来也只在游戏里打开
         Level level = Minecraft.getInstance().level;
         if (level == null) {
@@ -83,7 +92,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
         Registry<SlashBladeDefinition> registry;
         try {
             registry = SlashBlade.getSlashBladeDefinitionRegistry(level);
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("读取拔刀剑定义注册表失败", exception);
             return;
         }
@@ -151,19 +160,18 @@ public final class SlashBladeProvider implements IWeaponProvider {
         if (level == null) {
             return false;
         }
-        Registry<SlashBladeDefinition> registry;
         try {
-            registry = SlashBlade.getSlashBladeDefinitionRegistry(level);
-        } catch (Exception exception) {
-            return false;
-        }
-        if (registry == null) {
-            return false;
-        }
-        for (ResourceLocation id : extraBlades(registry).keySet()) {
-            if (!this.listedKeys.contains(WeaponKeys.weaponKey(providerId(), id))) {
-                return true;
+            Registry<SlashBladeDefinition> registry = SlashBlade.getSlashBladeDefinitionRegistry(level);
+            if (registry == null) {
+                return false;
             }
+            for (ResourceLocation id : extraBlades(registry).keySet()) {
+                if (!this.listedKeys.contains(WeaponKeys.weaponKey(providerId(), id))) {
+                    return true;
+                }
+            }
+        } catch (Exception | LinkageError error) {
+            return false;
         }
         return false;
     }
@@ -275,7 +283,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
         try {
             ItemStack stack = definition.getBlade();
             return stack == null ? ItemStack.EMPTY : stack;
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("构建拔刀剑图标失败: {}", definition.getName(), exception);
             return ItemStack.EMPTY;
         }
