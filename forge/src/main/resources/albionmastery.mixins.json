@@ -9,6 +9,7 @@
     "CrossbowDrawMixin",
     "ForgeEventFactoryMixin",
     "ItemStackDurabilityMixin",
+    "MasteryImportMixin",
     "UseItemSpeedMixin",
     "SweetMagicCastMixin",
     "SweetMagicCostMixin"

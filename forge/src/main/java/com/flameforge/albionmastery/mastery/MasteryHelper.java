@@ -2,6 +2,7 @@ package com.flameforge.albionmastery.mastery;
 
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.platform.PlatformData;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import net.minecraft.world.entity.player.Player;
 
@@ -23,14 +24,14 @@ public final class MasteryHelper {
      * 取出玩家的专精数据。
      *
      * @param player 玩家，可为 null
-     * @return 专精数据；Capability 不可用时返回 null
+     * @return 专精数据；还没挂上时返回 null
      */
     @Nullable
     public static MasteryData get(@Nullable Player player) {
         if (player == null) {
             return null;
         }
-        return player.getCapability(MasteryCapability.MASTERY).orElse(null);
+        return PlatformData.get().mastery(player);
     }
 
     /**

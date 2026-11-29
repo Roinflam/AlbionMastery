@@ -549,7 +549,7 @@ public final class MasteryConfig {
                             "武器 ID：普通物品写物品 ID；TACZ 枪写枪的 ID（如 tacz:ak47）；铁魔法写法术 ID；拔刀剑写刀的 ID。",
                             "同一 ID 在两个来源中重复时，可写完整武器键（如 tacz_gun/tacz:ak47）。",
                             "手持武器执行 /albionmastery info，第一行即武器键，点击可复制。例：\"tacz:m95=0.8\"")
-                    .defineListAllowEmpty("weaponDamageMultipliers", List.of(), MasteryConfig::validWeaponMultiplier);
+                    .defineListAllowEmpty(List.of("weaponDamageMultipliers"), () -> List.of(), MasteryConfig::validWeaponMultiplier);
 
             this.xpBase = builder
                     .comment("经验曲线基数：升到第 L 级所需经验 = round(xpBase * L ^ xpExponent)。",
@@ -609,7 +609,7 @@ public final class MasteryConfig {
                     .comment("单件武器的专精经验倍率，一行一条「武器ID=倍率」：使用该武器击杀所得经验乘此倍率，",
                             "类型和来源同样按此倍率计算。武器 ID 的写法见 weaponDamageMultipliers。",
                             "例：\"tacz:ak47=0.5\"、\"minecraft:netherite_sword=1.5\"、\"irons_spellbooks:fireball=2\"")
-                    .defineListAllowEmpty("weaponXpMultipliers", List.of(), MasteryConfig::validWeaponMultiplier);
+                    .defineListAllowEmpty(List.of("weaponXpMultipliers"), () -> List.of(), MasteryConfig::validWeaponMultiplier);
 
             this.maxXpPerHit = builder
                     .comment("单次命中获得的经验上限，防止超高伤害导致经验过多")
@@ -640,7 +640,7 @@ public final class MasteryConfig {
                             "铁魔法本体的效果时长几乎都由法术强度计算，随强度增长，无需列出；",
                             "此处只列时长按法术等级固定、与强度无关的法术，多来自附属模组。",
                             "所列法术不会被重复放大。填写法术 ID，如 gtbcs_geomancy_plus:tremor_step")
-                    .defineListAllowEmpty("spellEffectDurationSpells", List.of(
+                    .defineListAllowEmpty(List.of("spellEffectDurationSpells"), () -> List.of(
                             "gtbcs_geomancy_plus:tremor_step",
                             "gtbcs_geomancy_plus:seismic_surf",
                             "gtbcs_geomancy_plus:solar_storm",
@@ -652,7 +652,7 @@ public final class MasteryConfig {
             this.spellEffectDurationIgnoredEffects = builder
                     .comment("延长效果时长时始终排除的效果 ID。ID 以 _cast / _loop 结尾或含 casting / resource 的",
                             "施法状态类效果已自动排除，无需列出；此处只填额外排除的效果")
-                    .defineListAllowEmpty("spellEffectDurationIgnoredEffects", List.of(),
+                    .defineListAllowEmpty(List.of("spellEffectDurationIgnoredEffects"), () -> List.of(),
                             value -> value instanceof String);
 
             this.netherXpMultiplier = builder
@@ -819,7 +819,7 @@ public final class MasteryConfig {
             this.doubleCastExcludedSpells = builder
                     .comment("始终不触发双重施法的法术 ID。持续引导类（CONTINUOUS）和类名含 Summon 的召唤类已自动排除，",
                             "此处填写额外排除的法术，如类名不含 Summon 的召唤亡灵")
-                    .defineListAllowEmpty("doubleCastExcludedSpells", List.of(
+                    .defineListAllowEmpty(List.of("doubleCastExcludedSpells"), () -> List.of(
                             "irons_spellbooks:raise_dead",
                             "irons_spellbooks:raise_hell"),
                             value -> value instanceof String);
@@ -828,10 +828,10 @@ public final class MasteryConfig {
                             "只写物品 id 不写类型时按 other（其他近战）计算。",
                             "不继承原版武器类的模组武器需在此补录，常见的（灾变、诡厄、额外植物学、血肉重塑）已内置，",
                             "此处只填内置表未收录的。例：\"examplemod:big_sword=sword\"")
-                    .defineListAllowEmpty("extraWeapons", List.of(), value -> value instanceof String);
+                    .defineListAllowEmpty(List.of("extraWeapons"), () -> List.of(), value -> value instanceof String);
             this.notWeapons = builder
                     .comment("明确不算武器的物品 id：误收入专精罗盘的物品填在此处即被移除，优先级高于上方的补录表和物品类判定")
-                    .defineListAllowEmpty("notWeapons", List.of(), value -> value instanceof String);
+                    .defineListAllowEmpty(List.of("notWeapons"), () -> List.of(), value -> value instanceof String);
             this.killRefillMobRatio = builder
                     .comment("击杀补弹：特化中的补弹比例按击杀玩家计算，击杀怪物时再乘此系数。",
                             "默认 0.2：弹药带击杀玩家补 50%，击杀怪物只补 10%，以免连续击杀时无需换弹")

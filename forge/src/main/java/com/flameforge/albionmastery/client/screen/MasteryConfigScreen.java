@@ -1,8 +1,10 @@
 package com.flameforge.albionmastery.client.screen;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.flameforge.albionmastery.config.ConfigRanges;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.spec.Specialization;
+import com.flameforge.albionmastery.platform.ClientPlatform;
 import me.shedaniel.clothconfig2.api.AbstractConfigListEntry;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
@@ -15,9 +17,7 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.ModLoadingContext;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,8 +60,7 @@ public final class MasteryConfigScreen {
      * 在模组列表里挂上配置按钮，只在客户端调用。
      */
     public static void register() {
-        ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
-                () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> create(parent)));
+        ClientPlatform.get().registerConfigScreen(MasteryConfigScreen::create);
     }
 
     /**
@@ -249,7 +248,7 @@ public final class MasteryConfigScreen {
             }
             Component name = valueName(key, path, value);
             Component[] tooltip = valueTooltip(key, valueSpec, value);
-            ForgeConfigSpec.Range<?> range = valueSpec.getRange();
+            ConfigRanges.Bounds range = ConfigRanges.of(valueSpec);
 
             if (value instanceof ForgeConfigSpec.BooleanValue v) {
                 return this.entries.startBooleanToggle(name, v.get())
@@ -261,7 +260,7 @@ public final class MasteryConfigScreen {
                         .setDefaultValue((Integer) valueSpec.getDefault())
                         .setTooltip(tooltip).setSaveConsumer(v::set);
                 if (range != null) {
-                    field.setMin((Integer) range.getMin()).setMax((Integer) range.getMax());
+                    field.setMin((Integer) range.min()).setMax((Integer) range.max());
                 }
                 return field.build();
             }
@@ -270,7 +269,7 @@ public final class MasteryConfigScreen {
                         .setDefaultValue((Long) valueSpec.getDefault())
                         .setTooltip(tooltip).setSaveConsumer(v::set);
                 if (range != null) {
-                    field.setMin((Long) range.getMin()).setMax((Long) range.getMax());
+                    field.setMin((Long) range.min()).setMax((Long) range.max());
                 }
                 return field.build();
             }
@@ -279,7 +278,7 @@ public final class MasteryConfigScreen {
                         .setDefaultValue((Double) valueSpec.getDefault())
                         .setTooltip(tooltip).setSaveConsumer(v::set);
                 if (range != null) {
-                    field.setMin((Double) range.getMin()).setMax((Double) range.getMax());
+                    field.setMin((Double) range.min()).setMax((Double) range.max());
                 }
                 return field.build();
             }
