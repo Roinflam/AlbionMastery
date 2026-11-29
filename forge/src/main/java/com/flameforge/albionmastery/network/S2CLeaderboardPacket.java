@@ -1,13 +1,10 @@
 package com.flameforge.albionmastery.network;
 
-import com.flameforge.albionmastery.client.ClientLeaderboardHandler;
 import com.flameforge.albionmastery.leaderboard.LeaderboardPeriod;
 import com.flameforge.albionmastery.leaderboard.LeaderboardRow;
 import com.flameforge.albionmastery.leaderboard.LeaderboardSort;
 import com.flameforge.albionmastery.leaderboard.MasteryLeaderboard;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
@@ -167,6 +164,21 @@ public class S2CLeaderboardPacket {
                 total, query, matched);
     }
 
+    /** 客户端收到后交给排行榜界面；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(Status status, boolean periodsEnabled, LeaderboardPeriod period, LeaderboardSort sort,
+                    List<LeaderboardRow> rows, @Nullable int[] ranks, int selfRank,
+                    @Nullable LeaderboardRow selfRow, int total, String query, int matched);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：交给客户端的排行榜界面。
      *
@@ -174,10 +186,12 @@ public class S2CLeaderboardPacket {
      */
     public void handle(Supplier<NetworkEvent.Context> context) {
         NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> ClientLeaderboardHandler.acceptRows(this.status, this.periodsEnabled,
-                        this.period, this.sort, this.rows, this.ranks, this.selfRank, this.selfRow, this.total,
-                        this.query, this.matched)));
+        ctx.enqueueWork(() -> {
+            Receiver target = receiver;
+            if (target != null) {
+                target.accept(this.status, this.periodsEnabled, this.period, this.sort, this.rows, this.ranks, this.selfRank, this.selfRow, this.total, this.query, this.matched);
+            }
+        });
         ctx.setPacketHandled(true);
     }
 }

@@ -1,12 +1,10 @@
 package com.flameforge.albionmastery.network;
 
-import com.flameforge.albionmastery.client.ClientMasteryCache;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -78,6 +76,20 @@ public class S2CUpdateMasteryPacket {
         return new S2CUpdateMasteryPacket(weapons, readMap(buf, true), readMap(buf, false));
     }
 
+    /** 客户端收到后写入客户端缓存；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(Map<String, S2CSyncMasteryPacket.WeaponSync> weapons, Map<String, Long> types,
+                    Map<String, Long> overalls);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：写入客户端缓存。
      *
@@ -85,8 +97,12 @@ public class S2CUpdateMasteryPacket {
      */
     public void handle(Supplier<NetworkEvent.Context> context) {
         NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> ClientMasteryCache.acceptDelta(this.weapons, this.types, this.overalls)));
+        ctx.enqueueWork(() -> {
+            Receiver target = receiver;
+            if (target != null) {
+                target.accept(this.weapons, this.types, this.overalls);
+            }
+        });
         ctx.setPacketHandled(true);
     }
 

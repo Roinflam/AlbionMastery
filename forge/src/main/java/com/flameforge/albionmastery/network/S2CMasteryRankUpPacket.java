@@ -1,12 +1,10 @@
 package com.flameforge.albionmastery.network;
 
-import com.flameforge.albionmastery.client.rank.RankCeremony;
 import com.flameforge.albionmastery.mastery.rank.MasteryRank;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
+import javax.annotation.Nullable;
 import java.util.function.Supplier;
 
 /**
@@ -57,6 +55,19 @@ public class S2CMasteryRankUpPacket {
         return new S2CMasteryRankUpPacket(oldRank, newRank, initial);
     }
 
+    /** 客户端收到后排队播放晋升动画；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(int oldRank, int newRank, boolean initial);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：交给客户端排队播放。
      *
@@ -64,8 +75,12 @@ public class S2CMasteryRankUpPacket {
      */
     public void handle(Supplier<NetworkEvent.Context> context) {
         NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> RankCeremony.enqueue(this.oldRank, this.newRank, this.initial)));
+        ctx.enqueueWork(() -> {
+            Receiver target = receiver;
+            if (target != null) {
+                target.accept(this.oldRank, this.newRank, this.initial);
+            }
+        });
         ctx.setPacketHandled(true);
     }
 }

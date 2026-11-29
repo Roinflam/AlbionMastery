@@ -1,7 +1,6 @@
 package com.flameforge.albionmastery.event;
 
 import com.flameforge.albionmastery.weapon.source.DamageVerdict;
-import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.MasteryData;
@@ -24,18 +23,18 @@ import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.ArrowLooseEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.damagesource.DamageSource;
 
 /**
  * 弓弩的专精效果。只用原版 / Forge 事件，不依赖任何模组。
@@ -49,7 +48,6 @@ import javax.annotation.Nullable;
  *         {@code CrossbowDrawMixin} 里用同一个倍率处理。</li>
  * </ul>
  */
-@Mod.EventBusSubscriber(modid = AlbionMastery.MOD_ID)
 public final class BowCombatHandler {
 
     private BowCombatHandler() {
@@ -57,14 +55,11 @@ public final class BowCombatHandler {
 
     /**
      * 箭（含投出去的三叉戟）出生：记武器、缩放箭速。
-     *
-     * @param event 实体加入世界事件
      */
-    @SubscribeEvent
-    public static void onArrowSpawn(EntityJoinLevelEvent event) {
+    public static void onArrowSpawn(Entity entity, Level level, boolean loadedFromDisk) {
         // 区块重新加载进来的旧箭不再处理：不然每加载一次箭速就再乘一遍、穿透再加一遍
-        if (event.getLevel().isClientSide() || event.loadedFromDisk()
-                || !(event.getEntity() instanceof AbstractArrow arrow)) {
+        if (level.isClientSide() || loadedFromDisk
+                || !(entity instanceof AbstractArrow arrow)) {
             return;
         }
         if (!(arrow.getOwner() instanceof ServerPlayer player)) {
@@ -199,12 +194,9 @@ public final class BowCombatHandler {
     /**
      * 每个服务端 tick 结束时核对还没核对的弓箭射击。松手可能发生在两个 tick 之间（客户端发来的松手包），
      * 那一笔会在下一个 tick 结束时核对，那时扣箭早就做完了。
-     *
-     * @param event 服务端 tick 事件
      */
-    @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || PENDING_SHOTS.isEmpty()) {
+    public static void onServerTickEnd() {
+        if (PENDING_SHOTS.isEmpty()) {
             return;
         }
         for (PendingShot shot : PENDING_SHOTS.values()) {
@@ -285,22 +277,19 @@ public final class BowCombatHandler {
 
     /**
      * 拉弓松手：记下射之前背包里的箭，给省箭特化核对。
-     *
-     * @param event 松手事件
      */
-    @SubscribeEvent
-    public static void onArrowLoose(ArrowLooseEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+    public static void onArrowLoose(Player entity, ItemStack bow) {
+        if (!(entity instanceof ServerPlayer player)) {
             return;
         }
-        ResolvedWeapon weapon = BowSupport.resolve(event.getBow());
+        ResolvedWeapon weapon = BowSupport.resolve(bow);
         if (weapon == null) {
             return;
         }
         // 蓄力值不在这里改：拉弓的计时本身已经按特化倍速走了（见 UseItemSpeedMixin），
         // 事件里的蓄力就是缩放过的，和玩家看到的弓弦拉开程度一致，再乘一次就是双份
         // 松手事件在扣箭之前触发，正好记下射之前背包里有多少
-        PendingShot shot = beginShot(player, event.getBow());
+        PendingShot shot = beginShot(player, bow);
         if (shot != null) {
             PENDING_SHOTS.put(player.getUUID(), shot);
         } else {
@@ -310,31 +299,29 @@ public final class BowCombatHandler {
 
     /**
      * 箭命中：按射它的那把弓乘倍率。
-     *
-     * @param event 伤害事件
      */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onArrowHit(LivingHurtEvent event) {
-        if (!(event.getSource().getDirectEntity() instanceof AbstractArrow arrow)) {
-            return;
+    public static float onArrowHit(LivingEntity victim, DamageSource source, float amount) {
+        float result = amount;
+        if (!(source.getDirectEntity() instanceof AbstractArrow arrow)) {
+            return result;
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
-            return;
+        if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
+            return result;
         }
-        LivingEntity target = event.getEntity();
-        if (target == player || event.getAmount() <= 0.0F) {
-            return;
+        LivingEntity target = victim;
+        if (target == player || amount <= 0.0F) {
+            return result;
         }
-        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_BOW, event.getSource(), target, player)) {
-            return;
+        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_BOW, source, target, player)) {
+            return result;
         }
         ResolvedWeapon weapon = BowSupport.fromArrow(arrow);
         if (weapon == null) {
-            return;
+            return result;
         }
         MasteryData data = MasteryHelper.get(player);
         if (data == null) {
-            return;
+            return result;
         }
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
         MasteryHelper.Bonus bonus = MasteryHelper.computeBonus(data, weapon, snapshot);
@@ -347,9 +334,10 @@ public final class BowCombatHandler {
                 * SpecializationEffects.critMultiplier(spec, player.getRandom())
                 * ComboTracker.hit(player, target, spec);
         if (Math.abs(multiplier - 1.0D) > 1.0E-6D) {
-            event.setAmount((float) (event.getAmount() * multiplier));
+            result = (float) (amount * multiplier);
         }
         SpecKnockback.mark(target, player.getUUID(), spec.knockback());
+        return result;
     }
 
     /**

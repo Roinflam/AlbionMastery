@@ -1,14 +1,12 @@
 package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.AlbionMastery;
-import com.flameforge.albionmastery.client.ClientLeaderboardHandler;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
+import javax.annotation.Nullable;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -161,6 +159,20 @@ public class S2CPlayerMasteryPacket {
         return new S2CPlayerMasteryPacket(uuid, name, found, transferId, chunkIndex, chunkCount, chunk);
     }
 
+    /** 客户端收到后拼片；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(UUID uuid, String name, boolean found, int transfer, int chunkIndex, int chunkCount,
+                    byte[] chunk);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：交给客户端拼片。
      *
@@ -168,9 +180,12 @@ public class S2CPlayerMasteryPacket {
      */
     public void handle(Supplier<NetworkEvent.Context> context) {
         NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> ClientLeaderboardHandler.acceptPlayerChunk(this.uuid, this.name, this.found,
-                        this.transferId, this.chunkIndex, this.chunkCount, this.chunk)));
+        ctx.enqueueWork(() -> {
+            Receiver target = receiver;
+            if (target != null) {
+                target.accept(this.uuid, this.name, this.found, this.transferId, this.chunkIndex, this.chunkCount, this.chunk);
+            }
+        });
         ctx.setPacketHandled(true);
     }
 }

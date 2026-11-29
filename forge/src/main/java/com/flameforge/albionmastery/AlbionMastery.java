@@ -70,6 +70,7 @@ public class AlbionMastery {
         // 模组列表里的配置按钮（Cloth Config 界面）；界面类引用客户端类，专用服务端不加载
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> com.flameforge.albionmastery.client.screen.MasteryConfigScreen::register);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> com.flameforge.albionmastery.client.AmClientEntry::init);
 
         modBus.addListener(this::onConfigLoading);
         modBus.addListener(this::onConfigReloading);

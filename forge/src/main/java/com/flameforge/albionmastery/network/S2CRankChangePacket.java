@@ -1,9 +1,6 @@
 package com.flameforge.albionmastery.network;
 
-import com.flameforge.albionmastery.client.ClientLeaderboardHandler;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
@@ -71,6 +68,19 @@ public class S2CRankChangePacket {
         return new S2CRankChangePacket(newcomer, newcomerName, displacedName, rank);
     }
 
+    /** 客户端收到后弹横幅；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(UUID newcomer, String newcomerName, @Nullable String displacedName, int rank);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：交给客户端弹横幅。
      *
@@ -78,9 +88,12 @@ public class S2CRankChangePacket {
      */
     public void handle(Supplier<NetworkEvent.Context> context) {
         NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> ClientLeaderboardHandler.acceptRankChange(this.newcomer, this.newcomerName,
-                        this.displacedName, this.rank)));
+        ctx.enqueueWork(() -> {
+            Receiver target = receiver;
+            if (target != null) {
+                target.accept(this.newcomer, this.newcomerName, this.displacedName, this.rank);
+            }
+        });
         ctx.setPacketHandled(true);
     }
 }
