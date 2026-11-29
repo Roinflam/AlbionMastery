@@ -38,7 +38,7 @@ class SourceGateTest {
     void absentEnabledUnsupported() {
         FakeEnvironment env = install();
         env.versions.put("tacz", "1.1.7-hotfix2");
-        env.versions.put("irons_spellbooks", "1.20.1-3.15.6");
+        env.versions.put("irons_spellbooks", "1.20.1-3.4.0");
         assertEquals(SourceStatus.State.ENABLED, SourceGate.status(SourceGateRules.TACZ).state());
         assertEquals(SourceStatus.State.ABSENT, SourceGate.status(SourceGateRules.LRTACTICAL).state());
         SourceStatus irons = SourceGate.status(SourceGateRules.IRONS);
