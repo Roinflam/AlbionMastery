@@ -259,6 +259,9 @@ public final class WeaponOverrides {
         map.put("biomancy:mob_claw", OTHER);
         map.put("biomancy:ravenous_claws", OTHER);
 
+        // 农夫乐事的平底锅是方块物品，带攻击力和击退，玩家拿它当武器用
+        map.put("farmersdelight:skillet", OTHER);
+
         return Map.copyOf(map);
     }
 }

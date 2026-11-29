@@ -120,6 +120,22 @@ public abstract class ClientGunTooltipMixin {
         return base * MasteryClientBonus.multiplierFor(stack);
     }
 
+    // 爆炸弹那一行写成「直击 + 爆炸 (爆炸)」，后半截也得乘，不然看着像溅射没吃到专精（服务端是乘了的）
+    @ModifyExpressionValue(
+            method = "getText",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/tacz/guns/resource/pojo/data/gun/ExplosionData;getDamage()F"
+            ),
+            require = 0
+    )
+    private float albionmastery$applyExplosionBonus(float original) {
+        if (!MasteryConfig.CLIENT.overrideDamageDisplay.get()) {
+            return original;
+        }
+        return (float) (original * MasteryClientBonus.multiplierFor(this.gun));
+    }
+
     /**
      * 让提示里的弹匣容量也显示扩容之后的值。
      *
