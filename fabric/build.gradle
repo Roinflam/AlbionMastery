@@ -1,0 +1,25 @@
+plugins {
+    id 'fabric-loom'
+}
+
+apply from: rootProject.file('gradle/loader.gradle')
+
+repositories {
+    maven { url 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' } // Forge Config API Port
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+    // Forge 自带这个库，Fabric 的类路径上没有
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+}
+
+loom {
+    mixin {
+        // remapJar 时把 mixin 注解里的名字直接改成中间名，不出 refmap
+        useLegacyMixinAp = false
+    }
+}

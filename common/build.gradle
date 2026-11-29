@@ -1,0 +1,71 @@
+plugins {
+    // 只为拿到 Mojang 名的原版类路径；不加 fabric-loader，加载器的类写进 common 就编译不过
+    id 'fabric-loom'
+}
+
+repositories {
+    maven { url 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' } // Forge Config API Port
+    maven { url 'https://maven.shedaniel.me/' } // Cloth Config
+}
+
+loom {
+    mixin {
+        useLegacyMixinAp = false
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    compileOnly "org.spongepowered:mixin:${rootProject.mixin_version}"
+    compileOnly "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    // 提供和 Forge 同名的 ForgeConfigSpec；Forge 自带，Fabric 版由内嵌的 Forge Config API Port 提供
+    compileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common:${rootProject.fcap_version}"
+    // Cloth 的 common 构件是中间名编的，普通 compileOnly 拿到的签名对不上 Mojang 名
+    modCompileOnly("me.shedaniel.cloth:cloth-config:${rootProject.cloth_config_version}") {
+        transitive = false
+    }
+}
+
+// common 和 shared 里只许出现配置规格类这一种加载器类型：配置库的 common 构件里还带着别的
+// net.minecraftforge 类，编译挡不住，所以按源码文本查
+def loaderCheckDirs = [file('src/main/java')] +
+        ((rootProject.file('shared').listFiles() ?: new File[0]) as List).findAll { it.isDirectory() }
+                .collect { new File(it, 'src/main/java') }
+def checkLoaderImports = tasks.register('checkLoaderImports') {
+    loaderCheckDirs.findAll { it.isDirectory() }.each { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE) }
+    doLast {
+        def allowed = { String ref ->
+            ref == 'net.minecraftforge.common.ForgeConfigSpec' || ref.startsWith('net.minecraftforge.common.ForgeConfigSpec.') ||
+                    ref == 'net.minecraftforge.fml.config.ModConfig' || ref.startsWith('net.minecraftforge.fml.config.ModConfig.')
+        }
+        def bad = []
+        loaderCheckDirs.findAll { it.isDirectory() }.each { root ->
+            fileTree(root).matching { include '**/*.java' }.each { f ->
+                def rel = rootProject.projectDir.toURI().relativize(f.toURI()).path
+                f.readLines('UTF-8').eachWithIndex { line, i ->
+                    (line =~ /\bnet\.(minecraftforge|neoforged|fabricmc)\.[\w.]*/).each { m ->
+                        if (!allowed(m[0] as String)) {
+                            bad << "${rel}:${i + 1}: ${m[0]}"
+                        }
+                    }
+                }
+            }
+        }
+        if (bad) {
+            throw new GradleException("loader classes in common / shared:\n  " + bad.join('\n  '))
+        }
+    }
+}
+tasks.named('check') { dependsOn checkLoaderImports }
+
+configurations {
+    commonJava { canBeResolved = false; canBeConsumed = true }
+    commonResources { canBeResolved = false; canBeConsumed = true }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
+    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}

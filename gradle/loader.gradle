@@ -1,0 +1,28 @@
+// forge / fabric 共用：common 的源码和资源在本模块重新编译、打进本模块的 jar，不走「common 出 jar 再合并」。
+// 跨平台的来源适配放在 shared/<来源>/，要哪几个由模块自己在 apply 之前写 ext.amShared = ['tacz', ...]
+configurations {
+    commonJava { canBeResolved = true; canBeConsumed = false }
+    commonResources { canBeResolved = true; canBeConsumed = false }
+}
+
+dependencies {
+    compileOnly(project(':common')) { transitive = false }
+    commonJava project(path: ':common', configuration: 'commonJava')
+    commonResources project(path: ':common', configuration: 'commonResources')
+}
+
+def sharedNames = (project.findProperty('amShared') ?: []) as List<String>
+def sharedJava = sharedNames.collect { rootProject.file("shared/${it}/src/main/java") }
+def sharedResources = sharedNames.collect { rootProject.file("shared/${it}/src/main/resources") }
+
+tasks.named('compileJava', JavaCompile) {
+    dependsOn configurations.commonJava, ':common:checkLoaderImports'
+    source configurations.commonJava
+    sharedJava.each { source it }
+}
+
+tasks.named('processResources', ProcessResources) {
+    dependsOn configurations.commonResources
+    from configurations.commonResources
+    sharedResources.each { from it }
+}
