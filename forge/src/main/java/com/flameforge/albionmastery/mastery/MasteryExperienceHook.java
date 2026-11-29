@@ -5,7 +5,9 @@ import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
-import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
+import com.flameforge.albionmastery.weapon.source.KillXpGroup;
+import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +24,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import com.flameforge.albionmastery.weapon.compat.SweetMagicSupport;
 
 /**
  * 击杀经验的统一入口。
@@ -349,18 +350,12 @@ public final class MasteryExperienceHook {
         double offhandRatio = MasteryConfig.COMMON.offhandXpRatio.get();
         groups.add(new XpGroup(handWeapons(player.getMainHandItem()), 1.0D));
         groups.add(new XpGroup(handWeapons(player.getOffhandItem()), offhandRatio));
-        if (WeaponResolver.isIronsLoaded()) {
-            ResolvedWeapon selected = IronsSpellsSupport.selectedSpell(player);
-            groups.add(new XpGroup(selected == null ? List.of() : List.of(selected), 1.0D));
+        List<KillXpGroup> extra = new ArrayList<>(2);
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            adapter.killXpGroups(player, offhandRatio, extra);
         }
-        // 甜蜜魔法：手里拿的是法杖，真正在练的是它当前选中的那张魔法卷轴。
-        // 主副手各一组，和其它手持武器一个口径——副手那根同样按副手比例算，
-        // 两只手各拿一根时也各拿各的那份
-        if (WeaponResolver.isSweetMagicLoaded()) {
-            ResolvedWeapon mainMagic = SweetMagicSupport.selectedMagic(player, player.getMainHandItem());
-            ResolvedWeapon offMagic = SweetMagicSupport.selectedMagic(player, player.getOffhandItem());
-            groups.add(new XpGroup(mainMagic == null ? List.of() : List.of(mainMagic), 1.0D));
-            groups.add(new XpGroup(offMagic == null ? List.of() : List.of(offMagic), offhandRatio));
+        for (KillXpGroup group : extra) {
+            groups.add(new XpGroup(group.weapons(), group.ratio()));
         }
         return groups;
     }
@@ -375,8 +370,10 @@ public final class MasteryExperienceHook {
      * @return 武器列表
      */
     private static List<ResolvedWeapon> handWeapons(ItemStack stack) {
-        if (WeaponResolver.isIronsLoaded() && IronsSpellsSupport.isSpellbook(stack)) {
-            return List.of();
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            if (adapter.excludeFromHandXp(stack)) {
+                return List.of();
+            }
         }
         return WeaponResolver.resolveAll(stack);
     }

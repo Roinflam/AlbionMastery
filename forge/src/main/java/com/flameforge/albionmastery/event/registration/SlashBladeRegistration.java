@@ -1,5 +1,9 @@
 package com.flameforge.albionmastery.event.registration;
 
+import com.flameforge.albionmastery.weapon.compat.SlashBladeSourceAdapter;
+import com.flameforge.albionmastery.client.weapon.ClientSources;
+import com.flameforge.albionmastery.platform.Platform;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.event.SlashBladeChargeActionHandler;
 import com.flameforge.albionmastery.event.SlashBladeCombatHandler;
@@ -21,6 +25,10 @@ public final class SlashBladeRegistration {
     public static void register() {
         if (!SourceGate.isEnabled(SourceGateRules.SLASHBLADE)) {
             return;
+        }
+        SourceRegistry.register(new SlashBladeSourceAdapter());
+        if (Platform.get().isClient()) {
+            SourceRegistry.registerClient(ClientSources::slashBlade);
         }
         MinecraftForge.EVENT_BUS.register(SlashBladeCombatHandler.class);
 

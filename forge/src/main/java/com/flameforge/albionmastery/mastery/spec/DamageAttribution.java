@@ -1,24 +1,17 @@
 package com.flameforge.albionmastery.mastery.spec;
 
+import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
-import com.flameforge.albionmastery.weapon.WeaponResolver;
-import com.flameforge.albionmastery.weapon.compat.BowSupport;
-import com.flameforge.albionmastery.weapon.compat.IronsArtificeSupport;
-import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
-import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
-import com.flameforge.albionmastery.weapon.compat.TaczSupport;
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
+import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
-import com.flameforge.albionmastery.config.SpecializationValues;
-import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
-import com.flameforge.albionmastery.weapon.compat.SweetMagicSupport;
-import net.minecraft.world.entity.LivingEntity;
 
 /**
  * 一次伤害算在哪件武器头上。吸血、命中特效、击杀回血、嗜战这些「命中后」的特化效果都靠它认武器。
@@ -92,11 +85,27 @@ public final class DamageAttribution {
      * 同一 tick 里的箭、子弹、挥砍都会被错认成法术。
      */
     private static boolean isArsDamage(ServerPlayer player, DamageSource source) {
-        return arsCaster == player && WeaponResolver.isArsLoaded() && ArsNouveauSupport.isSpellDamage(source);
+        if (arsCaster != player) {
+            return false;
+        }
+        SourceAdapter ars = SourceRegistry.get(WeaponKeys.PROVIDER_ARS_NOUVEAU);
+        return ars != null && ars.ownsDamageSource(source);
     }
 
     /**
-     * 这一下伤害算哪件武器。
+     * 魔艺结算窗口里登记的那件武器，这次伤害对得上窗口时才给。
+     *
+     * @param player 攻击者
+     * @param source 伤害源
+     * @return 武器；不是这个窗口里的魔艺法术伤害返回 null
+     */
+    @Nullable
+    public static ResolvedWeapon arsWindowWeapon(ServerPlayer player, DamageSource source) {
+        return arsWeapon != null && isArsDamage(player, source) ? arsWeapon : null;
+    }
+
+    /**
+     * 这一下伤害算哪件武器。各来源按 {@code SourceAdapter.attributeOrder()} 依次表态，见 {@link DamageVerdict}。
      *
      * @param player 攻击者
      * @param source 伤害源
@@ -104,49 +113,15 @@ public final class DamageAttribution {
      */
     @Nullable
     public static ResolvedWeapon weaponFor(ServerPlayer player, DamageSource source) {
-        // 铁枪放最前：电击弹芯的闪电是原版的间接魔法伤害，直接来源是子弹，
-        // 先认走就不会让别的来源按伤害类型去猜
-        if (WeaponResolver.isIronsArtificeLoaded()) {
-            ResolvedWeapon gun = IronsArtificeSupport.fromBullet(source.getDirectEntity());
-            if (gun != null) {
-                return gun;
-            }
-        }
-        if (WeaponResolver.isSweetMagicLoaded() && SweetMagicSupport.isMagicDamage(source)) {
-            ResolvedWeapon magic = SweetMagicSupport.weaponFor(player, source);
-            if (magic != null) {
-                return magic;
-            }
-        }
-        if (WeaponResolver.isIronsLoaded()) {
-            ResolvedWeapon spell = IronsSpellsSupport.resolveDamage(source);
-            if (spell != null) {
-                return spell;
-            }
-        }
-        if (arsWeapon != null && isArsDamage(player, source)) {
-            return arsWeapon;
-        }
-        Entity direct = source.getDirectEntity();
-        if (direct instanceof AbstractArrow arrow) {
-            return BowSupport.fromArrow(arrow);
-        }
-        if (WeaponResolver.isTaczLoaded()) {
-            ResolvedWeapon gun = TaczSupport.fromBullet(direct);
-            if (gun != null) {
-                return gun;
-            }
-        }
-        if (isMeleeSwing(player, source)) {
-            ResolvedWeapon held = WeaponResolver.resolve(player.getMainHandItem());
-            return held != null && isMeleeProvider(held.providerId()) ? held : null;
-        }
-        if (direct != null && direct != player && WeaponResolver.isSlashBladeLoaded()
-                && SlashBladeSupport.isBladeEntity(direct)) {
-            ResolvedWeapon held = WeaponResolver.resolve(player.getMainHandItem());
-            return held != null && WeaponKeys.PROVIDER_SLASHBLADE.equals(held.providerId()) ? held : null;
-        }
-        return null;
+        return DamageVerdict.weapon(source, null, player);
+    }
+
+    /**
+     * 同 {@link #weaponFor(ServerPlayer, DamageSource)}，带上受击方，和同一次伤害里各战斗处理器共用一份裁决。
+     */
+    @Nullable
+    public static ResolvedWeapon weaponFor(ServerPlayer player, DamageSource source, LivingEntity victim) {
+        return DamageVerdict.weapon(source, victim, player);
     }
 
     /**
@@ -180,7 +155,4 @@ public final class DamageAttribution {
         return isMeleeSwing(player, source) && !MeleeSwingTracker.isDirectTarget(player, target);
     }
 
-    private static boolean isMeleeProvider(String providerId) {
-        return WeaponKeys.isMeleeProvider(providerId);
-    }
 }

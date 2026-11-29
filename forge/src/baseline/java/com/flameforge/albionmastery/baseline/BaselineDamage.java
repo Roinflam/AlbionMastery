@@ -8,6 +8,10 @@ import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
+import com.flameforge.albionmastery.weapon.source.Attribution;
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
+import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import com.mojang.authlib.GameProfile;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.damage.SpellDamageSource;
@@ -83,6 +87,22 @@ final class BaselineDamage {
         return out;
     }
 
+    /** 同一批样本，近战按刀包拆分开、关各解析一次（解析表只用服务端当前的配置）。 */
+    static List<String> resolveSplitTable(MinecraftServer server) {
+        List<ItemStack> samples = new ArrayList<>(vanillaStacks());
+        for (WeaponCatalog.Entry e : WeaponCatalog.all(server)) {
+            samples.addAll(e.createItems());
+        }
+        List<String> out = new ArrayList<>();
+        for (boolean split : new boolean[]{false, true}) {
+            for (ItemStack stack : samples) {
+                out.add("split=" + split + " " + describe(stack) + " => " + WeaponResolver.resolve(stack, split)
+                        + " | all=" + WeaponResolver.resolveAll(stack, split));
+            }
+        }
+        return out;
+    }
+
     private static List<ItemStack> vanillaStacks() {
         return List.of(ItemStack.EMPTY, new ItemStack(Items.STICK), new ItemStack(Items.IRON_SWORD),
                 new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_HOE),
@@ -108,17 +128,30 @@ final class BaselineDamage {
     }
 
     static List<String> damageTable(MinecraftServer server) throws Exception {
+        return withHitXp(() -> damageRows(server, kinds()));
+    }
+
+    /** 主表之外的几种伤害：TACZ 子弹的爆炸、没记武器的箭、甜蜜魔法和铁枪的实体。 */
+    static List<String> damageExtTable(MinecraftServer server) throws Exception {
+        return withHitXp(() -> damageRows(server, extKinds()));
+    }
+
+    private interface Rows {
+        List<String> get() throws Exception;
+    }
+
+    private static List<String> withHitXp(Rows rows) throws Exception {
         // 默认只按击杀发经验，命中经验看不出谁发的；导出期间按 1 点伤害 1 经验算，导完改回
         double perDamage = MasteryConfig.COMMON.xpPerDamage.get();
         MasteryConfig.COMMON.xpPerDamage.set(1.0D);
         try {
-            return damageRows(server);
+            return rows.get();
         } finally {
             MasteryConfig.COMMON.xpPerDamage.set(perDamage);
         }
     }
 
-    private static List<String> damageRows(MinecraftServer server) throws Exception {
+    private static List<String> damageRows(MinecraftServer server, List<Kind> kinds) throws Exception {
         ServerLevel level = server.overworld();
         FakePlayer player = FakePlayerFactory.get(level, new GameProfile(BaselineData.PLAYER, "am_baseline"));
         player.setPos(0.5, 200, 0.5);
@@ -135,7 +168,7 @@ final class BaselineDamage {
         }
         out.add("# row: kind | hand | weaponFor | meleeSwing | L<i>: x<amount multiplier> xp[<changed keys>] | chain: ...");
 
-        for (Kind kind : kinds()) {
+        for (Kind kind : kinds) {
             for (Hand hand : hands(server)) {
                 StringBuilder row = new StringBuilder(kind.label() + " | " + hand.label());
                 Zombie victim = Objects.requireNonNull(EntityType.ZOMBIE.create(level));
@@ -157,6 +190,7 @@ final class BaselineDamage {
                     invokeAll(join, new EntityJoinLevelEvent(e, level, false));
                 }
                 ResolvedWeapon verdict = DamageAttribution.weaponFor(player, source);
+                VERDICT.add(verdictLine(kind.label() + " | " + hand.label(), source, victim, player));
                 row.append(" | ").append(verdict == null ? "-" : verdict.weaponKey())
                         .append(" | ").append(DamageAttribution.isMeleeSwing(player, source) ? "swing" : "-");
                 for (int i = 0; i < hurt.size(); i++) {
@@ -171,6 +205,28 @@ final class BaselineDamage {
         data.clear();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         return out;
+    }
+
+    private static final List<String> VERDICT = new ArrayList<>();
+
+    /** 每一行的裁决：特化认的武器归哪个来源、哪些来源的战斗处理器会动。只有 S1b 之后的代码导得出。 */
+    static List<String> verdictTable() {
+        List<String> out = new ArrayList<>();
+        out.add("# row: kind | hand | attribution provider=weapon | handledBy[...]");
+        out.addAll(VERDICT);
+        return out;
+    }
+
+    private static String verdictLine(String head, DamageSource source, LivingEntity victim, FakePlayer player) {
+        Attribution a = DamageVerdict.attribution(source, victim, player);
+        List<String> handled = new ArrayList<>();
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            if (DamageVerdict.handledBy(adapter.providerId(), source, victim, player)) {
+                handled.add(adapter.providerId());
+            }
+        }
+        return head + " | " + (a == null ? "-" : a.providerId() + "=" + (a.weapon() == null ? "-" : a.weapon().weaponKey()))
+                + " | handledBy" + handled;
     }
 
     private static String once(MasteryData data, FakePlayer player, LivingEntity victim, DamageSource source, Kind kind,
@@ -294,6 +350,52 @@ final class BaselineDamage {
             }
             return new DamageSource(holder(c, DamageTypes.PLAYER_ATTACK), blade, c.player());
         }));
+        return kinds;
+    }
+
+    private static List<Kind> extKinds() {
+        List<Kind> kinds = new ArrayList<>();
+        kinds.add(new Kind("explosion/direct=tacz_bullet", false, c -> {
+            Entity bullet = entityOf(c, new ResourceLocation("tacz", "bullet"));
+            if (bullet == null) {
+                return null;
+            }
+            setGunId(bullet, new ResourceLocation("tacz", "ak47"));
+            c.spawned().add(bullet);
+            return new DamageSource(holder(c, DamageTypes.EXPLOSION), bullet, c.player());
+        }));
+        kinds.add(new Kind("player_attack/direct=tacz_bullet", false, c -> {
+            Entity bullet = entityOf(c, new ResourceLocation("tacz", "bullet"));
+            if (bullet == null) {
+                return null;
+            }
+            setGunId(bullet, new ResourceLocation("tacz", "ak47"));
+            c.spawned().add(bullet);
+            return new DamageSource(holder(c, DamageTypes.PLAYER_ATTACK), bullet, c.player());
+        }));
+        // 不经过加入世界的事件，箭上没记武器
+        kinds.add(new Kind("arrow/direct=arrow/untagged", false, c ->
+                c.level().damageSources().arrow(new Arrow(c.level(), c.player()), c.player())));
+        kinds.add(new Kind("indirect_magic/direct=sweetmagic_entity", false, c -> {
+            Entity e = firstEntityOf(c, "sweetmagic");
+            return e == null ? null : c.level().damageSources().indirectMagic(e, c.player());
+        }));
+        kinds.add(new Kind("ns:irons_artifice/direct=irons_artifice_entity", false, c -> {
+            Entity e = firstEntityOf(c, "irons_artifice");
+            return e == null ? null : ofNamespace(c, "irons_artifice", e);
+        }));
+        kinds.add(new Kind("explosion/direct=irons_artifice_entity", false, c -> {
+            Entity e = firstEntityOf(c, "irons_artifice");
+            return e == null ? null : new DamageSource(holder(c, DamageTypes.EXPLOSION), e, c.player());
+        }));
+        kinds.add(new Kind("ns:ars_nouveau/direct=player", false, c -> ofNamespace(c, "ars_nouveau", c.player())));
+        kinds.add(new Kind("ns:irons_spellbooks/direct=player", false, c -> ofNamespace(c, "irons_spellbooks", c.player())));
+        kinds.add(new Kind("irons_spell/fireball/direct=arrow", false, c -> {
+            Arrow arrow = new Arrow(c.level(), c.player());
+            c.spawned().add(arrow);
+            return SpellDamageSource.source(arrow, c.player(), SpellRegistry.FIREBALL_SPELL.get());
+        }));
+        kinds.add(new Kind("generic/no_entity", false, c -> c.level().damageSources().generic()));
         return kinds;
     }
 

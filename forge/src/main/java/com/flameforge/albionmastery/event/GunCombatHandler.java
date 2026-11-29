@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.event;
 
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
@@ -135,6 +136,9 @@ public final class GunCombatHandler {
         }
         LivingEntity target = event.getEntity();
         if (target == player || !target.isAlive()) {
+            return;
+        }
+        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_TACZ_GUN, source, target, player)) {
             return;
         }
         MasteryData data = MasteryHelper.get(player);

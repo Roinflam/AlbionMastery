@@ -1,23 +1,15 @@
 package com.flameforge.albionmastery.weapon;
 
 import com.flameforge.albionmastery.config.MasteryConfig;
-import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
-import com.flameforge.albionmastery.weapon.compat.BowSupport;
-import com.flameforge.albionmastery.weapon.compat.IronsArtificeSupport;
-import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
-import com.flameforge.albionmastery.weapon.compat.LrTacticalSupport;
-import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
-import com.flameforge.albionmastery.weapon.compat.VanillaMeleeSupport;
-import com.flameforge.albionmastery.weapon.compat.TaczSupport;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
+import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 
 import javax.annotation.Nullable;
 import java.util.List;
-import com.flameforge.albionmastery.weapon.compat.TinkersSupport;
-import com.flameforge.albionmastery.weapon.compat.SweetMagicSupport;
 import com.flameforge.albionmastery.weapon.compat.WeaponOverrides;
 
 /**
@@ -161,12 +153,7 @@ public final class WeaponResolver {
         if (stack.isEmpty()) {
             return List.of();
         }
-        List<ResolvedWeapon> spells = List.of();
-        if (isIronsLoaded() && IronsSpellsSupport.isContainer(stack)) {
-            spells = IronsSpellsSupport.resolveAll(stack);
-        } else if (isArsLoaded() && ArsNouveauSupport.isCaster(stack)) {
-            spells = ArsNouveauSupport.resolveAll(stack);
-        }
+        List<ResolvedWeapon> spells = containerParts(stack);
         if (spells.isEmpty()) {
             ResolvedWeapon single = resolve(stack, splitMeleeByPack);
             return single == null ? List.of() : List.of(single);
@@ -230,87 +217,53 @@ public final class WeaponResolver {
             return null;
         }
 
-        ResolvedWeapon resolved = null;
-        if (isTaczLoaded()) {
-            resolved = TaczSupport.resolve(stack);
+        List<SourceAdapter> adapters = SourceRegistry.adapters();
+        for (SourceAdapter adapter : adapters) {
+            if (skipSpellProviders && adapter.spellSource()) {
+                continue;
+            }
+            ResolvedWeapon resolved = adapter.resolve(stack, splitMeleeByPack);
             if (resolved != null) {
                 return resolved;
             }
         }
+        for (SourceAdapter adapter : adapters) {
+            ResolvedWeapon resolved = adapter.resolveFallback(stack);
+            if (resolved != null) {
+                return resolved;
+            }
+        }
+        return null;
+    }
 
-        if (isIronsArtificeLoaded()) {
-            resolved = IronsArtificeSupport.resolve(stack);
-            if (resolved != null) {
-                return resolved;
-            }
-        }
+    /**
+     * 法术容器拆出的各项，按解析先后第一个认得这件容器的来源说了算。
+     *
+     * @param stack 物品
+     * @return 各项；不是任何来源的容器返回空表
+     */
+    public static List<ResolvedWeapon> containerParts(ItemStack stack) {
+        ContainerParts parts = containerPartsOf(stack);
+        return parts == null ? List.of() : parts.parts();
+    }
 
-        if (isLrTacticalLoaded()) {
-            resolved = LrTacticalSupport.resolve(stack, splitMeleeByPack);
-            if (resolved != null) {
-                return resolved;
+    /**
+     * 同 {@link #containerParts(ItemStack)}，带上是哪个来源拆的。
+     *
+     * @param stack 物品
+     * @return 来源和各项；不是任何来源的容器返回 null
+     */
+    @Nullable
+    public static ContainerParts containerPartsOf(ItemStack stack) {
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            List<ResolvedWeapon> parts = adapter.containerParts(stack);
+            if (parts != null) {
+                return new ContainerParts(adapter.providerId(), parts);
             }
         }
+        return null;
+    }
 
-        if (isSlashBladeLoaded()) {
-            resolved = SlashBladeSupport.resolve(stack);
-            if (resolved != null) {
-                return resolved;
-            }
-        }
-
-        if (isSweetMagicLoaded()) {
-            resolved = SweetMagicSupport.resolve(stack);
-            if (resolved != null) {
-                return resolved;
-            }
-        }
-
-        // 匠魂排在拔刀剑之后、通用近战之前：匠魂拔刀的刀要先归拔刀剑，
-        // 而匠魂自己的剑、匕首、巨刃被它塞进了原版的 minecraft:swords 标签，不先认走就会被当成通用剑
-        if (isTinkersLoaded()) {
-            resolved = TinkersSupport.resolve(stack);
-            if (resolved != null) {
-                return resolved;
-            }
-        }
-
-        // 原版剑、斧、三叉戟、弓弩排在法术之前：铁魔法按 NBT 认法术容器，奥术铁砧附过法术的剑也会被认成法术，
-        // 那样近战命中拿不到任何加成、剑的攻速和攻击距离特化也被摘掉。附进去的法术照样能放，
-        // 施法时的法术专精按施放的那个法术算，不经过这里
-        if (VanillaMeleeSupport.isVanillaMelee(stack)) {
-            resolved = VanillaMeleeSupport.resolve(stack);
-            if (resolved != null) {
-                return resolved;
-            }
-        }
-        if (BowSupport.isBowOrCrossbow(stack)) {
-            resolved = BowSupport.resolve(stack);
-            if (resolved != null) {
-                return resolved;
-            }
-        }
-
-        if (!skipSpellProviders && isIronsLoaded()) {
-            // 法术容器只认第一个法术；要全部的走 resolveAll
-            resolved = IronsSpellsSupport.resolve(stack);
-            if (resolved != null) {
-                return resolved;
-            }
-        }
-
-        if (!skipSpellProviders && isArsLoaded()) {
-            resolved = ArsNouveauSupport.resolve(stack);
-            if (resolved != null) {
-                return resolved;
-            }
-        }
-
-        // 兜底：谁都没认的剑归通用剑类、弓弩归通用弓弩。必须排最后，拔刀剑的刀也是 SwordItem
-        resolved = VanillaMeleeSupport.resolve(stack);
-        if (resolved != null) {
-            return resolved;
-        }
-        return BowSupport.resolve(stack);
+    public record ContainerParts(String providerId, List<ResolvedWeapon> parts) {
     }
 }

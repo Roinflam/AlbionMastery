@@ -1,5 +1,7 @@
 package com.flameforge.albionmastery.event;
 
+import com.flameforge.albionmastery.weapon.WeaponKeys;
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.MasteryData;
@@ -75,6 +77,9 @@ public final class SweetMagicCombatHandler {
         }
         LivingEntity target = event.getEntity();
         if (target == player || !target.isAlive()) {
+            return;
+        }
+        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_SWEETMAGIC, event.getSource(), target, player)) {
             return;
         }
         ResolvedWeapon weapon = SweetMagicSupport.weaponFor(player, event.getSource());

@@ -45,6 +45,9 @@ public final class BaselineHook {
         run(summary, out, "damage.txt", () -> BaselineDamage.damageTable(server));
         // 审计会强制加载全部 Mixin 目标类，放在最后，免得前面几项受加载次序影响
         run(summary, out, "mixins.txt", BaselineMixins::export);
+        run(summary, out, "resolve-split.txt", () -> BaselineDamage.resolveSplitTable(server));
+        run(summary, out, "damage-ext.txt", () -> BaselineDamage.damageExtTable(server));
+        run(summary, out, "verdict.txt", BaselineDamage::verdictTable);
         try {
             Files.write(out.resolve("summary.txt"), summary, StandardCharsets.UTF_8);
         } catch (IOException e) {

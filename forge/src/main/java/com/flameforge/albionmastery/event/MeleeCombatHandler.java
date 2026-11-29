@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.event;
 
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryData;
@@ -96,6 +97,9 @@ public final class MeleeCombatHandler {
         // 拿魔法卷轴敲人更不是：这些武器的专精和特化（重型弹药 2.2 倍之类）都不该算在这一下上。
         // 写成「只认近战来源」而不是「排除这几个来源」：以后新增的远程来源默认就不会漏进来
         if (!WeaponKeys.isMeleeProvider(weapon.providerId())) {
+            return;
+        }
+        if (!DamageVerdict.handledBy(weapon.providerId(), source, target, player)) {
             return;
         }
 

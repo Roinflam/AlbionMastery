@@ -1,5 +1,9 @@
 package com.flameforge.albionmastery.event.registration;
 
+import com.flameforge.albionmastery.weapon.compat.SweetMagicSourceAdapter;
+import com.flameforge.albionmastery.client.weapon.ClientSources;
+import com.flameforge.albionmastery.platform.Platform;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import com.flameforge.albionmastery.event.SweetMagicCombatHandler;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
@@ -12,6 +16,10 @@ public final class SweetMagicRegistration {
 
     public static void register() {
         if (SourceGate.isEnabled(SourceGateRules.SWEETMAGIC)) {
+            SourceRegistry.register(new SweetMagicSourceAdapter());
+            if (Platform.get().isClient()) {
+                SourceRegistry.registerClient(ClientSources::sweetMagic);
+            }
             MinecraftForge.EVENT_BUS.register(SweetMagicCombatHandler.class);
         }
     }
