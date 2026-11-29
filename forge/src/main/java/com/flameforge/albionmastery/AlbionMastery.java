@@ -22,7 +22,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
+import com.flameforge.albionmastery.platform.forge.ForgePlatformAttributes;
 
 /**
  * 武器专精系统主类。
@@ -61,7 +61,7 @@ public class AlbionMastery {
                 () -> com.flameforge.albionmastery.client.screen.MasteryConfigScreen::register);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> com.flameforge.albionmastery.client.AmClientEntry::init);
 
-        SpecVisualAttributes.register(modBus);
+        ForgePlatformAttributes.register(modBus);
         NetworkHandler.register();
         // 可选来源装没装、版本支不支持都问闸门；处理器的方法签名里有对应模组的事件类，
         // 没启用的来源不能让事件总线去反射它们

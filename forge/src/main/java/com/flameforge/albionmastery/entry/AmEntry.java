@@ -99,7 +99,7 @@ public final class AmEntry {
     public static void onServerTickEnd(@Nullable MinecraftServer server) {
         BowCombatHandler.onServerTickEnd();
         CommonEventHandler.onServerTickEnd(server);
-        CommonEventHandler.onServerTickEndSweetMagic();
+        CommonEventHandler.onServerTickEndSources();
         SpecializationCombatHandler.onServerTickEnd(server);
     }
 

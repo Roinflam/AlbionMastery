@@ -2,7 +2,10 @@ package com.flameforge.albionmastery.entry.forge;
 
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.entry.AmEntry;
-import com.flameforge.albionmastery.event.CommonEventHandler;
+import com.flameforge.albionmastery.mastery.MasteryCapability;
+import com.flameforge.albionmastery.mastery.MasteryData;
+import com.flameforge.albionmastery.platform.forge.ForgePlatformAttributes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
@@ -34,6 +37,8 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = AlbionMastery.MOD_ID)
 public final class ForgeEvents {
+
+    private static final ResourceLocation CAP_ID = new ResourceLocation(AlbionMastery.MOD_ID, "mastery");
 
     private ForgeEvents() {
     }
@@ -154,7 +159,9 @@ public final class ForgeEvents {
 
     @SubscribeEvent
     public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
-        CommonEventHandler.onAttachCapabilities(event);
+        if (event.getObject() instanceof Player) {
+            event.addCapability(CAP_ID, new MasteryCapability.Provider());
+        }
     }
 
     @SubscribeEvent
@@ -185,12 +192,12 @@ public final class ForgeEvents {
 
         @SubscribeEvent
         public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
-            CommonEventHandler.ModBus.onRegisterCapabilities(event);
+            event.register(MasteryData.class);
         }
 
         @SubscribeEvent
         public static void onAttributeModification(EntityAttributeModificationEvent event) {
-            CommonEventHandler.ModBus.onAttributeModification(event);
+            ForgePlatformAttributes.onAttributeModification(event);
         }
     }
 }

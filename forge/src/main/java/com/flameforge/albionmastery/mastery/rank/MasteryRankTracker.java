@@ -1,18 +1,17 @@
 package com.flameforge.albionmastery.mastery.rank;
 
 import com.flameforge.albionmastery.AlbionMastery;
-import com.flameforge.albionmastery.api.MasteryRankChangedEvent;
 import com.flameforge.albionmastery.compat.ftbquests.FtbQuestsCompat;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryData;
-import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.network.S2CMasteryRankUpPacket;
+import com.flameforge.albionmastery.platform.AmNet;
+import com.flameforge.albionmastery.platform.PlatformEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -24,7 +23,7 @@ import java.util.UUID;
  * 服务端段位判定：每次把专精数据同步给客户端之后算一次段位，变了就通知各方。
  *
  * <ul>
- *     <li>段位经验变了：发 {@link MasteryRankChangedEvent}，让 FTB 任务立刻重查；</li>
+ *     <li>段位经验变了：发段位变化通知（Forge 上是 {@code MasteryRankChangedEvent}），让 FTB 任务立刻重查；</li>
  *     <li>段位比存档里记的「已播过」高：给本人发晋升动画，打怪练上去的再通告全服。</li>
  * </ul>
  *
@@ -73,13 +72,13 @@ public final class MasteryRankTracker {
             // 老存档第一次遇到段位功能：评定一次，有段位就播「段位评定」，不通告
             data.setRankSeen(rank);
             if (rank > 0) {
-                NetworkHandler.sendTo(player, new S2CMasteryRankUpPacket(0, rank, true));
+                AmNet.get().sendTo(player, new S2CMasteryRankUpPacket(0, rank, true));
                 player.sendSystemMessage(Component.translatable("msg.albionmastery.rank.initial",
                         rankName(rank), rank, String.format(Locale.ROOT, "%,d", rankXp)));
             }
         } else if (rank > seen) {
             data.setRankSeen(rank);
-            NetworkHandler.sendTo(player, new S2CMasteryRankUpPacket(seen, rank, false));
+            AmNet.get().sendTo(player, new S2CMasteryRankUpPacket(seen, rank, false));
             announce(player, rank, fromGameplay);
         } else if (rank < seen) {
             // 掉段（服主调低了等级上限、管理员清了数据）不提示，只把记录压下来，重新练上去时照样播
@@ -118,7 +117,7 @@ public final class MasteryRankTracker {
      */
     private static void postChanged(ServerPlayer player, long oldRankXp, long newRankXp, boolean fromGameplay) {
         try {
-            MinecraftForge.EVENT_BUS.post(new MasteryRankChangedEvent(player, oldRankXp, newRankXp, fromGameplay));
+            PlatformEvents.get().postRankChanged(player, oldRankXp, newRankXp, fromGameplay);
         } catch (Exception exception) {
             AlbionMastery.LOGGER.error("段位变化事件的监听方出错: {}", player.getGameProfile().getName(), exception);
         }

@@ -4,32 +4,26 @@ import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.command.MasteryCommand;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.leaderboard.MasteryLeaderboard;
-import com.flameforge.albionmastery.mastery.MasteryCapability;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryExperienceHook;
 import com.flameforge.albionmastery.mastery.rank.MasteryRankTracker;
 import com.flameforge.albionmastery.mastery.spec.SpecMoveSpeed;
 import com.flameforge.albionmastery.mastery.spec.SpecMigration;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
-import com.flameforge.albionmastery.network.NetworkHandler;
+import com.flameforge.albionmastery.platform.AmNet;
 import com.flameforge.albionmastery.network.S2CSyncMasteryPacket;
 import com.flameforge.albionmastery.network.S2CUpdateMasteryPacket;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
 import com.flameforge.albionmastery.weapon.compat.BowSupport;
-import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
-import com.flameforge.albionmastery.weapon.compat.SweetMagicSupport;
-import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.mastery.spec.MeleeSwingTracker;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +36,6 @@ import net.minecraft.commands.CommandSourceStack;
  *
  * <p>负责：
  * <ul>
- *     <li>注册并挂载专精 Capability</li>
  *     <li>死亡重生 / 切维度时继承与重新同步专精数据</li>
  *     <li>把战斗中产生的大量小改动合并成定时增量同步</li>
  *     <li>在登录 / 登出 / 定时刷新时把玩家数据记进全局排行榜</li>
@@ -50,44 +43,15 @@ import net.minecraft.commands.CommandSourceStack;
  */
 public final class CommonEventHandler {
 
-    /** Capability 挂载时使用的 ID。 */
-    private static final ResourceLocation CAP_ID = new ResourceLocation(AlbionMastery.MOD_ID, "mastery");
-
     /** 同步节流用的 tick 计数器。 */
     private static int tickCounter = 0;
 
     /** 排行榜定时刷新用的 tick 计数器。 */
     private static int leaderboardTickCounter = 0;
 
+    private static final List<Runnable> TICK_END_TASKS = new ArrayList<>();
+
     private CommonEventHandler() {
-    }
-
-    /**
-     * MOD 总线上的事件处理。
-     *
-     * <p>{@code RegisterCapabilitiesEvent} 是在 MOD 总线上触发的，与本类其余
-     * FORGE 总线事件不同，所以单独拆成一个订阅类。
-     */
-    public static final class ModBus {
-
-        private ModBus() {
-        }
-
-        /**
-         * 注册专精 Capability。
-         *
-         */
-        public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
-            event.register(MasteryData.class);
-        }
-
-        /**
-         * 给玩家加上「动作该放多快」的几个属性。
-         *
-         */
-        public static void onAttributeModification(EntityAttributeModificationEvent event) {
-            SpecVisualAttributes.onAttributeModification(event);
-        }
     }
 
     /**
@@ -112,25 +76,23 @@ public final class CommonEventHandler {
     }
 
     /**
-     * 每 tick 末尾兜底清一次甜蜜魔法的施法窗口。
+     * 每 tick 末尾跑一遍各来源登记的收尾，排在本类的同步之后、特化之前。
      *
-     * <p>窗口本该在施法方法返回时关掉，可一旦施法链路里有谁抛了异常，那一步就被跳过了，
-     * 窗口会一直开着：之后所有人的法力消耗、冷却都按这个人的特化算，他射的箭还会被写上魔法归属。
-     * 窗口的生命周期本来就不跨 tick，每 tick 末清一次是完全安全的兜底。
+     * <p>现在只有甜蜜魔法用：施法窗口本该在施法方法返回时关掉，可一旦施法链路里有谁抛了异常，
+     * 那一步就被跳过了，窗口会一直开着，之后所有人的法力消耗、冷却都按这个人的特化算，
+     * 他射的箭还会被写上魔法归属。窗口本来就不跨 tick，每 tick 末清一次是安全的兜底。
      */
-    public static void onServerTickEndSweetMagic() {
-        if (WeaponResolver.isSweetMagicLoaded()) {
-            SweetMagicSupport.endCast();
+    public static void onServerTickEndSources() {
+        for (Runnable task : TICK_END_TASKS) {
+            task.run();
         }
     }
 
     /**
-     * 把专精 Capability 挂到玩家实体上。
+     * 登记一条每 tick 末的收尾。只在模组构造阶段、来源判定启用之后调。
      */
-    public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
-        if (event.getObject() instanceof Player) {
-            event.addCapability(CAP_ID, new MasteryCapability.Provider());
-        }
+    public static void addTickEndTask(Runnable task) {
+        TICK_END_TASKS.add(task);
     }
 
     /**
@@ -306,7 +268,7 @@ public final class CommonEventHandler {
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
         data.recomputeLevels(snapshot.weaponCurve(), snapshot.typeCurve(), snapshot.overallCurve());
         data.clearDirty();
-        NetworkHandler.sendTo(player, S2CSyncMasteryPacket.of(data, snapshot));
+        AmNet.get().sendTo(player, S2CSyncMasteryPacket.of(data, snapshot));
         MasteryRankTracker.evaluate(player, data);
         markLeaderboardChanged(player);
         // 等级、特化或配置变了，特化槽可能刚解锁 / 刚失效：挂在玩家属性上的移速、攻速、攻击距离跟着重算，
@@ -371,7 +333,7 @@ public final class CommonEventHandler {
         }
 
         if (!weapons.isEmpty() || !types.isEmpty() || !overalls.isEmpty()) {
-            NetworkHandler.sendTo(player, new S2CUpdateMasteryPacket(weapons, types, overalls));
+            AmNet.get().sendTo(player, new S2CUpdateMasteryPacket(weapons, types, overalls));
             // 段位只看武器等级，只有武器经验变了才需要重算
             if (!weapons.isEmpty()) {
                 MasteryRankTracker.evaluate(player, data);

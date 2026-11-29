@@ -5,7 +5,7 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.Specialization;
-import com.flameforge.albionmastery.network.NetworkHandler;
+import com.flameforge.albionmastery.platform.AmNet;
 import com.flameforge.albionmastery.network.S2CRankChangePacket;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -472,7 +472,7 @@ public final class MasteryLeaderboard extends SavedData {
                                   @Nullable String displaced, int rank) {
         S2CRankChangePacket packet = new S2CRankChangePacket(newcomer.uuid(), newcomer.name(), displaced, rank);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            NetworkHandler.sendTo(player, packet);
+            AmNet.get().sendTo(player, packet);
         }
         AlbionMastery.LOGGER.info("排行榜前三变动：{} 成为第 {} 名{}", newcomer.name(), rank,
                 displaced == null ? "" : "（原为 " + displaced + "）");

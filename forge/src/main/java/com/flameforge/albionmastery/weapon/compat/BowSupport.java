@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 import com.flameforge.albionmastery.AlbionMastery;
-import net.minecraft.tags.ItemTags;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
@@ -107,7 +107,7 @@ public final class BowSupport {
      * @return 标签键
      */
     private static TagKey<Item> tag(String namespace, String path) {
-        return ItemTags.create(new ResourceLocation(namespace, path));
+        return TagKey.create(Registries.ITEM, new ResourceLocation(namespace, path));
     }
 
     /**
