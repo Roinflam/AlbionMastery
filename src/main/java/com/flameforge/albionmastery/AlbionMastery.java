@@ -3,16 +3,20 @@ package com.flameforge.albionmastery;
 import com.flameforge.albionmastery.event.CommonEventHandler;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.dev.DevMixinAudit;
-import com.flameforge.albionmastery.event.ArsCombatHandler;
-import com.flameforge.albionmastery.event.GunCombatHandler;
-import com.flameforge.albionmastery.event.SlashBladeCombatHandler;
-import com.flameforge.albionmastery.event.SpellCombatHandler;
+import com.flameforge.albionmastery.event.registration.ArsNouveauRegistration;
+import com.flameforge.albionmastery.event.registration.FtbQuestsRegistration;
+import com.flameforge.albionmastery.event.registration.IronsArtificeRegistration;
+import com.flameforge.albionmastery.event.registration.IronsRegistration;
+import com.flameforge.albionmastery.event.registration.LrTacticalRegistration;
+import com.flameforge.albionmastery.event.registration.SlashBladeRegistration;
+import com.flameforge.albionmastery.event.registration.TaczRegistration;
+import com.flameforge.albionmastery.weapon.source.SourceGateNeoForge;
+import com.flameforge.albionmastery.weapon.source.SourceGateNotice;
 import com.flameforge.albionmastery.leaderboard.MasteryLeaderboard;
 import com.flameforge.albionmastery.mastery.DimensionXpBonus;
 import com.flameforge.albionmastery.mastery.MasteryCapability;
 import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
-import com.flameforge.albionmastery.weapon.WeaponResolver;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -27,7 +31,6 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
-import com.flameforge.albionmastery.compat.ftbquests.FtbQuestsCompat;
 
 /**
  * 武器专精系统主类。
@@ -59,6 +62,7 @@ public class AlbionMastery {
      * @param container 本模组的容器（登记配置用）
      */
     public AlbionMastery(IEventBus modBus, ModContainer container) {
+        SourceGateNeoForge.install();
         container.registerConfig(ModConfig.Type.COMMON, MasteryConfig.COMMON_SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, MasteryConfig.CLIENT_SPEC);
 
@@ -77,26 +81,16 @@ public class AlbionMastery {
 
         SpecVisualAttributes.register(modBus);
         NetworkHandler.register(modBus);
-        // 四个来源全是可选依赖。这几个处理器的方法签名里有对应模组的事件类，
-        // 没装时不能让事件总线去反射它们，所以逐个判断装了才注册；
-        // 没装的来源，它的节点不会出现在树上，相关功能也一概不启用
-        if (WeaponResolver.isTaczLoaded()) {
-            NeoForge.EVENT_BUS.register(GunCombatHandler.class);
-        }
-        if (WeaponResolver.isSlashBladeLoaded()) {
-            NeoForge.EVENT_BUS.register(SlashBladeCombatHandler.class);
-        }
-        if (WeaponResolver.isIronsLoaded()) {
-            NeoForge.EVENT_BUS.register(SpellCombatHandler.class);
-        }
-        if (WeaponResolver.isArsLoaded()) {
-            NeoForge.EVENT_BUS.register(ArsCombatHandler.class);
-        }
-        if (WeaponResolver.isIronsArtificeLoaded()) {
-            NeoForge.EVENT_BUS.register(com.flameforge.albionmastery.event.IronsArtificeCombatHandler.class);
-        }
-        // FTB 任务同样可选：装了就多一种「专精段位」任务，没装时入口里自己判断、不碰 FTB 的类
-        FtbQuestsCompat.init(modBus);
+        // 可选来源装没装、版本支不支持都问闸门；处理器的方法签名里有对应模组的事件类，
+        // 没启用的来源不能让事件总线去反射它们
+        SourceGateNotice.register();
+        TaczRegistration.register();
+        LrTacticalRegistration.register();
+        SlashBladeRegistration.register();
+        IronsRegistration.register();
+        IronsArtificeRegistration.register();
+        ArsNouveauRegistration.register();
+        FtbQuestsRegistration.register(modBus);
 
         // 开发环境专用：强制加载全部 Mixin 目标，核对注入器有没有打上（打包后的 jar 里不登记）
         if (Platform.isDevelopment()) {

@@ -23,11 +23,12 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = TooltipsUtils.class, remap = false)
 public abstract class TooltipsManaMixin {
 
+    // 3.14.2 及以前两处提示各只调一次 getManaCost，expect 按支持范围里命中最少的版本写
     @WrapOperation(
             method = "formatActiveSpellTooltip(Lnet/minecraft/world/item/ItemStack;Lio/redspace/ironsspellbooks/api/spells/SpellData;"
                     + "Lio/redspace/ironsspellbooks/api/spells/CastSource;Lnet/minecraft/client/player/LocalPlayer;)Ljava/util/List;",
             at = @At(value = "INVOKE", target = "Lio/redspace/ironsspellbooks/api/spells/AbstractSpell;getManaCost(I)I"),
-            require = 0, expect = 2
+            require = 0, expect = 1
     )
     private static int albionmastery$activeSpellCost(AbstractSpell spell, int level, Operation<Integer> original,
                                                      ItemStack stack, SpellData spellData, CastSource castSource,
@@ -87,7 +88,7 @@ public abstract class TooltipsManaMixin {
     @WrapOperation(
             method = "formatScrollTooltip(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Ljava/util/List;",
             at = @At(value = "INVOKE", target = "Lio/redspace/ironsspellbooks/api/spells/AbstractSpell;getManaCost(I)I"),
-            require = 0, expect = 2
+            require = 0, expect = 1
     )
     private static int albionmastery$scrollCost(AbstractSpell spell, int level, Operation<Integer> original,
                                                 ItemStack stack, Player player) {

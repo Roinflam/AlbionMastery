@@ -3,12 +3,12 @@ package com.flameforge.albionmastery.mixin;
 import com.flameforge.albionmastery.client.PlayerAnimSpeed;
 import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
 import me.xjqsh.lrtactical.compat.player_animator.PlayerAnimatorIntegration;
-import me.xjqsh.lrtactical.compat.player_animator.ThirdPersonAnimationConfig;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>lrtactical 0.4.3 把层枚举从 {@code PlayerAnimatorIntegration} 挪进了
  * {@code ThirdPersonAnimationConfig}，旋转层的常量也从 {@code ROTATION_ANIMATION} 改名为
- * {@code ROTATION_LAYER}，两个方法的描述符跟着变了，这里写全，免得同名方法以后再加重载时选错。
+ * {@code ROTATION_LAYER}，两个方法的描述符跟着变了；0.4.4 又把枚举挪了回去，两种描述符都列上。
  * 每个方法只注入一个 {@code RETURN} 处理器（攻击动作 2 个返回点、待机动作 3 个，都会调到同一个处理器），
  * 按注入器计数 {@code expect = 1}。
  *
@@ -31,6 +31,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(PlayerAnimatorIntegration.class)
 public abstract class MeleeThirdPersonAnimMixin {
+
+    // 动画层的枚举 0.4.3 在 ThirdPersonAnimationConfig 里，0.4.4 挪回 PlayerAnimatorIntegration；
+    // 编译用的是 0.4.3，处理器按 Object 接，靠枚举名分层
+    @Unique
+    private static final ResourceLocation ALBIONMASTERY$ROTATION_LAYER =
+            ResourceLocation.fromNamespaceAndPath("lrtactical", "rotation");
+
+    private static final String ALBIONMASTERY$DESC_043 = "(Lnet/minecraft/client/player/AbstractClientPlayer;"
+            + "Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;"
+            + "Lme/xjqsh/lrtactical/compat/player_animator/ThirdPersonAnimationConfig$AnimationLayer;I)V";
+    private static final String ALBIONMASTERY$DESC_044 = "(Lnet/minecraft/client/player/AbstractClientPlayer;"
+            + "Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;"
+            + "Lme/xjqsh/lrtactical/compat/player_animator/PlayerAnimatorIntegration$AnimationLayer;I)V";
 
     /**
      * 挥砍动作：按这名玩家的攻速倍率播。
@@ -42,13 +55,11 @@ public abstract class MeleeThirdPersonAnimMixin {
      * @param priority    优先级
      * @param ci          回调
      */
-    @Inject(method = "playAttackAnimation(Lnet/minecraft/client/player/AbstractClientPlayer;"
-            + "Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;"
-            + "Lme/xjqsh/lrtactical/compat/player_animator/ThirdPersonAnimationConfig$AnimationLayer;I)V",
+    @Inject(method = {"playAttackAnimation" + ALBIONMASTERY$DESC_043, "playAttackAnimation" + ALBIONMASTERY$DESC_044},
             at = @At("RETURN"), require = 0, expect = 1)
     private static void albionmastery$attackSpeed(AbstractClientPlayer player, ResourceLocation animationId,
                                                   String name,
-                                                  ThirdPersonAnimationConfig.AnimationLayer layer,
+                                                  @Coerce Object layer,
                                                   int priority, CallbackInfo ci) {
         PlayerAnimSpeed.apply(player, albionmastery$layerId(layer),
                 SpecVisualAttributes.of(player, SpecVisualAttributes.MELEE_SPEED));
@@ -64,13 +75,11 @@ public abstract class MeleeThirdPersonAnimMixin {
      * @param priority    优先级
      * @param ci          回调
      */
-    @Inject(method = "playIdleAnimation(Lnet/minecraft/client/player/AbstractClientPlayer;"
-            + "Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;"
-            + "Lme/xjqsh/lrtactical/compat/player_animator/ThirdPersonAnimationConfig$AnimationLayer;I)V",
+    @Inject(method = {"playIdleAnimation" + ALBIONMASTERY$DESC_043, "playIdleAnimation" + ALBIONMASTERY$DESC_044},
             at = @At("RETURN"), require = 0, expect = 1)
     private static void albionmastery$idleSpeed(AbstractClientPlayer player, ResourceLocation animationId,
                                                 String name,
-                                                ThirdPersonAnimationConfig.AnimationLayer layer,
+                                                @Coerce Object layer,
                                                 int priority, CallbackInfo ci) {
         PlayerAnimSpeed.apply(player, albionmastery$layerId(layer), 1.0D);
     }
@@ -84,12 +93,14 @@ public abstract class MeleeThirdPersonAnimMixin {
      * @return 层 ID
      */
     @Unique
-    private static ResourceLocation albionmastery$layerId(ThirdPersonAnimationConfig.AnimationLayer layer) {
-        if (layer == ThirdPersonAnimationConfig.AnimationLayer.LOWER) {
+    private static ResourceLocation albionmastery$layerId(Object layer) {
+        String name = layer instanceof Enum<?> value ? value.name() : "";
+        if ("LOWER".equals(name)) {
             return PlayerAnimatorIntegration.LOWER_LAYER;
         }
-        if (layer == ThirdPersonAnimationConfig.AnimationLayer.ROTATION) {
-            return PlayerAnimatorIntegration.ROTATION_LAYER;
+        if ("ROTATION".equals(name)) {
+            // 这个常量 0.4.3 叫 ROTATION_LAYER、0.4.4 叫 ROTATION_ANIMATION，值都是 lrtactical:rotation
+            return ALBIONMASTERY$ROTATION_LAYER;
         }
         return PlayerAnimatorIntegration.UPPER_LAYER;
     }

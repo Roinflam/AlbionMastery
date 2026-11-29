@@ -38,7 +38,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>别的玩家的第三人称枪声由服务端发包、客户端在 {@code playMessageSound} 里播，
  * 服务端已经按开枪者的特化改过音量和距离；这里只在枪包写死音量时把同一个倍率补乘回去。
  *
- * <p>纯客户端类，走客户端 Mixin 列表；注不上只是音效不变。
+ * <p>纯客户端类，走客户端 Mixin 列表；注不上只是音效不变。只在官方 1.2 起放行，
+ * 非官方移植的 1.1.6 / 1.1.8 还没有 {@code SoundData}，写在 {@code GunSoundMixinPort}。
  */
 @Mixin(SoundPlayManager.class)
 public abstract class GunSoundMixin {

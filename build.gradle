@@ -62,10 +62,37 @@ dependencies {
             prefer cloth_config_version
         }
     }
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.5'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.5'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+// 可选来源装没装一律问 SourceGate，别处直接问 ModList 会绕过「装了但不支持」，照样进第三方代码
+tasks.register('checkSourceGateUsage') {
+    def sources = fileTree('src/main/java') { include '**/*.java' }
+    inputs.files(sources)
+    doLast {
+        def offenders = sources.files.findAll { File f ->
+            def text = f.getText('UTF-8')
+            !f.name.startsWith('SourceGate') && f.name != 'Platform.java'
+                    && (text.contains('ModList.get().isLoaded') || text.contains('Platform.isModLoaded('))
+        }
+        if (!offenders.isEmpty()) {
+            throw new GradleException('模组装没装只能经 SourceGate 或 Platform 问：'
+                    + offenders.collect { it.path }.join(', '))
+        }
+    }
+}
+tasks.named('compileJava') {
+    dependsOn 'checkSourceGateUsage'
 }
 
 processResources {

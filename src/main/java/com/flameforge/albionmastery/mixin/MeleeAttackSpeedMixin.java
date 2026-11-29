@@ -46,6 +46,10 @@ public abstract class MeleeAttackSpeedMixin {
     private static final String ALBIONMASTERY$PRE_ATTACK = "preAttack(Lme/xjqsh/lrtactical/api/melee/MeleeAction;I"
             + "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Z";
 
+    // 0.4.4 去掉了带连段序号的重载，逻辑挪进三参的 preAttack
+    private static final String ALBIONMASTERY$PRE_ATTACK_044 = "preAttack(Lme/xjqsh/lrtactical/api/melee/MeleeAction;"
+            + "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Z";
+
     @Shadow
     @Final
     private Player entity;
@@ -57,7 +61,7 @@ public abstract class MeleeAttackSpeedMixin {
      * @return 应用特化之后的间隔，至少 1 tick
      */
     @ModifyExpressionValue(
-            method = ALBIONMASTERY$PRE_ATTACK,
+            method = {ALBIONMASTERY$PRE_ATTACK, ALBIONMASTERY$PRE_ATTACK_044},
             at = @At(
                     value = "INVOKE",
                     target = "Lme/xjqsh/lrtactical/api/item/IMeleeWeapon;getAttackCoolDown"
@@ -77,7 +81,7 @@ public abstract class MeleeAttackSpeedMixin {
      * @return 应用特化之后的延迟，至少 1 tick
      */
     @ModifyExpressionValue(
-            method = ALBIONMASTERY$PRE_ATTACK,
+            method = {ALBIONMASTERY$PRE_ATTACK, ALBIONMASTERY$PRE_ATTACK_044},
             at = @At(
                     value = "INVOKE",
                     target = "Lme/xjqsh/lrtactical/api/item/IMeleeWeapon;getAttackDelay"
@@ -99,7 +103,7 @@ public abstract class MeleeAttackSpeedMixin {
      * @return 缩放后的延迟
      */
     @ModifyExpressionValue(
-            method = ALBIONMASTERY$PRE_ATTACK,
+            method = {ALBIONMASTERY$PRE_ATTACK, ALBIONMASTERY$PRE_ATTACK_044},
             at = @At(value = "INVOKE",
                     target = "Lme/xjqsh/lrtactical/item/melee/CombatData$MeleeMovement;getDelay()I"),
             require = 0,

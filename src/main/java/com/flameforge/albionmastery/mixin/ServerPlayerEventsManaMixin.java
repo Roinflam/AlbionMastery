@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = ServerPlayerEvents.class, remap = false)
 public abstract class ServerPlayerEventsManaMixin {
 
+    // 3.15 之前没有这条调用；expect 按支持范围里命中最少的版本写，开 countInjections 时旧版不报错
     @WrapOperation(
             method = "onUseItem(Lnet/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickItem;)V",
             at = @At(value = "INVOKE", target = "Lio/redspace/ironsspellbooks/api/spells/AbstractSpell;getManaCost(I)I"),

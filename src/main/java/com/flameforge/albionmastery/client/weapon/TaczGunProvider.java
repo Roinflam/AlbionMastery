@@ -12,7 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
+import com.flameforge.albionmastery.weapon.source.SourceGate;
+import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 
 import java.util.List;
 import java.util.Map;
@@ -49,7 +50,7 @@ public final class TaczGunProvider implements IWeaponProvider {
 
     @Override
     public boolean isAvailable() {
-        return ModList.get().isLoaded(TACZ_MOD_ID);
+        return SourceGate.isEnabled(SourceGateRules.TACZ);
     }
 
     @Override
@@ -113,11 +114,12 @@ public final class TaczGunProvider implements IWeaponProvider {
      */
     private static ItemStack createIcon(ResourceLocation gunId) {
         try {
-            ItemStack stack = GunItemBuilder.create().setId(gunId).build();
+            // 非官方移植版只有带 Provider 的 build，官方 1.2 的无参 build 也就是传 null
+            ItemStack stack = GunItemBuilder.create().setId(gunId).build(null);
             if (!stack.isEmpty()) {
                 return stack;
             }
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("构建枪械图标失败，回退到手动方式: {}", gunId, exception);
         }
 
@@ -165,7 +167,7 @@ public final class TaczGunProvider implements IWeaponProvider {
     private static int resolveSort(ResourceLocation gunId) {
         try {
             return TimelessAPI.getCommonGunIndex(gunId).map(CommonGunIndex::getSort).orElse(0);
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             return 0;
         }
     }

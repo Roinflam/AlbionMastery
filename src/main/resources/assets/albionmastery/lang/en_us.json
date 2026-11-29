@@ -1414,5 +1414,13 @@
   "gui.albionmastery.scale.note": "Mastery screens only, saved on this PC",
   "gui.albionmastery.scale.tip": "Screen size: %s",
   "gui.albionmastery.scale.tip_click": "Click to adjust",
-  "command.albionmastery.spec_overspend": "%s unchanged: this would overspend %s by %s, and the whole pool would be refunded on next login. Raise the source / type level first"
+  "command.albionmastery.spec_overspend": "%s unchanged: this would overspend %s by %s, and the whole pool would be refunded on next login. Raise the source / type level first",
+  "albionmastery.source_gate.notice.header": "Albion Mastery: the installed versions of the following mods are not supported, so their mastery sources are disabled.",
+  "albionmastery.source_gate.notice.unreadable": "%s: version %s could not be recognized",
+  "albionmastery.source_gate.notice.foreign": "%s: version %s is not a supported release",
+  "albionmastery.source_gate.notice.range": "%s: version %s is installed; supported: %s",
+  "albionmastery.source_gate.range.between": "%s up to, but not including, %s",
+  "albionmastery.source_gate.range.at_least": "%s or later",
+  "albionmastery.source_gate.range.below": "earlier than %s",
+  "albionmastery.source_gate.range.any": "any version"
 }

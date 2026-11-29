@@ -8,6 +8,7 @@ import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateData;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
@@ -142,6 +143,8 @@ public final class SlashBladeSupport {
         if (registry == null) {
             return;
         }
+        // 2.0.2～2.0.7 没有无参的 getBlade()，带 HolderLookup.Provider 的重载各版都有
+        HolderLookup.Provider lookup = level.registryAccess();
         for (SlashBladeDefinition definition : registry) {
             if (definition == null) {
                 continue;
@@ -153,7 +156,7 @@ public final class SlashBladeSupport {
             // 类型和 resolve() 一样取命名空间
             ResolvedWeapon weapon = ResolvedWeapon.of(WeaponKeys.PROVIDER_SLASHBLADE, id, id.getNamespace());
             out.add(new WeaponCatalog.Entry(weapon, () -> {
-                ItemStack stack = definition.getBlade();
+                ItemStack stack = definition.getBlade(lookup);
                 return stack == null ? List.of() : List.of(stack);
             }));
         }

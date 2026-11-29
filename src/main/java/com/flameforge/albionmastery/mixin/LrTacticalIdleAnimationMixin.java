@@ -40,7 +40,11 @@ public abstract class LrTacticalIdleAnimationMixin {
      * @throws IllegalStateException 非配置卸载导致的状态异常继续抛出
      */
     @Redirect(
-            method = "onClientTick(Lnet/neoforged/neoforge/client/event/ClientTickEvent$Post;)V",
+            method = {
+                    "onClientTick(Lnet/neoforged/neoforge/client/event/ClientTickEvent$Post;)V",
+                    // 0.4.4 改听渲染帧事件
+                    "onClientTick(Lnet/neoforged/neoforge/client/event/RenderFrameEvent$Post;)V"
+            },
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/player/AbstractClientPlayer;onClimbable()Z"

@@ -2,6 +2,7 @@ package com.flameforge.albionmastery.mixin;
 
 import com.flameforge.albionmastery.client.AnimationSpeeds;
 import com.flameforge.albionmastery.client.IAnimationSpeed;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.tacz.guns.api.client.animation.ObjectAnimation;
 import com.tacz.guns.api.client.animation.ObjectAnimationRunner;
@@ -41,6 +42,15 @@ public abstract class ObjectAnimationRunnerMixin implements IAnimationSpeed {
     @Unique
     private double albionmastery$speed = 1.0D;
 
+    @Unique
+    private boolean albionmastery$clockFresh = true;
+
+    @Unique
+    private long albionmastery$lastReal;
+
+    @Unique
+    private long albionmastery$lastVirtual;
+
     /**
      * 动画一被造出来就定好它是几倍速。
      *
@@ -64,10 +74,34 @@ public abstract class ObjectAnimationRunnerMixin implements IAnimationSpeed {
      * @param elapsed 距上次推进的真实纳秒数
      * @return 这一帧动画实际推进的纳秒数
      */
-    @ModifyReturnValue(method = "elapsedSinceLastUpdate()J", at = @At("RETURN"), require = 0, expect = 2)
+    @ModifyReturnValue(method = "elapsedSinceLastUpdate()J", at = @At("RETURN"), require = 0)
     private long albionmastery$scaleElapsed(long elapsed) {
         double speed = this.albionmastery$effectiveSpeed();
         return speed == 1.0D ? elapsed : Math.round(elapsed * speed);
+    }
+
+    // 非官方移植的 1.1.6 / 1.1.8 还是 1.1.x 的写法：run / update / updateSoundOnly 各取一次 nanoTime，
+    // 共用 lastUpdateNs。把这三处的时间换成按倍速走的虚拟时间；1.2 上找不到 nanoTime，上面那处只在 1.2 上命中
+    @ModifyExpressionValue(
+            method = {"run()V", "update(Z)V", "updateSoundOnly()V"},
+            at = @At(value = "INVOKE", target = "Ljava/lang/System;nanoTime()J"),
+            require = 0
+    )
+    private long albionmastery$scaleAnimationTime(long real) {
+        if (this.albionmastery$clockFresh) {
+            // 第一次对齐真实时间，还没开始播的动画和别的 Runner 站在同一条起跑线上
+            this.albionmastery$clockFresh = false;
+            this.albionmastery$lastReal = real;
+            this.albionmastery$lastVirtual = real;
+            return real;
+        }
+        long delta = real - this.albionmastery$lastReal;
+        this.albionmastery$lastReal = real;
+        if (delta > 0L) {
+            double speed = this.albionmastery$effectiveSpeed();
+            this.albionmastery$lastVirtual += speed == 1.0D ? delta : (long) (delta * speed);
+        }
+        return this.albionmastery$lastVirtual;
     }
 
     /**

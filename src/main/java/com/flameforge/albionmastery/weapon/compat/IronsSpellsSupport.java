@@ -13,9 +13,9 @@ import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
 import io.redspace.ironsspellbooks.api.spells.SpellData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.api.spells.SpellSlot;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.api.spells.SchoolType;
-import io.redspace.ironsspellbooks.api.spells.SpellSlot;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.damage.SpellDamageSource;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
@@ -77,7 +77,7 @@ public final class IronsSpellsSupport {
         try {
             ISpellContainer container = ISpellContainer.get(stack);
             return container != null && container.mustEquip();
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             return false;
         }
     }
@@ -135,7 +135,7 @@ public final class IronsSpellsSupport {
         try {
             ItemStack stack = Utils.getPlayerSpellbookStack(player);
             return stack == null ? ItemStack.EMPTY : stack;
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             return ItemStack.EMPTY;
         }
     }
@@ -209,7 +209,7 @@ public final class IronsSpellsSupport {
         try {
             SpellData data = new SpellSelectionManager(player).getSelectedSpellData();
             return data == null ? null : ofSpell(data.getSpell());
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             return null;
         }
     }
@@ -232,7 +232,7 @@ public final class IronsSpellsSupport {
             }
             SpellSelectionManager.SelectionOption selection = new SpellSelectionManager(player).getSelection();
             return selection == null ? null : selection.slot;
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             return null;
         }
     }
@@ -257,7 +257,7 @@ public final class IronsSpellsSupport {
                 return null;
             }
             return magicData.getCastingSpell().getSpell();
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             return null;
         }
     }
@@ -395,8 +395,8 @@ public final class IronsSpellsSupport {
     /**
      * 某名玩家放这个法术之后实际要等多久：特化倍率 × 专精折扣，和真正挂上去的冷却一致。
      *
-     * <p>真正挂冷却时走的是 {@code SpellCooldownAddedEvent}（见 {@code SpellCombatHandler}），
-     * 而提示和法术轮盘上写的秒数是另算的，不经过那个事件——不补这一条，界面上的数字就和实际等的时间对不上。
+     * <p>真正挂冷却时走的是 {@code SpellCombatHandler.cooldownFor}（新版经冷却事件、旧版经 Mixin），
+     * 而提示和法术轮盘上写的秒数是另算的，不经过那条路——不补这一条，界面上的数字就和实际等的时间对不上。
      *
      * @param player 玩家
      * @param spell  法术

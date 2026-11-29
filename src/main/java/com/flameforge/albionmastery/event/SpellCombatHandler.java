@@ -9,7 +9,6 @@ import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
 import io.redspace.ironsspellbooks.api.events.ModifySpellLevelEvent;
-import io.redspace.ironsspellbooks.api.events.SpellCooldownAddedEvent;
 import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
@@ -65,7 +64,8 @@ import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
  * <p>特化里法术专属的三项也在这里生效：
  * <ul>
  *     <li>法力消耗：{@code SpellOnCastEvent}，施放前改 mana cost；</li>
- *     <li>冷却时间：{@code SpellCooldownAddedEvent.Pre}，冷却挂上去之前改时长；</li>
+ *     <li>冷却时间：冷却挂上去之前改时长（{@link #cooldownFor}）。3.15 起由 {@code SpellCooldownHandler}
+ *         接冷却事件调进来，更早的版本没有这个事件，由 {@code LegacySpellCooldownMixin} 调；</li>
  *     <li>法术等级：{@code ModifySpellLevelEvent}，铁魔法算法术等级时统一走它。
  *         等级会间接放大范围和实体数量，运行快照里这一项恒为 0，这里实际不再加等级。</li>
  * </ul>
@@ -381,32 +381,33 @@ public final class SpellCombatHandler {
     }
 
     /**
-     * 冷却挂上去之前按特化缩放时长。
-     *
-     * @param event 冷却事件
+     * 这次冷却是不是双重施法补放结束时挂的那一次；是就消耗掉记录，调用方应取消这次冷却。
      */
-    @SubscribeEvent
-    public static void onSpellCooldown(SpellCooldownAddedEvent.Pre event) {
-        if (event.isCanceled() || event.getEntity() == null) {
-            return;
+    public static boolean consumeEchoCooldown(net.minecraft.world.entity.player.Player entity, AbstractSpell spell,
+                                              CastSource source) {
+        if (source != CastSource.COMMAND || entity.level().isClientSide()) {
+            return false;
         }
-        if (event.getCastSource() == CastSource.COMMAND && !event.getEntity().level().isClientSide()) {
-            EchoRecord echo = ECHO_COOLDOWN_SKIP.get(event.getEntity().getUUID());
-            if (echo != null && echo.spell() == event.getSpell()
-                    && event.getEntity().level().getGameTime() <= echo.expiresAt()) {
-                ECHO_COOLDOWN_SKIP.remove(event.getEntity().getUUID());
-                event.setCanceled(true);
-                return;
-            }
+        EchoRecord echo = ECHO_COOLDOWN_SKIP.get(entity.getUUID());
+        if (echo != null && echo.spell() == spell && entity.level().getGameTime() <= echo.expiresAt()) {
+            ECHO_COOLDOWN_SKIP.remove(entity.getUUID());
+            return true;
         }
-        ResolvedWeapon weapon = IronsSpellsSupport.ofSpell(event.getSpell());
-        SpecializationValues spec = SpecializationEffects.forWeapon(event.getEntity(), weapon);
+        return false;
+    }
+
+    /**
+     * 冷却挂上去之前按特化和专精折扣缩放时长（tick）。
+     */
+    public static int cooldownFor(net.minecraft.world.entity.player.Player entity, AbstractSpell spell, int cooldown) {
+        if (cooldown <= 0) {
+            return cooldown;
+        }
+        ResolvedWeapon weapon = IronsSpellsSupport.ofSpell(spell);
+        SpecializationValues spec = SpecializationEffects.forWeapon(entity, weapon);
         double factor = spec.spellCooldown() * IronsSpellsSupport.masteryReductionFactor(
-                event.getEntity(), weapon,
-                SpecializationEffects.snapshotFor(event.getEntity()).spellMasteryCooldownShare);
-        if (factor != 1.0D && event.getEffectiveCooldown() > 0) {
-            event.setEffectiveCooldown(Math.max(1, (int) Math.round(event.getEffectiveCooldown() * factor)));
-        }
+                entity, weapon, SpecializationEffects.snapshotFor(entity).spellMasteryCooldownShare);
+        return factor == 1.0D ? cooldown : Math.max(1, (int) Math.round(cooldown * factor));
     }
 
     /**

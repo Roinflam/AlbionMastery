@@ -1414,5 +1414,13 @@
   "gui.albionmastery.scale.note": "只改专精界面，记在本机",
   "gui.albionmastery.scale.tip": "界面大小：%s",
   "gui.albionmastery.scale.tip_click": "点击调整",
-  "command.albionmastery.spec_overspend": "未修改 %s：设置后%s将缺 %s 点，下次登录时全部退回。请先调高来源 / 类型等级"
+  "command.albionmastery.spec_overspend": "未修改 %s：设置后%s将缺 %s 点，下次登录时全部退回。请先调高来源 / 类型等级",
+  "albionmastery.source_gate.notice.header": "阿尔比恩专精：以下模组的版本不在支持范围内，对应的专精来源未启用。",
+  "albionmastery.source_gate.notice.unreadable": "%s：无法识别版本号 %s",
+  "albionmastery.source_gate.notice.foreign": "%s：已安装的 %s 不是受支持的发行版",
+  "albionmastery.source_gate.notice.range": "%s：已安装 %s，支持 %s",
+  "albionmastery.source_gate.range.between": "%s 至 %s（不含）",
+  "albionmastery.source_gate.range.at_least": "%s 及以上",
+  "albionmastery.source_gate.range.below": "%s 以前的版本",
+  "albionmastery.source_gate.range.any": "任意版本"
 }

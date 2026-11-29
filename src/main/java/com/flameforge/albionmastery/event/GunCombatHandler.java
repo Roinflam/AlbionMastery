@@ -218,7 +218,7 @@ public final class GunCombatHandler {
             return;
         }
         IGun iGun = IGun.getIGunOrNull(gun);
-        if (iGun == null || iGun.useInventoryAmmo(gun)) {
+        if (iGun == null || TaczSupport.usesInventoryAmmo(gun)) {
             return;
         }
         SpecializationValues values = SpecializationEffects.forStack(player, gun);
@@ -267,7 +267,7 @@ public final class GunCombatHandler {
         }
         ItemStack gun = findHeldGun(player, gunId);
         IGun iGun = gun == null ? null : IGun.getIGunOrNull(gun);
-        if (iGun == null || iGun.useInventoryAmmo(gun)) {
+        if (iGun == null || TaczSupport.usesInventoryAmmo(gun)) {
             return 1.0D;
         }
         int capacity = magazineCapacity(gun, gunId, spec);

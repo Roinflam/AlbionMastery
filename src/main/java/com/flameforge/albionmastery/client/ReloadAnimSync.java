@@ -172,7 +172,7 @@ public final class ReloadAnimSync {
         try {
             IGunOperator operator = IGunOperator.fromLivingEntity(player);
             return operator == null ? null : operator.getSynReloadState();
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             // 别人的枪械数据还没同步过来时可能取不到，量不到就算了，不能让渲染线程挂掉
             return null;
         }

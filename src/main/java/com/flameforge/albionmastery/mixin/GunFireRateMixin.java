@@ -44,6 +44,11 @@ public abstract class GunFireRateMixin {
                     + "Lcom/tacz/guns/api/item/gun/FireMode;Lnet/minecraft/world/item/ItemStack;)J",
             at = @At("RETURN"), require = 0, expect = 1)
     private long albionmastery$fireRate(long original, LivingEntity shooter, FireMode fireMode, ItemStack gunStack) {
+        return albionmastery$scale(original, shooter, gunStack);
+    }
+
+    @Unique
+    private static long albionmastery$scale(long original, LivingEntity shooter, ItemStack gunStack) {
         if (original <= 0L) {
             return original;
         }

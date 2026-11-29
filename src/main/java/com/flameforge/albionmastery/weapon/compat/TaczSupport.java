@@ -1,5 +1,7 @@
 package com.flameforge.albionmastery.weapon.compat;
 
+import com.flameforge.albionmastery.config.SpecializationValues;
+import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
@@ -11,7 +13,9 @@ import com.tacz.guns.api.item.gun.FireMode;
 import com.tacz.guns.resource.index.CommonAmmoIndex;
 import com.tacz.guns.resource.index.CommonGunIndex;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
+import com.tacz.guns.resource.pojo.data.gun.InaccuracyType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
@@ -24,7 +28,7 @@ import net.minecraft.world.entity.Entity;
 /**
  * TACZ 枪械的双端解析支持。
  *
- * <p>TACZ 是本模组的强制依赖，可以直接引用其 API，不需要做加载判断。
+ * <p>只在来源闸门判 TACZ 启用之后才会调到这里（官方 1.2 起，另有非官方移植的 1.1.6 / 1.1.8）。
  */
 public final class TaczSupport {
 
@@ -69,7 +73,7 @@ public final class TaczSupport {
                     .map(CommonGunIndex::getType)
                     .filter(type -> type != null && !type.isBlank())
                     .orElse(WeaponKeys.TYPE_UNKNOWN);
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             return WeaponKeys.TYPE_UNKNOWN;
         }
     }
@@ -128,7 +132,8 @@ public final class TaczSupport {
             }
             builder.setHeatData(data.hasHeatData());
         }
-        ItemStack gun = builder.build();
+        // 移植版没有无参 build，官方的无参版本身就是 build(null)
+        ItemStack gun = builder.build(null);
         if (gun.isEmpty()) {
             return items;
         }
@@ -164,4 +169,39 @@ public final class TaczSupport {
         }
         return ResolvedWeapon.of(WeaponKeys.PROVIDER_TACZ_GUN, gunId, gunType(gunId));
     }
+
+    /**
+     * 这把枪是不是直接从背包取弹（没有弹匣）。1.20.1 分支在 1.1.4 上按「不是」处理，这里各版都有这个方法。
+     */
+    public static boolean usesInventoryAmmo(ItemStack stack) {
+        IGun gun = IGun.getIGunOrNull(stack);
+        return gun != null && gun.useInventoryAmmo(stack);
+    }
+
+    /**
+     * 散布乘特化倍率。腰射和开镜分两个倍率：TACZ 只有瞄准进度正好满 1 才按「开镜」那档算，
+     * 所以开镜途中开的枪吃的是腰射倍率，和游戏里实际用的那档一致。
+     * 姿态在这里重新判一次（只看射手当前的姿势和速度），不去抓开火方法的局部变量。
+     */
+    public static float scaleSpread(LivingEntity shooter, ItemStack stack, float inaccuracy) {
+        SpecializationValues values = SpecializationEffects.forStack(shooter, stack);
+        if (values.hipSpread() == 1.0D && values.aimSpread() == 1.0D) {
+            return inaccuracy;
+        }
+        double factor = InaccuracyType.getInaccuracyType(shooter) == InaccuracyType.AIM
+                ? values.aimSpread() : values.hipSpread();
+        return (float) (inaccuracy * factor);
+    }
+
+    /**
+     * 弹速乘特化倍率。配件缓存里放的是装箱的 Float，原样按 Object 接、按 Object 还。
+     */
+    public static Object scaleBulletSpeed(LivingEntity shooter, ItemStack stack, Object original) {
+        if (!(original instanceof Float speed)) {
+            return original;
+        }
+        double factor = SpecializationEffects.forStack(shooter, stack).bulletSpeed();
+        return factor == 1.0D ? original : (Float) (float) (speed * factor);
+    }
+
 }

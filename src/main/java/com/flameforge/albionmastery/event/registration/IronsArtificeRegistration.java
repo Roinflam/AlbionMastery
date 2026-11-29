@@ -1,0 +1,18 @@
+package com.flameforge.albionmastery.event.registration;
+
+import com.flameforge.albionmastery.event.IronsArtificeCombatHandler;
+import com.flameforge.albionmastery.weapon.source.SourceGate;
+import com.flameforge.albionmastery.weapon.source.SourceGateRules;
+import net.neoforged.neoforge.common.NeoForge;
+
+public final class IronsArtificeRegistration {
+
+    private IronsArtificeRegistration() {
+    }
+
+    public static void register() {
+        if (SourceGate.isEnabled(SourceGateRules.IRONS_ARTIFICE)) {
+            NeoForge.EVENT_BUS.register(IronsArtificeCombatHandler.class);
+        }
+    }
+}

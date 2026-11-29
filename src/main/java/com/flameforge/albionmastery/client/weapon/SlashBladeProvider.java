@@ -5,6 +5,7 @@ import com.flameforge.albionmastery.client.ClientMasteryCache;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
+import com.flameforge.albionmastery.weapon.source.SourceGate;
 import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
@@ -75,6 +76,15 @@ public final class SlashBladeProvider implements IWeaponProvider {
         if (!isAvailable()) {
             return;
         }
+        // 版本不对时缺类缺方法抛的是 LinkageError，外面的清单只接 Exception
+        try {
+            collectBlades(out);
+        } catch (Exception | LinkageError error) {
+            AlbionMastery.LOGGER.warn("列出拔刀剑的武器失败", error);
+        }
+    }
+
+    private void collectBlades(List<WeaponEntry> out) {
         // 数据包注册表要从世界拿，没进世界时读不到——界面本来也只在游戏里打开
         Level level = Minecraft.getInstance().level;
         if (level == null) {
@@ -83,7 +93,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
         Registry<SlashBladeDefinition> registry;
         try {
             registry = SlashBlade.getSlashBladeDefinitionRegistry(level);
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("读取拔刀剑定义注册表失败", exception);
             return;
         }
@@ -151,19 +161,18 @@ public final class SlashBladeProvider implements IWeaponProvider {
         if (level == null) {
             return false;
         }
-        Registry<SlashBladeDefinition> registry;
         try {
-            registry = SlashBlade.getSlashBladeDefinitionRegistry(level);
-        } catch (Exception exception) {
-            return false;
-        }
-        if (registry == null) {
-            return false;
-        }
-        for (ResourceLocation id : extraBlades(registry).keySet()) {
-            if (!this.listedKeys.contains(WeaponKeys.weaponKey(providerId(), id))) {
-                return true;
+            Registry<SlashBladeDefinition> registry = SlashBlade.getSlashBladeDefinitionRegistry(level);
+            if (registry == null) {
+                return false;
             }
+            for (ResourceLocation id : extraBlades(registry).keySet()) {
+                if (!this.listedKeys.contains(WeaponKeys.weaponKey(providerId(), id))) {
+                    return true;
+                }
+            }
+        } catch (Exception | LinkageError error) {
+            return false;
         }
         return false;
     }
@@ -198,7 +207,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
                 continue;
             }
             // 卸掉的附属包留下的记录不列：没有语言文件也没有刀模，挂上去只是一个光秃秃的 ID
-            if (!ModList.get().isLoaded(id.getNamespace()) || !I18n.exists(translationKeyOf(id))) {
+            if (!SourceGate.isModPresent(id.getNamespace()) || !I18n.exists(translationKeyOf(id))) {
                 continue;
             }
             found.put(id, borrowIcon(registry, id));
@@ -232,7 +241,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
             ItemStack icon = createIcon(base);
             if (!icon.isEmpty()) {
                 String langKey = translationKeyOf(id);
-                // 图标是 getBlade() 新造的，写回它的 blade_state 组件不影响任何实际物品
+                // 图标是 getBlade 新造的，写回它的 blade_state 组件不影响任何实际物品
                 BladeStateAccess.of(icon).ifPresent(state -> state.setTranslationKey(langKey));
             }
             return icon;
@@ -266,17 +275,21 @@ public final class SlashBladeProvider implements IWeaponProvider {
     /**
      * 构造节点图标。
      *
-     * <p>{@code SlashBladeDefinition.getBlade()} 直接给出一把配置好的成品刀，
-     * 比 TACZ 那边还省事，不用自己拼 NBT。
+     * <p>{@code SlashBladeDefinition.getBlade} 直接给出一把配置好的成品刀，
+     * 比 TACZ 那边还省事，不用自己拼 NBT。2.0.2～2.0.7 没有无参的重载，只能用带 {@code HolderLookup.Provider} 的。
      *
      * @param definition 刀的定义
      * @return 物品堆，失败时返回 {@link ItemStack#EMPTY}
      */
     private static ItemStack createIcon(SlashBladeDefinition definition) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) {
+            return ItemStack.EMPTY;
+        }
         try {
-            ItemStack stack = definition.getBlade();
+            ItemStack stack = definition.getBlade(level.registryAccess());
             return stack == null ? ItemStack.EMPTY : stack;
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("构建拔刀剑图标失败: {}", definition.getName(), exception);
             return ItemStack.EMPTY;
         }

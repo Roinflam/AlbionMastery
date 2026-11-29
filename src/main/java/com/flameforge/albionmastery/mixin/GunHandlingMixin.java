@@ -1,30 +1,27 @@
 package com.flameforge.albionmastery.mixin;
 
-import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.weapon.compat.TaczSupport;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.item.ModernKineticGunScriptAPI;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
-import com.tacz.guns.resource.pojo.data.gun.InaccuracyType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 散布、拉栓速度、免耗弹、射击推力四项特化效果，都挂在 TACZ 的开火 / 拉栓数据入口 {@code ModernKineticGunScriptAPI} 上。
+ * 拉栓速度、免耗弹、射击推力三项特化效果，挂在 TACZ 的开火 / 拉栓数据入口 {@code ModernKineticGunScriptAPI} 上。
  *
- * <p>和 {@code GunAmmoAndReloadMixin}、{@code GunBulletSpeedMixin} 同一个目标类，分开写只是为了按效果归类，
- * 注入点互不重叠。全部 {@code require = 0}：TACZ 改了实现就是这一项不生效，不影响启动；
- * 同时写了 {@code expect}，开着注入计数检查时命中数不够会报出来，不会悄悄失效。
+ * <p>散布和弹速在 {@code shootOnce} 里，非官方移植的 1.1.6 取属性的写法和别的版本不同，按版本档分在
+ * {@code GunSpreadMixin}、{@code GunBulletSpeedMixin} 和 {@code GunShootMixin115} 里。
+ * 射击推力 1.2 才有，移植版上命中 0。
  */
 @Mixin(value = ModernKineticGunScriptAPI.class, remap = false)
 public abstract class GunHandlingMixin {
@@ -34,39 +31,6 @@ public abstract class GunHandlingMixin {
 
     @Shadow
     public abstract ItemStack getItemStack();
-
-    @Shadow
-    public abstract boolean useInventoryAmmo();
-
-    /**
-     * 散布：{@code shootOnce} 里先按射手姿态（站、走、蹲、趴、开镜）从配件缓存取散布，
-     * 乘过热系数、过一遍脚本修正，最后 {@code Math.max(0, 散布)}。在这个 max 的结果上乘特化倍率。
-     *
-     * <p>腰射和开镜分两个倍率：TACZ 只有瞄准进度正好满 1 才按「开镜」那档算，
-     * 所以开镜途中开的枪吃的是腰射倍率，和游戏里实际用的那档一致。
-     * 姿态在这里重新判一次（纯函数，只看射手当前的姿势和速度），不去抓原方法的局部变量。
-     *
-     * @param inaccuracy 原始散布
-     * @return 缩放后的散布
-     */
-    @ModifyExpressionValue(
-            method = "shootOnce(Z)V",
-            slice = @Slice(from = @At(value = "FIELD",
-                    target = "Lcom/tacz/guns/api/GunProperties;INACCURACY:Lcom/tacz/guns/api/GunProperty;",
-                    opcode = Opcodes.GETSTATIC, ordinal = 0)),
-            at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F", ordinal = 0),
-            require = 0, expect = 1
-    )
-    private float albionmastery$spread(float inaccuracy) {
-        LivingEntity shooter = getShooter();
-        SpecializationValues values = SpecializationEffects.forStack(shooter, getItemStack());
-        if (values.hipSpread() == 1.0D && values.aimSpread() == 1.0D) {
-            return inaccuracy;
-        }
-        double factor = InaccuracyType.getInaccuracyType(shooter) == InaccuracyType.AIM
-                ? values.aimSpread() : values.hipSpread();
-        return (float) (inaccuracy * factor);
-    }
 
     /**
      * 拉栓速度：和换弹一样，{@code getBoltTime()} 返回的是「这次拉栓已经过去了多少毫秒」，
@@ -99,7 +63,7 @@ public abstract class GunHandlingMixin {
             method = "applyRecoilPush(Lcom/tacz/guns/resource/modifier/AttachmentCacheProperty;IFF)V",
             at = @At(value = "INVOKE",
                     target = "Lcom/tacz/guns/resource/pojo/data/gun/GunRecoilPushData;getFinalStrength(ZZZI)D"),
-            require = 0, expect = 1
+            require = 0, expect = 0
     )
     private double albionmastery$recoilPush(double strength) {
         double factor = SpecializationEffects.forStack(getShooter(), getItemStack()).recoil();
@@ -130,7 +94,7 @@ public abstract class GunHandlingMixin {
         }
         ItemStack stack = getItemStack();
         double chance = SpecializationEffects.forStack(shooter, stack).ammoSave();
-        if (chance <= 0.0D || useInventoryAmmo()) {
+        if (chance <= 0.0D || TaczSupport.usesInventoryAmmo(stack)) {
             return;
         }
         IGun gun = IGun.getIGunOrNull(stack);

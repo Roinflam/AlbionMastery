@@ -55,40 +55,40 @@ versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
 
-# 武器来源全是可选依赖：装了哪个就接入哪个，没装的来源不会出现在专精树上，相关功能也不启用。
-# 下限是对接时测过的版本
+# 各来源都是可选依赖，这里不写版本下限：版本由模组启动时自己判断，不支持的版本只是不启用那个来源、不拦进游戏。
+# 这里只管加载顺序
 [[dependencies.${mod_id}]]
 modId="tacz"
 type="optional"
-versionRange="[1.2,)"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="lrtactical"
 type="optional"
-versionRange="[0.4.3,)"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="slashblade"
 type="optional"
-versionRange="[2.1.9,)"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="irons_spellbooks"
 type="optional"
-versionRange="[1.21.1-3.16.3,)"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="ars_nouveau"
 type="optional"
-versionRange="[5.13,)"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
@@ -96,7 +96,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="irons_artifice"
 type="optional"
-versionRange="[1.21.1-1.1.1,)"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
@@ -104,7 +104,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="ftbquests"
 type="optional"
-versionRange="[2101.1.38,)"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
@@ -117,6 +117,18 @@ versionRange="[${cloth_config_version},)"
 ordering="AFTER"
 side="BOTH"
 
-# 本模组的 Mixin（1.20.5 起在这里登记）；可选模组没装时对应的 Mixin 由 AlbionMixinPlugin 跳过
+# 本模组的 Mixin（1.20.5 起在这里登记），每个来源一份；来源没启用时对应的 Mixin 由 AlbionMixinPlugin 跳过
 [[mixins]]
 config="${mod_id}.mixins.json"
+
+[[mixins]]
+config="${mod_id}.tacz.mixins.json"
+
+[[mixins]]
+config="${mod_id}.lrtactical.mixins.json"
+
+[[mixins]]
+config="${mod_id}.irons.mixins.json"
+
+[[mixins]]
+config="${mod_id}.slashblade.mixins.json"
