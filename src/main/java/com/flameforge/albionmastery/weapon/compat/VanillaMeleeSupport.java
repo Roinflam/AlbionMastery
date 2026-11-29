@@ -54,6 +54,11 @@ public final class VanillaMeleeSupport {
     /** 1.21 才进原版、但已经有模组在用的剑标签。 */
     private static final TagKey<Item> VANILLA_SWORDS = tag("minecraft", "swords");
 
+    // 农夫乐事的刀继承的是挖掘工具，按类认不到；它的附属有的只打其中一个标签，所以都认
+    private static final TagKey<Item> COMMON_KNIVES = tag("c", "tools/knives");
+    private static final TagKey<Item> FORGE_KNIVES = tag("forge", "tools/knives");
+    private static final TagKey<Item> FARMERS_KNIVES = tag("farmersdelight", "tools/knives");
+
     private VanillaMeleeSupport() {
     }
 
@@ -124,6 +129,9 @@ public final class VanillaMeleeSupport {
         }
         if (stack.is(FORGE_TRIDENTS)) {
             return TYPE_TRIDENT;
+        }
+        if (stack.is(COMMON_KNIVES) || stack.is(FORGE_KNIVES) || stack.is(FARMERS_KNIVES)) {
+            return TYPE_OTHER;
         }
         return null;
     }
