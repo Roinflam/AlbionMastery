@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.mixin;
 
-import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.weapon.compat.TaczSupport;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.tacz.guns.item.ModernKineticGunScriptAPI;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,6 +21,8 @@ import org.spongepowered.asm.mixin.injection.Slice;
  *
  * <p>两端都会开枪（服务端真子弹、客户端预测子弹），两端各按各的数据算，倍率一样。
  * 倍率上限 2.5：再快子弹一 tick 飞太远，碰撞检测会漏。
+ *
+ * <p>只在 1.1.7 及以后的版本档应用，更早的版本按字符串键取属性，见 {@code GunShootMixin114} / {@code GunShootMixin115}。
  */
 @Mixin(value = ModernKineticGunScriptAPI.class, remap = false)
 public abstract class GunBulletSpeedMixin {
@@ -48,10 +50,6 @@ public abstract class GunBulletSpeedMixin {
             require = 0
     )
     private Object albionmastery$bulletSpeed(Object original) {
-        if (!(original instanceof Float speed)) {
-            return original;
-        }
-        double factor = SpecializationEffects.forStack(getShooter(), getItemStack()).bulletSpeed();
-        return factor == 1.0D ? original : (Float) (float) (speed * factor);
+        return TaczSupport.scaleBulletSpeed(getShooter(), getItemStack(), original);
     }
 }

@@ -41,7 +41,7 @@ public abstract class GunBurstRateMixin {
      * @return 缩放后的间隔
      */
     @ModifyExpressionValue(
-            method = "lambda$getShootCoolDown$1",
+            method = "lambda$getShootCoolDown$1(JLcom/tacz/guns/resource/index/CommonGunIndex;)Ljava/lang/Long;",
             at = @At(value = "INVOKE",
                     target = "Lcom/tacz/guns/resource/pojo/data/gun/BurstData;getMinInterval()D"),
             require = 0

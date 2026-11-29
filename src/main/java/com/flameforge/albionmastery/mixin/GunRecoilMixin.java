@@ -32,7 +32,7 @@ public abstract class GunRecoilMixin {
      * @return 乘上特化后座倍率
      */
     @ModifyArg(
-            method = "initialCameraRecoil",
+            method = "initialCameraRecoil(Lcom/tacz/guns/api/event/common/GunFireEvent;)V",
             at = @At(value = "INVOKE", target = "Lcom/tacz/guns/resource/pojo/data/gun/GunRecoil;genPitchSplineFunction(F)"
                     + "Lorg/apache/commons/math3/analysis/polynomials/PolynomialSplineFunction;"),
             index = 0,
@@ -49,7 +49,7 @@ public abstract class GunRecoilMixin {
      * @return 乘上特化后座倍率
      */
     @ModifyArg(
-            method = "initialCameraRecoil",
+            method = "initialCameraRecoil(Lcom/tacz/guns/api/event/common/GunFireEvent;)V",
             at = @At(value = "INVOKE", target = "Lcom/tacz/guns/resource/pojo/data/gun/GunRecoil;genYawSplineFunction(F)"
                     + "Lorg/apache/commons/math3/analysis/polynomials/PolynomialSplineFunction;"),
             index = 0,

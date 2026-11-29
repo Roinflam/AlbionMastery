@@ -32,6 +32,10 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(value = AnimationManager.class, remap = false)
 public abstract class GunThirdPersonAnimMixin {
 
+    @Unique
+    private static final String ALBIONMASTERY$PLAY_ONCE = "playOnceAnimation(Lnet/minecraft/client/player/AbstractClientPlayer;"
+            + "Lcom/tacz/guns/client/resource/GunDisplayInstance;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)V";
+
     /**
      * 这一层现在空着吗——也就是 TACZ 待会儿到底会不会真的把动作换掉。
      *
@@ -52,7 +56,7 @@ public abstract class GunThirdPersonAnimMixin {
      * @param name        动画名
      * @param ci          回调
      */
-    @Inject(method = "playOnceAnimation", at = @At("HEAD"), require = 0)
+    @Inject(method = ALBIONMASTERY$PLAY_ONCE, at = @At("HEAD"), require = 0)
     private static void albionmastery$checkLayer(AbstractClientPlayer player, GunDisplayInstance display,
                                                  ResourceLocation animationId, String name, CallbackInfo ci) {
         albionmastery$layerWasIdle = PlayerAnimSpeed.isIdle(player, PlayerAnimatorCompat.ONCE_UPPER_ANIMATION);
@@ -67,7 +71,7 @@ public abstract class GunThirdPersonAnimMixin {
      * @param name        动画名
      * @param ci          回调
      */
-    @Inject(method = "playOnceAnimation", at = @At("RETURN"), require = 0)
+    @Inject(method = ALBIONMASTERY$PLAY_ONCE, at = @At("RETURN"), require = 0)
     private static void albionmastery$speed(AbstractClientPlayer player, GunDisplayInstance display,
                                             ResourceLocation animationId, String name, CallbackInfo ci) {
         if (!albionmastery$layerWasIdle) {

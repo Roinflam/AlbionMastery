@@ -7,6 +7,7 @@ import com.tacz.guns.client.sound.SoundPlayManager;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
@@ -20,9 +21,36 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  *
  * <p>只改本机能看到的实体，别人开枪按谁的枪谁的特化算：这几个方法的第一个参数就是开枪 / 换弹的实体，
  * 按它主手的枪查特化。纯客户端类，走客户端 Mixin 列表；注不上只是音效不变。
+ *
+ * <p>只管 1.1.x：1.2 起音效改用 {@code SoundData}，写在 {@code GunSoundMixin120}。
  */
 @Mixin(value = SoundPlayManager.class, remap = false)
 public abstract class GunSoundMixin {
+
+    @Unique
+    private static final String ALBIONMASTERY$PLAY_RL_SHORT = "Lcom/tacz/guns/client/sound/SoundPlayManager;playClientSound"
+            + "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/resources/ResourceLocation;FFI)"
+            + "Lcom/tacz/guns/client/sound/GunSoundInstance;";
+
+    // 1.1.8 起开枪、消音开枪改调这个 9 参的重载
+    @Unique
+    private static final String ALBIONMASTERY$PLAY_RL_FULL = "Lcom/tacz/guns/client/sound/SoundPlayManager;playClientSound"
+            + "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/resources/ResourceLocation;FFIZIZZ)"
+            + "Lcom/tacz/guns/client/sound/GunSoundInstance;";
+
+    // 1.1.4 的开枪音效方法还不带 GunData
+    @Unique
+    private static final String ALBIONMASTERY$SHOOT_114 = "playShootSound(Lnet/minecraft/world/entity/LivingEntity;"
+            + "Lcom/tacz/guns/client/resource/GunDisplayInstance;)V";
+    @Unique
+    private static final String ALBIONMASTERY$SILENCE_114 = "playSilenceSound(Lnet/minecraft/world/entity/LivingEntity;"
+            + "Lcom/tacz/guns/client/resource/GunDisplayInstance;)V";
+    @Unique
+    private static final String ALBIONMASTERY$SHOOT = "playShootSound(Lnet/minecraft/world/entity/LivingEntity;"
+            + "Lcom/tacz/guns/client/resource/GunDisplayInstance;Lcom/tacz/guns/resource/pojo/data/gun/GunData;)V";
+    @Unique
+    private static final String ALBIONMASTERY$SILENCE = "playSilenceSound(Lnet/minecraft/world/entity/LivingEntity;"
+            + "Lcom/tacz/guns/client/resource/GunDisplayInstance;Lcom/tacz/guns/resource/pojo/data/gun/GunData;)V";
 
     /**
      * 射击音量。
@@ -31,15 +59,13 @@ public abstract class GunSoundMixin {
      * @return 乘上特化倍率之后的音量
      */
     @ModifyArg(
-            method = {"playShootSound", "playSilenceSound"},
-            at = @At(value = "INVOKE", target = "Lcom/tacz/guns/client/sound/SoundPlayManager;playClientSound"
-                    + "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/resources/ResourceLocation;FFI)"
-                    + "Lcom/tacz/guns/client/sound/GunSoundInstance;"),
+            method = {ALBIONMASTERY$SHOOT_114, ALBIONMASTERY$SILENCE_114, ALBIONMASTERY$SHOOT, ALBIONMASTERY$SILENCE},
+            at = @At(value = "INVOKE", target = ALBIONMASTERY$PLAY_RL_SHORT),
             index = 2,
             require = 0
     )
     private static float albionmastery$shootVolume(float volume) {
-        return (float) (volume * albionmastery$values().gunVolume());
+        return albionmastery$scaleVolume(volume);
     }
 
     /**
@@ -49,14 +75,42 @@ public abstract class GunSoundMixin {
      * @return 缩放后的距离
      */
     @ModifyArg(
-            method = {"playShootSound", "playSilenceSound"},
-            at = @At(value = "INVOKE", target = "Lcom/tacz/guns/client/sound/SoundPlayManager;playClientSound"
-                    + "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/resources/ResourceLocation;FFI)"
-                    + "Lcom/tacz/guns/client/sound/GunSoundInstance;"),
+            method = {ALBIONMASTERY$SHOOT_114, ALBIONMASTERY$SILENCE_114, ALBIONMASTERY$SHOOT, ALBIONMASTERY$SILENCE},
+            at = @At(value = "INVOKE", target = ALBIONMASTERY$PLAY_RL_SHORT),
             index = 4,
             require = 0
     )
     private static int albionmastery$shootDistance(int distance) {
+        return albionmastery$scaleDistance(distance);
+    }
+
+    @ModifyArg(
+            method = {ALBIONMASTERY$SHOOT, ALBIONMASTERY$SILENCE},
+            at = @At(value = "INVOKE", target = ALBIONMASTERY$PLAY_RL_FULL),
+            index = 2,
+            require = 0
+    )
+    private static float albionmastery$shootVolume118(float volume) {
+        return albionmastery$scaleVolume(volume);
+    }
+
+    @ModifyArg(
+            method = {ALBIONMASTERY$SHOOT, ALBIONMASTERY$SILENCE},
+            at = @At(value = "INVOKE", target = ALBIONMASTERY$PLAY_RL_FULL),
+            index = 4,
+            require = 0
+    )
+    private static int albionmastery$shootDistance118(int distance) {
+        return albionmastery$scaleDistance(distance);
+    }
+
+    @Unique
+    private static float albionmastery$scaleVolume(float volume) {
+        return (float) (volume * albionmastery$values().gunVolume());
+    }
+
+    @Unique
+    private static int albionmastery$scaleDistance(int distance) {
         double volume = albionmastery$values().gunVolume();
         return volume >= 1.0D ? distance : Math.max(1, (int) Math.round(distance * volume));
     }
@@ -68,10 +122,8 @@ public abstract class GunSoundMixin {
      * @return 缩放后的音调
      */
     @ModifyArg(
-            method = "playReloadSound",
-            at = @At(value = "INVOKE", target = "Lcom/tacz/guns/client/sound/SoundPlayManager;playClientSound"
-                    + "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/resources/ResourceLocation;FFI)"
-                    + "Lcom/tacz/guns/client/sound/GunSoundInstance;"),
+            method = "playReloadSound(Lnet/minecraft/world/entity/LivingEntity;Lcom/tacz/guns/client/resource/GunDisplayInstance;Z)V",
+            at = @At(value = "INVOKE", target = ALBIONMASTERY$PLAY_RL_SHORT),
             index = 3,
             require = 0
     )
@@ -86,10 +138,8 @@ public abstract class GunSoundMixin {
      * @return 缩放后的音调
      */
     @ModifyArg(
-            method = "playBoltSound",
-            at = @At(value = "INVOKE", target = "Lcom/tacz/guns/client/sound/SoundPlayManager;playClientSound"
-                    + "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/resources/ResourceLocation;FFI)"
-                    + "Lcom/tacz/guns/client/sound/GunSoundInstance;"),
+            method = "playBoltSound(Lnet/minecraft/world/entity/LivingEntity;Lcom/tacz/guns/client/resource/GunDisplayInstance;)V",
+            at = @At(value = "INVOKE", target = ALBIONMASTERY$PLAY_RL_SHORT),
             index = 3,
             require = 0
     )
@@ -104,10 +154,8 @@ public abstract class GunSoundMixin {
      * @return 缩放后的音调
      */
     @ModifyArg(
-            method = "playDrawSound",
-            at = @At(value = "INVOKE", target = "Lcom/tacz/guns/client/sound/SoundPlayManager;playClientSound"
-                    + "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/resources/ResourceLocation;FFI)"
-                    + "Lcom/tacz/guns/client/sound/GunSoundInstance;"),
+            method = "playDrawSound(Lnet/minecraft/world/entity/LivingEntity;Lcom/tacz/guns/client/resource/GunDisplayInstance;)V",
+            at = @At(value = "INVOKE", target = ALBIONMASTERY$PLAY_RL_SHORT),
             index = 3,
             require = 0
     )

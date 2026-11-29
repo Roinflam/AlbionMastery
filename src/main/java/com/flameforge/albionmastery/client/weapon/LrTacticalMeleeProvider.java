@@ -117,7 +117,7 @@ public final class LrTacticalMeleeProvider implements IWeaponProvider {
         try {
             ItemStack stack = index.createItemStack();
             return stack == null ? ItemStack.EMPTY : stack;
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("构建近战武器图标失败: {}", index.getId(), exception);
             return ItemStack.EMPTY;
         }

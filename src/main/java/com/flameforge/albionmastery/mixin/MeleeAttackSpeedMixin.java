@@ -49,11 +49,15 @@ public abstract class MeleeAttackSpeedMixin {
      * @return 应用特化之后的间隔，至少 1 tick
      */
     @ModifyExpressionValue(
-            method = "preAttack",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lme/xjqsh/lrtactical/api/item/IMeleeWeapon;getAttackCoolDown"
-            ),
+            method = "preAttack(Lme/xjqsh/lrtactical/api/melee/MeleeAction;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Z",
+            at = {
+                    // 0.2.4、0.3.0
+                    @At(value = "INVOKE", target = "Lme/xjqsh/lrtactical/api/item/IMeleeWeapon;getAttackCoolDown"
+                            + "(Lnet/minecraft/world/item/ItemStack;Lme/xjqsh/lrtactical/api/melee/MeleeAction;)I"),
+                    // 0.4 起多一个连段序号
+                    @At(value = "INVOKE", target = "Lme/xjqsh/lrtactical/api/item/IMeleeWeapon;getAttackCoolDown"
+                            + "(Lnet/minecraft/world/item/ItemStack;Lme/xjqsh/lrtactical/api/melee/MeleeAction;I)I")
+            },
             require = 0
     )
     private int albionmastery$scaleCoolDown(int original) {
@@ -67,11 +71,15 @@ public abstract class MeleeAttackSpeedMixin {
      * @return 应用特化之后的延迟，至少 1 tick
      */
     @ModifyExpressionValue(
-            method = "preAttack",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lme/xjqsh/lrtactical/api/item/IMeleeWeapon;getAttackDelay"
-            ),
+            method = "preAttack(Lme/xjqsh/lrtactical/api/melee/MeleeAction;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Z",
+            at = {
+                    @At(value = "INVOKE", target = "Lme/xjqsh/lrtactical/api/item/IMeleeWeapon;getAttackDelay"
+                            + "(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;"
+                            + "Lme/xjqsh/lrtactical/api/melee/MeleeAction;)I"),
+                    @At(value = "INVOKE", target = "Lme/xjqsh/lrtactical/api/item/IMeleeWeapon;getAttackDelay"
+                            + "(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;"
+                            + "Lme/xjqsh/lrtactical/api/melee/MeleeAction;I)I")
+            },
             require = 0
     )
     private int albionmastery$scaleDelay(int original) {
@@ -92,7 +100,7 @@ public abstract class MeleeAttackSpeedMixin {
      * @return 缩放后的延迟
      */
     @ModifyExpressionValue(
-            method = "preAttack",
+            method = "preAttack(Lme/xjqsh/lrtactical/api/melee/MeleeAction;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Z",
             at = @At(value = "INVOKE",
                     target = "Lme/xjqsh/lrtactical/item/melee/CombatData$MeleeMovement;getDelay()I"),
             require = 0

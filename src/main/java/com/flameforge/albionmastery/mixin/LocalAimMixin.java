@@ -32,7 +32,7 @@ public abstract class LocalAimMixin {
      * @return 缩放后的开镜耗时
      */
     @ModifyExpressionValue(
-            method = "getAlphaProgress",
+            method = "getAlphaProgress(Lcom/tacz/guns/resource/pojo/data/gun/GunData;)F",
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"),
             require = 0
     )

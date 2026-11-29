@@ -39,7 +39,7 @@ public abstract class GunAimMixin {
      * @return 缩放后的开镜耗时
      */
     @ModifyExpressionValue(
-            method = "tickAimingProgress",
+            method = "tickAimingProgress()V",
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"),
             require = 0
     )
@@ -55,7 +55,7 @@ public abstract class GunAimMixin {
      * @return 缩放后的冲刺时间
      */
     @ModifyExpressionValue(
-            method = "lambda$tickSprint$1",
+            method = "lambda$tickSprint$1(Lcom/tacz/guns/resource/index/CommonGunIndex;)V",
             at = @At(value = "INVOKE", target = "Lcom/tacz/guns/resource/pojo/data/gun/GunData;getSprintTime()F"),
             require = 0
     )

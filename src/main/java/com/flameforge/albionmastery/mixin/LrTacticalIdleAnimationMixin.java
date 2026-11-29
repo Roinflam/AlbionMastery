@@ -41,7 +41,7 @@ public abstract class LrTacticalIdleAnimationMixin {
      * @throws IllegalStateException 非配置卸载导致的状态异常继续抛出
      */
     @Redirect(
-            method = "onClientTick",
+            method = "onClientTick(Lnet/minecraftforge/event/TickEvent$RenderTickEvent;)V",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/player/AbstractClientPlayer;onClimbable()Z",

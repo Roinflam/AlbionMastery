@@ -35,7 +35,8 @@ public abstract class GunAnimationContextMixin {
      * @return 按本地玩家特化缩放后的容量，和服务端、HUD 同一个算法
      */
     @ModifyExpressionValue(
-            method = "lambda$getMaxAmmoCount$6",
+            method = "lambda$getMaxAmmoCount$6(Lcom/tacz/guns/api/item/IGun;"
+                    + "Lcom/tacz/guns/client/resource/GunDisplayInstance;)Ljava/lang/Integer;",
             at = @At(value = "INVOKE",
                     target = "Lcom/tacz/guns/util/AttachmentDataUtils;getAmmoCountWithAttachment"
                             + "(Lnet/minecraft/world/item/ItemStack;"
@@ -62,7 +63,7 @@ public abstract class GunAnimationContextMixin {
      * @return 缩放后的间隔
      */
     @ModifyExpressionValue(
-            method = "lambda$getShootInterval$2",
+            method = "lambda$getShootInterval$2(Lnet/minecraft/world/entity/Entity;)Ljava/lang/Long;",
             at = @At(value = "INVOKE",
                     target = "Lcom/tacz/guns/resource/pojo/data/gun/BurstData;getMinInterval()D"),
             require = 0

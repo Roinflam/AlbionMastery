@@ -49,8 +49,7 @@ public abstract class GunAmmoAndReloadMixin {
      * @return 应用特化之后的容量，至少 1
      */
     @ModifyExpressionValue(
-            method = {"getNeededAmmoAmount", "getMaxAmmoCount",
-                    "putAmmoInMagazine", "removeAmmoFromMagazine"},
+            method = {"getNeededAmmoAmount()I", "getMaxAmmoCount()I", "putAmmoInMagazine(I)I"},
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/tacz/guns/util/AttachmentDataUtils;getAmmoCountWithAttachment"
@@ -84,7 +83,7 @@ public abstract class GunAmmoAndReloadMixin {
      * @param original 已经过去的毫秒数；0 表示当前没在换弹
      * @return 按特化缩放之后的毫秒数
      */
-    @ModifyReturnValue(method = "getReloadTime", at = @At("RETURN"), require = 0)
+    @ModifyReturnValue(method = "getReloadTime()J", at = @At("RETURN"), require = 0)
     private long albionmastery$applyReloadSpec(long original) {
         // 0 是「没在换弹」的信号，不能碰
         if (original <= 0L) {

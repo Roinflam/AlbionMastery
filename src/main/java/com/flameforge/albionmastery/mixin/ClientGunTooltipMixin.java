@@ -104,13 +104,14 @@ public abstract class ClientGunTooltipMixin {
      * @return 加成后的伤害
      */
     @Redirect(
-            method = "getText",
+            method = "getText()V",
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/tacz/guns/util/AttachmentDataUtils;getDamageWithAttachment"
                             + "(Lnet/minecraft/world/item/ItemStack;"
                             + "Lcom/tacz/guns/resource/pojo/data/gun/GunData;)D"
-            )
+            ),
+            require = 0
     )
     private double albionmastery$applyMasteryBonus(ItemStack stack, GunData gunData) {
         double base = AttachmentDataUtils.getDamageWithAttachment(stack, gunData);
@@ -147,7 +148,7 @@ public abstract class ClientGunTooltipMixin {
      * @return 应用特化之后的容量
      */
     @ModifyExpressionValue(
-            method = "getText",
+            method = "getText()V",
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/tacz/guns/util/AttachmentDataUtils;getAmmoCountWithAttachment"
@@ -170,7 +171,7 @@ public abstract class ClientGunTooltipMixin {
      *
      * @param callbackInfo 回调信息
      */
-    @Inject(method = "getText", at = @At("RETURN"))
+    @Inject(method = "getText()V", at = @At("RETURN"), require = 0)
     private void albionmastery$buildMasteryLine(CallbackInfo callbackInfo) {
         this.albionmastery$masteryLine = null;
         if (!MasteryConfig.CLIENT.showMasteryTooltip.get()
@@ -201,7 +202,7 @@ public abstract class ClientGunTooltipMixin {
      *
      * @param callbackInfo 携带原始高度的回调
      */
-    @Inject(method = "getHeight", at = @At("RETURN"), cancellable = true, remap = true, require = 0)
+    @Inject(method = "getHeight()I", at = @At("RETURN"), cancellable = true, remap = true, require = 0)
     private void albionmastery$extendHeight(CallbackInfoReturnable<Integer> callbackInfo) {
         if (this.albionmastery$masteryLine == null) {
             return;
@@ -231,7 +232,8 @@ public abstract class ClientGunTooltipMixin {
      * @return 画完专精行之后的 Y 坐标
      */
     @ModifyVariable(
-            method = "renderText",
+            method = "renderText(Lnet/minecraft/client/gui/Font;IILorg/joml/Matrix4f;"
+                    + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V",
             slice = @Slice(
                     from = @At(
                             value = "FIELD",

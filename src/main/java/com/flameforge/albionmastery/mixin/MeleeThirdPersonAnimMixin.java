@@ -6,6 +6,7 @@ import me.xjqsh.lrtactical.compat.player_animator.PlayerAnimatorIntegration;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -24,6 +25,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = PlayerAnimatorIntegration.class, remap = false)
 public abstract class MeleeThirdPersonAnimMixin {
 
+    @Unique
+    private static final String ALBIONMASTERY$PLAY_DESC = "(Lnet/minecraft/client/player/AbstractClientPlayer;"
+            + "Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;"
+            + "Lme/xjqsh/lrtactical/compat/player_animator/PlayerAnimatorIntegration$AnimationLayer;I)V";
+
     /**
      * 挥砍动作：按这名玩家的攻速倍率播。
      *
@@ -34,7 +40,7 @@ public abstract class MeleeThirdPersonAnimMixin {
      * @param priority    优先级
      * @param ci          回调
      */
-    @Inject(method = "playAttackAnimation", at = @At("RETURN"), require = 0)
+    @Inject(method = "playAttackAnimation" + ALBIONMASTERY$PLAY_DESC, at = @At("RETURN"), require = 0)
     private static void albionmastery$attackSpeed(AbstractClientPlayer player, ResourceLocation animationId,
                                                   String name,
                                                   PlayerAnimatorIntegration.AnimationLayer layer,
@@ -53,7 +59,7 @@ public abstract class MeleeThirdPersonAnimMixin {
      * @param priority    优先级
      * @param ci          回调
      */
-    @Inject(method = "playIdleAnimation", at = @At("RETURN"), require = 0)
+    @Inject(method = "playIdleAnimation" + ALBIONMASTERY$PLAY_DESC, at = @At("RETURN"), require = 0)
     private static void albionmastery$idleSpeed(AbstractClientPlayer player, ResourceLocation animationId,
                                                 String name,
                                                 PlayerAnimatorIntegration.AnimationLayer layer,

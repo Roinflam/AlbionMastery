@@ -19,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.At;
  *
  * <p>这里读的是客户端同步缓存里的数据，而不是本地配置：多人服里数值以服务端为准。
  * HUD 画的一定是本地玩家自己的枪，所以直接用同步缓存就够，不需要再判断是谁。
+ *
+ * <p>{@code handleCacheCount} 各版本参数个数不同，两种描述符都列上；处理器只取各版共有的前两个参数。
  */
 @Mixin(value = GunHudOverlay.class, remap = false)
 public abstract class GunHudAmmoMixin {
@@ -30,7 +32,14 @@ public abstract class GunHudAmmoMixin {
      * @return 应用特化之后的容量
      */
     @ModifyExpressionValue(
-            method = "handleCacheCount",
+            method = {
+                    // 1.1.4、1.2.0
+                    "handleCacheCount(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/item/ItemStack;"
+                            + "Lcom/tacz/guns/resource/pojo/data/gun/GunData;Lcom/tacz/guns/api/item/IGun;)V",
+                    // 1.1.5～1.1.8 多一个 boolean
+                    "handleCacheCount(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/item/ItemStack;"
+                            + "Lcom/tacz/guns/resource/pojo/data/gun/GunData;Lcom/tacz/guns/api/item/IGun;Z)V"
+            },
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/tacz/guns/util/AttachmentDataUtils;getAmmoCountWithAttachment"

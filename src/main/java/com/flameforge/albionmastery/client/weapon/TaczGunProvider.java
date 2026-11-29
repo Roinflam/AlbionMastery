@@ -117,7 +117,7 @@ public final class TaczGunProvider implements IWeaponProvider {
             if (!stack.isEmpty()) {
                 return stack;
             }
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             AlbionMastery.LOGGER.debug("构建枪械图标失败，回退到手动方式: {}", gunId, exception);
         }
 
@@ -165,7 +165,7 @@ public final class TaczGunProvider implements IWeaponProvider {
     private static int resolveSort(ResourceLocation gunId) {
         try {
             return TimelessAPI.getCommonGunIndex(gunId).map(CommonGunIndex::getSort).orElse(0);
-        } catch (Exception exception) {
+        } catch (Exception | LinkageError exception) {
             return 0;
         }
     }

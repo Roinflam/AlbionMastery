@@ -33,7 +33,7 @@ public abstract class AnimationTriggerMixin {
      * @param input 输入名
      * @param ci    回调
      */
-    @Inject(method = "trigger", at = @At("HEAD"), require = 0)
+    @Inject(method = "trigger(Ljava/lang/String;)V", at = @At("HEAD"), require = 0)
     private void albionmastery$pushInput(String input, CallbackInfo ci) {
         AnimationSpeeds.pushInput(input);
     }
@@ -44,7 +44,7 @@ public abstract class AnimationTriggerMixin {
      * @param input 输入名
      * @param ci    回调
      */
-    @Inject(method = "trigger", at = @At("RETURN"), require = 0)
+    @Inject(method = "trigger(Ljava/lang/String;)V", at = @At("RETURN"), require = 0)
     private void albionmastery$popInput(String input, CallbackInfo ci) {
         AnimationSpeeds.popInput();
     }
@@ -54,7 +54,7 @@ public abstract class AnimationTriggerMixin {
      *
      * @param ci 回调
      */
-    @Inject(method = "update", at = @At("HEAD"), require = 0)
+    @Inject(method = "update()V", at = @At("HEAD"), require = 0)
     private void albionmastery$clearInputs(CallbackInfo ci) {
         AnimationSpeeds.clearInputs();
     }

@@ -27,7 +27,7 @@ public abstract class GunScriptBurstMixin {
      * @return 缩放后的间隔
      */
     @ModifyExpressionValue(
-            method = "shootOnce",
+            method = "shootOnce(Z)V",
             at = @At(value = "INVOKE",
                     target = "Lcom/tacz/guns/resource/pojo/data/gun/GunData;getBurstShootInterval()J"),
             require = 0
@@ -43,7 +43,7 @@ public abstract class GunScriptBurstMixin {
      * @return 缩放后的间隔
      */
     @ModifyExpressionValue(
-            method = "getShootInterval",
+            method = "getShootInterval()J",
             at = @At(value = "INVOKE",
                     target = "Lcom/tacz/guns/resource/pojo/data/gun/BurstData;getMinInterval()D"),
             require = 0

@@ -30,17 +30,24 @@ public abstract class GunFireRateMixin {
     @Unique
     private static final long ALBIONMASTERY$MIN_INTERVAL_MS = 50L;
 
-    /**
-     * 缩放射击间隔。
-     *
-     * @param original 原始间隔（毫秒）
-     * @param shooter  射手
-     * @param fireMode 开火模式
-     * @param gunStack 枪
-     * @return 缩放后的间隔
-     */
-    @ModifyReturnValue(method = "getShootInterval", at = @At("RETURN"), require = 0)
+    @ModifyReturnValue(
+            method = "getShootInterval(Lnet/minecraft/world/entity/LivingEntity;"
+                    + "Lcom/tacz/guns/api/item/gun/FireMode;Lnet/minecraft/world/item/ItemStack;)J",
+            at = @At("RETURN"), require = 0)
     private long albionmastery$fireRate(long original, LivingEntity shooter, FireMode fireMode, ItemStack gunStack) {
+        return albionmastery$scale(original, shooter, gunStack);
+    }
+
+    // 1.1.4 的 getShootInterval 还不带枪这个参数，开枪的一定是主手
+    @ModifyReturnValue(
+            method = "getShootInterval(Lnet/minecraft/world/entity/LivingEntity;Lcom/tacz/guns/api/item/gun/FireMode;)J",
+            at = @At("RETURN"), require = 0)
+    private long albionmastery$fireRate114(long original, LivingEntity shooter, FireMode fireMode) {
+        return albionmastery$scale(original, shooter, shooter == null ? ItemStack.EMPTY : shooter.getMainHandItem());
+    }
+
+    @Unique
+    private static long albionmastery$scale(long original, LivingEntity shooter, ItemStack gunStack) {
         if (original <= 0L) {
             return original;
         }

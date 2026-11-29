@@ -20,7 +20,8 @@ public abstract class LocalBurstRateMixin {
      * @return 缩放后的间隔
      */
     @ModifyExpressionValue(
-            method = "getCoolDown",
+            method = "getCoolDown(Lcom/tacz/guns/api/item/IGun;Lnet/minecraft/world/item/ItemStack;"
+                    + "Lcom/tacz/guns/resource/pojo/data/gun/GunData;)J",
             at = @At(value = "INVOKE",
                     target = "Lcom/tacz/guns/resource/pojo/data/gun/BurstData;getMinInterval()D"),
             require = 0
@@ -36,7 +37,13 @@ public abstract class LocalBurstRateMixin {
      * @return 缩放后的间隔
      */
     @ModifyExpressionValue(
-            method = "doShoot",
+            method = {
+                    "doShoot(Lcom/tacz/guns/client/resource/GunDisplayInstance;Lcom/tacz/guns/api/item/IGun;"
+                            + "Lnet/minecraft/world/item/ItemStack;Lcom/tacz/guns/resource/pojo/data/gun/GunData;J)V",
+                    // 1.1.8 起多一个 float
+                    "doShoot(Lcom/tacz/guns/client/resource/GunDisplayInstance;Lcom/tacz/guns/api/item/IGun;"
+                            + "Lnet/minecraft/world/item/ItemStack;Lcom/tacz/guns/resource/pojo/data/gun/GunData;JF)V"
+            },
             at = @At(value = "INVOKE",
                     target = "Lcom/tacz/guns/resource/pojo/data/gun/GunData;getBurstShootInterval()J"),
             require = 0

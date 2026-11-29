@@ -3,6 +3,7 @@ package com.flameforge.albionmastery.mixin;
 import com.flameforge.albionmastery.client.AnimationSpeeds;
 import com.flameforge.albionmastery.client.IAnimationSpeed;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.tacz.guns.api.client.animation.ObjectAnimation;
 import com.tacz.guns.api.client.animation.ObjectAnimationRunner;
 import org.spongepowered.asm.mixin.Mixin;
@@ -79,6 +80,14 @@ public abstract class ObjectAnimationRunnerMixin implements IAnimationSpeed {
     )
     private long albionmastery$scaleAnimationTime(long original) {
         return this.albionmastery$clock.advance(original, this.albionmastery$effectiveSpeed());
+    }
+
+    // TACZ 1.2 起三个方法不再各取 nanoTime，改成共用 elapsedSinceLastUpdate()，在它的返回值上按倍速缩放；
+    // 1.1.x 没有这个方法，上面那处在 1.2 上也找不到 nanoTime，两处各只在自己的版本上命中
+    @ModifyReturnValue(method = "elapsedSinceLastUpdate()J", at = @At("RETURN"), require = 0)
+    private long albionmastery$scaleElapsed(long elapsed) {
+        double speed = this.albionmastery$effectiveSpeed();
+        return speed == 1.0D ? elapsed : Math.round(elapsed * speed);
     }
 
     /**
