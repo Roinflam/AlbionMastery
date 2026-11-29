@@ -2,19 +2,25 @@ package com.flameforge.albionmastery;
 
 import com.flameforge.albionmastery.event.CommonEventHandler;
 import com.flameforge.albionmastery.config.MasteryConfig;
-import com.flameforge.albionmastery.event.ArsCombatHandler;
-import com.flameforge.albionmastery.event.GunCombatHandler;
-import com.flameforge.albionmastery.event.SlashBladeCombatHandler;
-import com.flameforge.albionmastery.event.SpellCombatHandler;
+import com.flameforge.albionmastery.dev.DevMixinAudit;
+import com.flameforge.albionmastery.event.registration.ArsNouveauRegistration;
+import com.flameforge.albionmastery.event.registration.FtbQuestsRegistration;
+import com.flameforge.albionmastery.event.registration.IronsArtificeRegistration;
+import com.flameforge.albionmastery.event.registration.IronsRegistration;
+import com.flameforge.albionmastery.event.registration.LrTacticalRegistration;
+import com.flameforge.albionmastery.event.registration.SlashBladeRegistration;
+import com.flameforge.albionmastery.event.registration.SweetMagicRegistration;
+import com.flameforge.albionmastery.event.registration.TaczRegistration;
+import com.flameforge.albionmastery.event.registration.TinkersRegistration;
+import com.flameforge.albionmastery.weapon.source.SourceGateForge;
+import com.flameforge.albionmastery.weapon.source.SourceGateNotice;
 import com.flameforge.albionmastery.leaderboard.MasteryLeaderboard;
 import com.flameforge.albionmastery.mastery.DimensionXpBonus;
 import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
-import com.flameforge.albionmastery.weapon.WeaponResolver;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -22,12 +28,11 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
-import com.flameforge.albionmastery.event.SweetMagicCombatHandler;
-import com.flameforge.albionmastery.compat.ftbquests.FtbQuestsCompat;
 
 /**
  * 武器专精系统主类。
@@ -56,6 +61,7 @@ public class AlbionMastery {
      * 模组构造：注册配置与网络通道。
      */
     public AlbionMastery() {
+        SourceGateForge.install();
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MasteryConfig.COMMON_SPEC);
@@ -70,29 +76,23 @@ public class AlbionMastery {
 
         SpecVisualAttributes.register(modBus);
         NetworkHandler.register();
-        // 四个来源全是可选依赖。这几个处理器的方法签名里有对应模组的事件类，
-        // 没装时不能让事件总线去反射它们，所以逐个判断装了才注册；
-        // 没装的来源，它的节点不会出现在树上，相关功能也一概不启用
-        if (WeaponResolver.isTaczLoaded()) {
-            MinecraftForge.EVENT_BUS.register(GunCombatHandler.class);
+        // 可选来源装没装、版本支不支持都问闸门；处理器的方法签名里有对应模组的事件类，
+        // 没启用的来源不能让事件总线去反射它们
+        SourceGateNotice.register();
+        TaczRegistration.register();
+        LrTacticalRegistration.register();
+        SlashBladeRegistration.register();
+        IronsRegistration.register();
+        IronsArtificeRegistration.register();
+        ArsNouveauRegistration.register();
+        SweetMagicRegistration.register();
+        TinkersRegistration.register();
+        FtbQuestsRegistration.register();
+
+        // 开发环境专用：强制加载全部 Mixin 目标，核对注入器有没有打上（打包后的 jar 里不登记）
+        if (!FMLLoader.isProduction()) {
+            DevMixinAudit.register();
         }
-        if (WeaponResolver.isSlashBladeLoaded()) {
-            MinecraftForge.EVENT_BUS.register(SlashBladeCombatHandler.class);
-        }
-        if (WeaponResolver.isIronsLoaded()) {
-            MinecraftForge.EVENT_BUS.register(SpellCombatHandler.class);
-        }
-        if (WeaponResolver.isArsLoaded()) {
-            MinecraftForge.EVENT_BUS.register(ArsCombatHandler.class);
-        }
-        if (WeaponResolver.isSweetMagicLoaded()) {
-            MinecraftForge.EVENT_BUS.register(SweetMagicCombatHandler.class);
-        }
-        if (WeaponResolver.isIronsArtificeLoaded()) {
-            MinecraftForge.EVENT_BUS.register(com.flameforge.albionmastery.event.IronsArtificeCombatHandler.class);
-        }
-        // FTB 任务同样可选：装了就多一种「专精段位」任务，没装时入口里自己判断、不碰 FTB 的类
-        FtbQuestsCompat.init();
     }
 
     /**

@@ -10,7 +10,8 @@ import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
 import com.flameforge.albionmastery.weapon.compat.VanillaMeleeSupport;
 import com.flameforge.albionmastery.weapon.compat.TaczSupport;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
+import com.flameforge.albionmastery.weapon.source.SourceGate;
+import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -25,7 +26,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  * <p>服务端结算伤害、发经验以及指令都走这里；客户端界面另有一套 Provider 负责枚举清单，
  * 但解析单个物品时最终也落到同一批 compat 类上，保证两边算出来的键完全一致。
  *
- * <p>可选依赖的处理方式：先用 {@link ModList} 判断模组是否安装，确认之后才去碰对应的
+ * <p>可选依赖的处理方式：先问 {@link SourceGate} 这个来源启没启用，确认之后才去碰对应的
  * compat 类。compat 类里直接引用了第三方模组的类型，模组缺失时被加载会抛
  * {@code NoClassDefFoundError}，所以这层守卫不能省。
  */
@@ -55,27 +56,6 @@ public final class WeaponResolver {
     /** 铁枪（Iron's Arms 'n Artifice）的模组 ID。 */
     public static final String IRONS_ARTIFICE_MOD_ID = "irons_artifice";
 
-    /** lrtactical 是否已安装，首次查询后缓存。 */
-    private static Boolean lrTacticalLoaded;
-
-    /** 拔刀剑是否已安装，首次查询后缓存。 */
-    private static Boolean slashBladeLoaded;
-
-    private static Boolean ironsLoaded;
-
-    private static Boolean taczLoaded;
-
-    private static Boolean arsLoaded;
-
-    /** 匠魂装没装的缓存。 */
-    private static Boolean tinkersLoaded;
-
-    /** 甜蜜魔法装没装的缓存。 */
-    private static Boolean sweetMagicLoaded;
-
-    /** 铁枪装没装的缓存。 */
-    private static Boolean ironsArtificeLoaded;
-
     private WeaponResolver() {
     }
 
@@ -85,10 +65,7 @@ public final class WeaponResolver {
      * @return 已安装返回 true
      */
     public static boolean isLrTacticalLoaded() {
-        if (lrTacticalLoaded == null) {
-            lrTacticalLoaded = ModList.get().isLoaded(LRTACTICAL_MOD_ID);
-        }
-        return lrTacticalLoaded;
+        return SourceGate.isEnabled(SourceGateRules.LRTACTICAL);
     }
 
     /**
@@ -97,10 +74,7 @@ public final class WeaponResolver {
      * @return 已安装返回 true
      */
     public static boolean isSweetMagicLoaded() {
-        if (sweetMagicLoaded == null) {
-            sweetMagicLoaded = ModList.get().isLoaded(SWEETMAGIC_MOD_ID);
-        }
-        return sweetMagicLoaded;
+        return SourceGate.isEnabled(SourceGateRules.SWEETMAGIC);
     }
 
     /**
@@ -109,10 +83,7 @@ public final class WeaponResolver {
      * @return 装了返回 true
      */
     public static boolean isTinkersLoaded() {
-        if (tinkersLoaded == null) {
-            tinkersLoaded = ModList.get().isLoaded(TCONSTRUCT_MOD_ID);
-        }
-        return tinkersLoaded;
+        return SourceGate.isEnabled(SourceGateRules.TINKERS);
     }
 
     /**
@@ -121,10 +92,7 @@ public final class WeaponResolver {
      * @return 装了返回 true
      */
     public static boolean isSlashBladeLoaded() {
-        if (slashBladeLoaded == null) {
-            slashBladeLoaded = ModList.get().isLoaded(SLASHBLADE_MOD_ID);
-        }
-        return slashBladeLoaded;
+        return SourceGate.isEnabled(SourceGateRules.SLASHBLADE);
     }
 
     /**
@@ -139,10 +107,7 @@ public final class WeaponResolver {
      * @return 已加载返回 true
      */
     public static boolean isArsLoaded() {
-        if (arsLoaded == null) {
-            arsLoaded = ModList.get().isLoaded(ARS_MOD_ID);
-        }
-        return arsLoaded;
+        return SourceGate.isEnabled(SourceGateRules.ARS_NOUVEAU);
     }
 
     /**
@@ -151,10 +116,7 @@ public final class WeaponResolver {
      * @return 已加载返回 true
      */
     public static boolean isTaczLoaded() {
-        if (taczLoaded == null) {
-            taczLoaded = ModList.get().isLoaded(TACZ_MOD_ID);
-        }
-        return taczLoaded;
+        return SourceGate.isEnabled(SourceGateRules.TACZ);
     }
 
     /**
@@ -163,10 +125,7 @@ public final class WeaponResolver {
      * @return 已加载返回 true
      */
     public static boolean isIronsArtificeLoaded() {
-        if (ironsArtificeLoaded == null) {
-            ironsArtificeLoaded = ModList.get().isLoaded(IRONS_ARTIFICE_MOD_ID);
-        }
-        return ironsArtificeLoaded;
+        return SourceGate.isEnabled(SourceGateRules.IRONS_ARTIFICE);
     }
 
     /**
@@ -175,10 +134,7 @@ public final class WeaponResolver {
      * @return 已加载返回 true
      */
     public static boolean isIronsLoaded() {
-        if (ironsLoaded == null) {
-            ironsLoaded = ModList.get().isLoaded(IRONS_MOD_ID);
-        }
-        return ironsLoaded;
+        return SourceGate.isEnabled(SourceGateRules.IRONS);
     }
 
     /**

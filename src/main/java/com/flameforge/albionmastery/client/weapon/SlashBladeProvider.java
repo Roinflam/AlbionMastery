@@ -5,6 +5,7 @@ import com.flameforge.albionmastery.client.ClientMasteryCache;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
+import com.flameforge.albionmastery.weapon.source.SourceGate;
 import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
@@ -197,7 +198,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
                 continue;
             }
             // 卸掉的附属包留下的记录不列：没有语言文件也没有刀模，挂上去只是一个光秃秃的 ID
-            if (!ModList.get().isLoaded(id.getNamespace()) || !I18n.exists(translationKeyOf(id))) {
+            if (!SourceGate.isModPresent(id.getNamespace()) || !I18n.exists(translationKeyOf(id))) {
                 continue;
             }
             found.put(id, borrowIcon(registry, id));

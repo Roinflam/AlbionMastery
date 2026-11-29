@@ -12,7 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
+import com.flameforge.albionmastery.weapon.source.SourceGate;
+import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.List;
@@ -48,7 +49,7 @@ public final class TaczGunProvider implements IWeaponProvider {
 
     @Override
     public boolean isAvailable() {
-        return ModList.get().isLoaded(TACZ_MOD_ID);
+        return SourceGate.isEnabled(SourceGateRules.TACZ);
     }
 
     @Override

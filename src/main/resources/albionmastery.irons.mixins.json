@@ -1,0 +1,48 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.flameforge.albionmastery.mixin",
+  "plugin": "com.flameforge.albionmastery.mixin.AlbionMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "albionmastery.refmap.json",
+  "mixins": [
+    "AbstractSpellPowerMixin",
+    "SpellCastTimeMixin",
+    "SpellManaCheckMixin",
+    "MagicManagerManaMixin",
+    "CastingItemManaMixin",
+    "ServerPlayerEventsManaMixin",
+    "range.BlackHoleSpellRangeMixin",
+    "range.FirecrackerSpellRangeMixin",
+    "range.SpectralHammerSpellRangeMixin",
+    "range.FireballSpellRangeMixin",
+    "range.WispSpellRangeMixin",
+    "range.ChainLightningSpellRangeMixin",
+    "range.ThunderStepSpellRangeMixin",
+    "range.AcidOrbSpellRangeMixin",
+    "range.BloodStepSpellRangeMixin",
+    "range.TeleportSpellRangeMixin",
+    "range.FangSwirlSpellRangeMixin",
+    "range.MagmaBombSpellRangeMixin",
+    "range.WallOfFireSpellRangeMixin",
+    "range.BlizzardSpellRangeMixin",
+    "range.FrostStepSpellRangeMixin",
+    "range.EarthquakeSpellRangeMixin",
+    "range.StompSpellRangeMixin",
+    "range.BurningDashSpellRangeMixin",
+    "range.VoltStrikeSpellRangeMixin",
+    "range.CrystallineConduitSpellRangeMixin",
+    "range.ErodingBoulderSpellRangeMixin",
+    "range.SeismicSurfSpellRangeMixin",
+    "range.AcupunctureSpellRangeMixin"
+  ],
+  "client": [
+    "SpellWheelManaMixin",
+    "TooltipsManaMixin",
+    "SpellCastAnimMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -2,7 +2,8 @@ package com.flameforge.albionmastery.compat.ftbquests;
 
 import com.flameforge.albionmastery.AlbionMastery;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.fml.ModList;
+import com.flameforge.albionmastery.weapon.source.SourceGate;
+import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -17,8 +18,8 @@ public final class FtbQuestsCompat {
     /** FTB 任务的模组 ID。 */
     public static final String MOD_ID = "ftbquests";
 
-    /** FTB 任务装没装。 */
-    public static final boolean LOADED = ModList.get().isLoaded(MOD_ID);
+    /** FTB 任务装了、版本也在支持范围里。 */
+    public static final boolean LOADED = SourceGate.isEnabled(SourceGateRules.FTBQUESTS);
 
     private FtbQuestsCompat() {
     }
