@@ -25,6 +25,9 @@ import java.lang.ref.WeakReference;
  *
  * <p>倍速从哪来：{@code SpecVisualAttributes} 那几个会同步的属性。客户端只有自己的专精数据，
  * 别人的倍率只能由服务端告诉我们，而属性系统本来就会把它广播给所有看得见这个玩家的客户端。
+ *
+ * <p>直接引用 Player Animator，留在 forge 模块，不挪进 common。用它的只有 TACZ、LR、铁魔法的 Mixin
+ * 和 {@link CastSpeedSync}。
  */
 public final class PlayerAnimSpeed {
 

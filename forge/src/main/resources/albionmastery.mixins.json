@@ -15,7 +15,8 @@
     "SweetMagicCostMixin"
   ],
   "client": [
-    "GuiOverlayAccessor"
+    "GuiOverlayAccessor",
+    "GuiGraphicsInvoker"
   ],
   "server": [],
   "injectors": {

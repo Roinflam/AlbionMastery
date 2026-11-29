@@ -1,6 +1,7 @@
 package com.flameforge.albionmastery.client.rank;
 
 import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.client.screen.RenderUtil;
 import com.flameforge.albionmastery.mastery.rank.MasteryRank;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -257,7 +258,7 @@ public final class RankEmblem {
         guiGraphics.fill(-half + 1, 6, half - 1, 7, edge);
         guiGraphics.fill(-half - 1, -5, -half, 6, edge);
         guiGraphics.fill(half, -5, half + 1, 6, edge);
-        guiGraphics.drawString(font, numeralText, -width / 2.0F, -4.0F,
+        RenderUtil.drawString(guiGraphics, font, numeralText, -width / 2.0F, -4.0F,
                 (textAlpha << 24) | (accent & 0x00FFFFFF), false);
         pose.popPose();
     }

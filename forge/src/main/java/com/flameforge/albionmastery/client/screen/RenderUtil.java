@@ -1,15 +1,20 @@
 package com.flameforge.albionmastery.client.screen;
 
+import com.flameforge.albionmastery.mixin.GuiGraphicsInvoker;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -663,6 +668,23 @@ public final class RenderUtil {
         int g = (int) (((from >> 8) & 0xFF) + (((to >> 8) & 0xFF) - ((from >> 8) & 0xFF)) * k);
         int b = (int) ((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * k);
         return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    /**
+     * 浮点坐标画字。原版 {@code GuiGraphics} 只有 int 坐标的重载，浮点那个是 Forge 补丁加的，
+     * 这里照它的实现原样写一份，两个加载器上画出来一样。
+     */
+    public static int drawString(GuiGraphics guiGraphics, Font font, @Nullable String text, float x, float y,
+                                 int color, boolean shadow) {
+        if (text == null) {
+            return 0;
+        }
+        int width = font.drawInBatch(text, x, y, color, shadow, guiGraphics.pose().last().pose(),
+                guiGraphics.bufferSource(), Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT,
+                font.isBidirectional());
+        // 不补这次刷新的话，字会被后面画的色块盖住
+        ((GuiGraphicsInvoker) guiGraphics).albionmastery$flushIfUnmanaged();
+        return width;
     }
 
     private static int clamp255(int value) {

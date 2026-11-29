@@ -1,6 +1,5 @@
 package com.flameforge.albionmastery.client;
 
-import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
@@ -9,6 +8,7 @@ import com.flameforge.albionmastery.platform.ClientPlatform;
 import com.flameforge.albionmastery.platform.PlatformAttributes;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
+import com.google.common.collect.Multimap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -16,10 +16,6 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.ItemAttributeModifierEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,15 +32,46 @@ import java.util.UUID;
  * <p>所以只要在客户端改写这个修饰符，提示里显示的就直接是加成后的攻击力，
  * 不需要额外加一行「原值 -&gt; 加成后」，和枪械那边的处理思路一致。
  *
- * <p>为什么只在客户端做：{@code ItemAttributeModifierEvent} 只给物品堆和装备槽，
+ * <p>为什么只在客户端做：属性修饰符的钩子（Forge 的 {@code ItemAttributeModifierEvent}、Fabric 的回调）只给物品堆和装备槽，
  * 拿不到持有者，服务端无法判断该用谁的专精数据。实际伤害由
  * {@code MeleeCombatHandler} 在服务端结算，两边用的是同一套加成公式。
  *
  * <p>只处理主手的 {@code ADDITION} 修饰符：按百分比生效的修饰符（比如刀包里常见的
  * 移速加成）如果也乘上倍率，语义会完全错掉。
  */
-@Mod.EventBusSubscriber(modid = AlbionMastery.MOD_ID, value = Dist.CLIENT)
 public final class MasteryAttributeHandler {
+
+    /**
+     * 改修饰符表的三个动作。Forge 的事件只给只读视图、增删要走事件自己的方法，Fabric 的回调直接给可改的表，
+     * 所以把「表」和「怎么改」分开传，调用一次不用新建对象。
+     */
+    public interface ModifierAccess<T> {
+
+        Collection<AttributeModifier> get(T target, Attribute attribute);
+
+        void add(T target, Attribute attribute, AttributeModifier modifier);
+
+        void remove(T target, Attribute attribute, AttributeModifier modifier);
+    }
+
+    public static final ModifierAccess<Multimap<Attribute, AttributeModifier>> MULTIMAP = new ModifierAccess<>() {
+        @Override
+        public Collection<AttributeModifier> get(Multimap<Attribute, AttributeModifier> target, Attribute attribute) {
+            return target.get(attribute);
+        }
+
+        @Override
+        public void add(Multimap<Attribute, AttributeModifier> target, Attribute attribute,
+                        AttributeModifier modifier) {
+            target.put(attribute, modifier);
+        }
+
+        @Override
+        public void remove(Multimap<Attribute, AttributeModifier> target, Attribute attribute,
+                           AttributeModifier modifier) {
+            target.remove(attribute, modifier);
+        }
+    };
 
     private MasteryAttributeHandler() {
     }
@@ -81,22 +108,24 @@ public final class MasteryAttributeHandler {
      * （见 {@link com.flameforge.albionmastery.weapon.WeaponKeys#VANILLA_ATTRIBUTE_MELEE_PROVIDERS}）
      * 的攻速和攻击距离也按特化显示。
      *
-     * <p><b>只在客户端逻辑侧做。</b>这个事件两边都会触发，单人世界和开局域网的房主那里，
+     * <p><b>只在客户端逻辑侧做。</b>这个钩子两边都会触发，单人世界和开局域网的房主那里，
      * 服务端线程也会走到这个处理器——那边算出来的修饰符是真的会挂到实体身上的，
      * 要是也改了，攻击力就会被放大两次（服务端命中时还会再乘一次专精倍率），
      * 连拿着剑的怪都会吃到玩家的加成。
      *
-     * @param event 属性修饰符事件
+     * @param stack     物品
+     * @param slot      装备槽
+     * @param modifiers 这个物品在这个槽上的修饰符表
+     * @param access    改表的方式
      */
-    @SubscribeEvent
-    public static void onItemAttributeModifiers(ItemAttributeModifierEvent event) {
+    public static <T> void rewrite(ItemStack stack, EquipmentSlot slot, T modifiers, ModifierAccess<T> access) {
         if (!ClientPlatform.get().isClientLogicThread()) {
             return;
         }
         if (!MasteryConfig.CLIENT.overrideDamageDisplay.get()) {
             return;
         }
-        if (event.getSlotType() != EquipmentSlot.MAINHAND) {
+        if (slot != EquipmentSlot.MAINHAND) {
             return;
         }
         LocalPlayer player = Minecraft.getInstance().player;
@@ -104,7 +133,6 @@ public final class MasteryAttributeHandler {
             return;
         }
 
-        ItemStack stack = event.getItemStack();
         ResolvedWeapon weapon = MasteryClientBonus.resolve(stack);
         if (weapon == null) {
             return;
@@ -114,7 +142,7 @@ public final class MasteryAttributeHandler {
         // 属性栏却照着原始值显示，玩家会以为「选了没用」
         MasteryHelper.Bonus bonus = MasteryClientBonus.bonusFor(stack);
         if (bonus != null) {
-            rescale(event, player, Attributes.ATTACK_DAMAGE, bonus.multiplier() * specDamageOf(weapon));
+            rescale(modifiers, access, player, Attributes.ATTACK_DAMAGE, bonus.multiplier() * specDamageOf(weapon));
         }
 
         // 攻速和攻击距离：这类近战的特化是挂在玩家属性上的（见 SpecMoveSpeed），
@@ -124,11 +152,11 @@ public final class MasteryAttributeHandler {
             SpecializationValues values = SpecializationEffects.forData(
                     ClientMasteryCache.data(), weapon, ClientMasteryCache.snapshot());
             if (values.attackInterval() > 0.0D) {
-                rescale(event, player, Attributes.ATTACK_SPEED, 1.0D / values.attackInterval());
+                rescale(modifiers, access, player, Attributes.ATTACK_SPEED, 1.0D / values.attackInterval());
             }
             if (Math.abs(values.reach() - 1.0D) > 1.0E-6D) {
                 // 和实际挂的修饰符同一种算法，Forge 上属性栏显示成「+15% 实体交互距离」
-                event.addModifier(PlatformAttributes.get().entityReach(), PlatformAttributes.get().reachModifier(
+                access.add(modifiers, PlatformAttributes.get().entityReach(), PlatformAttributes.get().reachModifier(
                         REACH_DISPLAY_ID, "albionmastery:spec_reach_display", values.reach()));
             }
         }
@@ -141,12 +169,12 @@ public final class MasteryAttributeHandler {
      * 这里按「(基础 + 修饰) * 倍率 - 基础」换算，保证提示里的总值就是实际生效的值。
      * 按百分比生效的修饰符（比如刀包里常见的移速加成）不动，乘上倍率语义就全错了。
      */
-    private static void rescale(ItemAttributeModifierEvent event, LocalPlayer player, Attribute attribute,
-                                double multiplier) {
+    private static <T> void rescale(T modifiers, ModifierAccess<T> access, LocalPlayer player, Attribute attribute,
+                                    double multiplier) {
         if (Math.abs(multiplier - 1.0D) <= 1.0E-6D) {
             return;
         }
-        Collection<AttributeModifier> current = event.getModifiers().get(attribute);
+        Collection<AttributeModifier> current = access.get(modifiers, attribute);
         // 先拷一份再改，避免在遍历 Multimap 视图的同时修改它
         List<AttributeModifier> additions = new ArrayList<>();
         for (AttributeModifier modifier : current) {
@@ -156,9 +184,9 @@ public final class MasteryAttributeHandler {
         }
         double base = player.getAttributeBaseValue(attribute);
         for (AttributeModifier modifier : additions) {
-            event.removeModifier(attribute, modifier);
+            access.remove(modifiers, attribute, modifier);
             double scaled = (base + modifier.getAmount()) * multiplier - base;
-            event.addModifier(attribute, new AttributeModifier(
+            access.add(modifiers, attribute, new AttributeModifier(
                     modifier.getId(), modifier.getName(), scaled, AttributeModifier.Operation.ADDITION));
         }
     }
