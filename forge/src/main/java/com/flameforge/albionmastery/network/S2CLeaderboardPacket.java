@@ -5,12 +5,10 @@ import com.flameforge.albionmastery.leaderboard.LeaderboardRow;
 import com.flameforge.albionmastery.leaderboard.LeaderboardSort;
 import com.flameforge.albionmastery.leaderboard.MasteryLeaderboard;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
  * 排行榜回包（S2C）。
@@ -181,17 +179,11 @@ public class S2CLeaderboardPacket {
 
     /**
      * 主线程处理：交给客户端的排行榜界面。
-     *
-     * @param context 网络上下文
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            Receiver target = receiver;
-            if (target != null) {
-                target.accept(this.status, this.periodsEnabled, this.period, this.sort, this.rows, this.ranks, this.selfRank, this.selfRow, this.total, this.query, this.matched);
-            }
-        });
-        ctx.setPacketHandled(true);
+    public void handle() {
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(this.status, this.periodsEnabled, this.period, this.sort, this.rows, this.ranks, this.selfRank, this.selfRow, this.total, this.query, this.matched);
+        }
     }
 }

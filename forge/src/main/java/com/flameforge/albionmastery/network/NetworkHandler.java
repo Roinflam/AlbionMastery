@@ -1,15 +1,20 @@
 package com.flameforge.albionmastery.network;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AMIds;
+import com.flameforge.albionmastery.platform.AmNet;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
- * 网络通道注册。
+ * 网络包登记表和发包入口。通道、版本握手由平台实现管，各平台照 {@link #PACKETS} 登记。
  *
  * <p>数据流基本是单向的：服务端为唯一权威，客户端只接收专精数据用于界面显示。
  * C2S 包只有三种：切换特化（只带一个特化键，解锁条件与冷却全部由服务端重新校验）、
@@ -18,7 +23,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class NetworkHandler {
 
     /**
-     * 协议版本，客户端与服务端不一致时 Forge 会直接拒绝连接。
+     * 协议版本，客户端与服务端不一致时拒绝连接。
      *
      * <p>版本 4 的配置快照增加法术范围保护开关，且升级经验曲线翻倍。
      * 版本 5 排行榜请求 / 回包加了搜索字段，新增罗盘管理操作包。
@@ -29,98 +34,67 @@ public final class NetworkHandler {
      * 弹射后命中、改装件附带伤害六项，旧端读同步包会错位。
      * 两端必须一起更新，避免旧客户端误读数据包或显示错误等级。
      */
-    private static final String PROTOCOL_VERSION = "12";
+    public static final String PROTOCOL_VERSION = "12";
 
-    /** 主通道。 */
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(AlbionMastery.MOD_ID, "main"),
-            () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
+    public static final ResourceLocation CHANNEL_ID = AMIds.of("main");
+
+    // id 就是线上的包编号：新包一律追加在末尾，前面的顺序不动
+    public static final List<PacketDef<?>> PACKETS = List.of(
+            toClient(0, S2CSyncMasteryPacket.class, S2CSyncMasteryPacket::encode,
+                    S2CSyncMasteryPacket::decode, S2CSyncMasteryPacket::handle),
+            toClient(1, S2CUpdateMasteryPacket.class, S2CUpdateMasteryPacket::encode,
+                    S2CUpdateMasteryPacket::decode, S2CUpdateMasteryPacket::handle),
+            toServer(2, C2SSelectSpecializationPacket.class, C2SSelectSpecializationPacket::encode,
+                    C2SSelectSpecializationPacket::decode, C2SSelectSpecializationPacket::handle),
+            // 排行榜：两问两答，外加一条前三易主的通知
+            toServer(3, C2SRequestLeaderboardPacket.class, C2SRequestLeaderboardPacket::encode,
+                    C2SRequestLeaderboardPacket::decode, C2SRequestLeaderboardPacket::handle),
+            toClient(4, S2CLeaderboardPacket.class, S2CLeaderboardPacket::encode,
+                    S2CLeaderboardPacket::decode, S2CLeaderboardPacket::handle),
+            toServer(5, C2SRequestPlayerMasteryPacket.class, C2SRequestPlayerMasteryPacket::encode,
+                    C2SRequestPlayerMasteryPacket::decode, C2SRequestPlayerMasteryPacket::handle),
+            toClient(6, S2CPlayerMasteryPacket.class, S2CPlayerMasteryPacket::encode,
+                    S2CPlayerMasteryPacket::decode, S2CPlayerMasteryPacket::handle),
+            toClient(7, S2CRankChangePacket.class, S2CRankChangePacket::encode,
+                    S2CRankChangePacket::decode, S2CRankChangePacket::handle),
+            // 罗盘里的管理按钮
+            toServer(8, C2SAdminActionPacket.class, C2SAdminActionPacket::encode,
+                    C2SAdminActionPacket::decode, C2SAdminActionPacket::handle),
+            // 段位晋升动画
+            toClient(9, S2CMasteryRankUpPacket.class, S2CMasteryRankUpPacket::encode,
+                    S2CMasteryRankUpPacket::decode, S2CMasteryRankUpPacket::handle),
+            // 特化升级 / 突破 / 重置
+            toServer(10, C2SSpecProgressPacket.class, C2SSpecProgressPacket::encode,
+                    C2SSpecProgressPacket::decode, C2SSpecProgressPacket::handle)
     );
 
-    /** 包 ID 自增计数器。 */
-    private static int packetId = 0;
+    private static final Map<Class<?>, PacketDef<?>> BY_TYPE = new HashMap<>();
+
+    static {
+        for (int i = 0; i < PACKETS.size(); i++) {
+            PacketDef<?> def = PACKETS.get(i);
+            if (def.id() != i || BY_TYPE.put(def.type(), def) != null) {
+                throw new IllegalStateException("Packet table broken at index " + i + ": " + def.type().getName());
+            }
+        }
+    }
 
     private NetworkHandler() {
     }
 
     /**
-     * 注册所有网络包，在模组构造阶段调用。
+     * 在模组构造阶段调用。平台实现第一次取用时建通道、照登记表登记，Forge 要求这一步在构造阶段做完。
      */
     public static void register() {
-        CHANNEL.messageBuilder(S2CSyncMasteryPacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(S2CSyncMasteryPacket::encode)
-                .decoder(S2CSyncMasteryPacket::decode)
-                .consumerMainThread(S2CSyncMasteryPacket::handle)
-                .add();
+        AmNet.get();
+    }
 
-        CHANNEL.messageBuilder(S2CUpdateMasteryPacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(S2CUpdateMasteryPacket::encode)
-                .decoder(S2CUpdateMasteryPacket::decode)
-                .consumerMainThread(S2CUpdateMasteryPacket::handle)
-                .add();
-
-        CHANNEL.messageBuilder(C2SSelectSpecializationPacket.class, packetId++,
-                        NetworkDirection.PLAY_TO_SERVER)
-                .encoder(C2SSelectSpecializationPacket::encode)
-                .decoder(C2SSelectSpecializationPacket::decode)
-                .consumerMainThread(C2SSelectSpecializationPacket::handle)
-                .add();
-
-        // 排行榜：两问两答，外加一条前三易主的通知。新包一律追加在末尾，前面的 ID 不动
-        CHANNEL.messageBuilder(C2SRequestLeaderboardPacket.class, packetId++,
-                        NetworkDirection.PLAY_TO_SERVER)
-                .encoder(C2SRequestLeaderboardPacket::encode)
-                .decoder(C2SRequestLeaderboardPacket::decode)
-                .consumerMainThread(C2SRequestLeaderboardPacket::handle)
-                .add();
-
-        CHANNEL.messageBuilder(S2CLeaderboardPacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(S2CLeaderboardPacket::encode)
-                .decoder(S2CLeaderboardPacket::decode)
-                .consumerMainThread(S2CLeaderboardPacket::handle)
-                .add();
-
-        CHANNEL.messageBuilder(C2SRequestPlayerMasteryPacket.class, packetId++,
-                        NetworkDirection.PLAY_TO_SERVER)
-                .encoder(C2SRequestPlayerMasteryPacket::encode)
-                .decoder(C2SRequestPlayerMasteryPacket::decode)
-                .consumerMainThread(C2SRequestPlayerMasteryPacket::handle)
-                .add();
-
-        CHANNEL.messageBuilder(S2CPlayerMasteryPacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(S2CPlayerMasteryPacket::encode)
-                .decoder(S2CPlayerMasteryPacket::decode)
-                .consumerMainThread(S2CPlayerMasteryPacket::handle)
-                .add();
-
-        CHANNEL.messageBuilder(S2CRankChangePacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(S2CRankChangePacket::encode)
-                .decoder(S2CRankChangePacket::decode)
-                .consumerMainThread(S2CRankChangePacket::handle)
-                .add();
-
-        // 罗盘里的管理按钮
-        CHANNEL.messageBuilder(C2SAdminActionPacket.class, packetId++, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(C2SAdminActionPacket::encode)
-                .decoder(C2SAdminActionPacket::decode)
-                .consumerMainThread(C2SAdminActionPacket::handle)
-                .add();
-
-        // 段位晋升动画
-        CHANNEL.messageBuilder(S2CMasteryRankUpPacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(S2CMasteryRankUpPacket::encode)
-                .decoder(S2CMasteryRankUpPacket::decode)
-                .consumerMainThread(S2CMasteryRankUpPacket::handle)
-                .add();
-
-        // 特化升级 / 突破 / 重置
-        CHANNEL.messageBuilder(C2SSpecProgressPacket.class, packetId++, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(C2SSpecProgressPacket::encode)
-                .decoder(C2SSpecProgressPacket::decode)
-                .consumerMainThread(C2SSpecProgressPacket::handle)
-                .add();
+    public static PacketDef<?> of(Object message) {
+        PacketDef<?> def = BY_TYPE.get(message.getClass());
+        if (def == null) {
+            throw new IllegalArgumentException("Not a registered packet: " + message.getClass().getName());
+        }
+        return def;
     }
 
     /**
@@ -129,7 +103,7 @@ public final class NetworkHandler {
      * @param message 网络包
      */
     public static void sendToServer(Object message) {
-        CHANNEL.sendToServer(message);
+        AmNet.get().sendToServer(message);
     }
 
     /**
@@ -139,6 +113,17 @@ public final class NetworkHandler {
      * @param message 网络包
      */
     public static void sendTo(ServerPlayer player, Object message) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+        AmNet.get().sendTo(player, message);
+    }
+
+    private static <T> PacketDef<T> toServer(int id, Class<T> type, BiConsumer<T, FriendlyByteBuf> encoder,
+                                             Function<FriendlyByteBuf, T> decoder,
+                                             BiConsumer<T, ServerPlayer> handler) {
+        return new PacketDef<>(id, type, false, encoder, decoder, handler);
+    }
+
+    private static <T> PacketDef<T> toClient(int id, Class<T> type, BiConsumer<T, FriendlyByteBuf> encoder,
+                                             Function<FriendlyByteBuf, T> decoder, Consumer<T> handler) {
+        return new PacketDef<>(id, type, true, encoder, decoder, (message, sender) -> handler.accept(message));
     }
 }

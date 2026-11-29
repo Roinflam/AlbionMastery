@@ -1,10 +1,10 @@
 package com.flameforge.albionmastery.network;
 
-import com.flameforge.albionmastery.AlbionMastery;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.annotation.Nullable;
 import java.io.ByteArrayOutputStream;
@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
  * 某名玩家的整份专精数据（S2C），分片发送。
@@ -29,6 +28,8 @@ import java.util.function.Supplier;
  * <p>客户端收到后走和读档同一个 {@code deserializeNBT}，键校验、特化校验完全是同一套。
  */
 public class S2CPlayerMasteryPacket {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("AlbionMastery");
 
     /** 名字最大长度。 */
     private static final int MAX_NAME = 48;
@@ -85,13 +86,13 @@ public class S2CPlayerMasteryPacket {
             NbtIo.writeCompressed(data, out);
             bytes = out.toByteArray();
         } catch (IOException exception) {
-            AlbionMastery.LOGGER.error("压缩玩家专精数据失败: {}", name, exception);
+            LOGGER.error("压缩玩家专精数据失败: {}", name, exception);
             return List.of(notFound(uuid));
         }
         int count = Math.max(1, (bytes.length + CHUNK_SIZE - 1) / CHUNK_SIZE);
         if (count > MAX_CHUNKS) {
             // 压缩后还有几十 MB 只可能是数据坏了，不发，免得把客户端撑爆
-            AlbionMastery.LOGGER.error("玩家 {} 的专精数据压缩后仍有 {} 字节，超出上限，不发送", name, bytes.length);
+            LOGGER.error("玩家 {} 的专精数据压缩后仍有 {} 字节，超出上限，不发送", name, bytes.length);
             return List.of(notFound(uuid));
         }
         int transferId = transferCounter++;
@@ -175,17 +176,11 @@ public class S2CPlayerMasteryPacket {
 
     /**
      * 主线程处理：交给客户端拼片。
-     *
-     * @param context 网络上下文
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            Receiver target = receiver;
-            if (target != null) {
-                target.accept(this.uuid, this.name, this.found, this.transferId, this.chunkIndex, this.chunkCount, this.chunk);
-            }
-        });
-        ctx.setPacketHandled(true);
+    public void handle() {
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(this.uuid, this.name, this.found, this.transferId, this.chunkIndex, this.chunkCount, this.chunk);
+        }
     }
 }

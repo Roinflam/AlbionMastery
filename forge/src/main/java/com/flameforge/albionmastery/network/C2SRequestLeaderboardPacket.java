@@ -7,9 +7,8 @@ import com.flameforge.albionmastery.leaderboard.MasteryLeaderboard;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
+import javax.annotation.Nullable;
 
 /**
  * 客户端请求排行榜（C2S）。
@@ -83,44 +82,39 @@ public class C2SRequestLeaderboardPacket {
     /**
      * 服务端处理：限流、建榜、回包。
      *
-     * @param context 网络上下文
+     * @param player 发包的玩家，连接已断开时为 null
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            ServerPlayer player = ctx.getSender();
-            if (player == null) {
-                return;
-            }
-            MinecraftServer server = player.serverLevel().getServer();
-            if (!MasteryConfig.COMMON.leaderboardEnable.get()) {
-                NetworkHandler.sendTo(player, S2CLeaderboardPacket.disabled());
-                return;
-            }
-            LeaderboardPeriod period = LeaderboardPeriod.byOrdinal(this.periodOrdinal);
-            LeaderboardSort sort = LeaderboardSort.byOrdinal(this.sortOrdinal);
-            // 日 / 周 / 月榜只有专用服务端才开：单人和开局域网的世界一天开几次、开多久都说不准，
-            // 「今天涨了多少」没什么意义。客户端会按回包里的标记把那排按钮藏起来
-            boolean periodsEnabled = server.isDedicatedServer();
-            if (!periodsEnabled) {
-                period = LeaderboardPeriod.ALL;
-            }
-            // 段位只在总榜有意义（增量榜里的等级之和是差值，换算成段位会误导），客户端不会这么请求，这里只是兜底
-            if (!sort.supports(period)) {
-                sort = LeaderboardSort.defaultFor(period);
-            }
-            MasteryLeaderboard board = MasteryLeaderboard.get(server);
-            long cooldownMs = MasteryConfig.COMMON.leaderboardRequestCooldownSeconds.get() * 1000L;
-            if (!board.tryAcquireRequest(player.getUUID(), MasteryLeaderboard.REQUEST_LIST, cooldownMs)) {
-                NetworkHandler.sendTo(player, S2CLeaderboardPacket.tooFast());
-                return;
-            }
-            // 先把请求者自己刷一遍：他刚打完的那波经验还没到定时刷新，不然看到的是几十秒前的自己
-            board.update(player);
-            MasteryLeaderboard.Result result = board.query(server, period, sort,
-                    MasteryConfig.COMMON.leaderboardTopCount.get(), player.getUUID(), this.query);
-            NetworkHandler.sendTo(player, S2CLeaderboardPacket.ok(result, periodsEnabled));
-        });
-        ctx.setPacketHandled(true);
+    public void handle(@Nullable ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        MinecraftServer server = player.serverLevel().getServer();
+        if (!MasteryConfig.COMMON.leaderboardEnable.get()) {
+            NetworkHandler.sendTo(player, S2CLeaderboardPacket.disabled());
+            return;
+        }
+        LeaderboardPeriod period = LeaderboardPeriod.byOrdinal(this.periodOrdinal);
+        LeaderboardSort sort = LeaderboardSort.byOrdinal(this.sortOrdinal);
+        // 日 / 周 / 月榜只有专用服务端才开：单人和开局域网的世界一天开几次、开多久都说不准，
+        // 「今天涨了多少」没什么意义。客户端会按回包里的标记把那排按钮藏起来
+        boolean periodsEnabled = server.isDedicatedServer();
+        if (!periodsEnabled) {
+            period = LeaderboardPeriod.ALL;
+        }
+        // 段位只在总榜有意义（增量榜里的等级之和是差值，换算成段位会误导），客户端不会这么请求，这里只是兜底
+        if (!sort.supports(period)) {
+            sort = LeaderboardSort.defaultFor(period);
+        }
+        MasteryLeaderboard board = MasteryLeaderboard.get(server);
+        long cooldownMs = MasteryConfig.COMMON.leaderboardRequestCooldownSeconds.get() * 1000L;
+        if (!board.tryAcquireRequest(player.getUUID(), MasteryLeaderboard.REQUEST_LIST, cooldownMs)) {
+            NetworkHandler.sendTo(player, S2CLeaderboardPacket.tooFast());
+            return;
+        }
+        // 先把请求者自己刷一遍：他刚打完的那波经验还没到定时刷新，不然看到的是几十秒前的自己
+        board.update(player);
+        MasteryLeaderboard.Result result = board.query(server, period, sort,
+                MasteryConfig.COMMON.leaderboardTopCount.get(), player.getUUID(), this.query);
+        NetworkHandler.sendTo(player, S2CLeaderboardPacket.ok(result, periodsEnabled));
     }
 }

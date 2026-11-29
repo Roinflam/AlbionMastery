@@ -7,12 +7,10 @@ import com.flameforge.albionmastery.mastery.spec.SpecPoints;
 import com.flameforge.albionmastery.mastery.spec.Specialization;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * 全量同步包（S2C）。
@@ -209,18 +207,12 @@ public class S2CSyncMasteryPacket {
 
     /**
      * 主线程处理：写入客户端缓存。
-     *
-     * @param context 网络上下文
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            Receiver target = receiver;
-            if (target != null) {
-                target.accept(this.snapshot, this.weapons, this.types, this.overalls, this.specializations, this.studyMultiplier, this.progress);
-            }
-        });
-        ctx.setPacketHandled(true);
+    public void handle() {
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(this.snapshot, this.weapons, this.types, this.overalls, this.specializations, this.studyMultiplier, this.progress);
+        }
     }
 
     private static void writeMap(FriendlyByteBuf buf, Map<String, Long> map) {

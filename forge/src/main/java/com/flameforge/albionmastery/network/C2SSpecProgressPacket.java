@@ -15,10 +15,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
-import java.util.function.Supplier;
 
 /**
  * 客户端请求升级特化、突破、重置点数。
@@ -64,38 +62,33 @@ public class C2SSpecProgressPacket {
         return new C2SSpecProgressPacket(buf.readEnum(Action.class), buf.readUtf(256), buf.readUtf(128));
     }
 
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            ServerPlayer player = ctx.getSender();
-            if (player == null) {
-                return;
+    public void handle(@Nullable ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        Specialization spec = Specialization.byKey(this.specKey);
+        SpecializationManager.Result result = switch (this.action) {
+            case UPGRADE -> spec == null ? SpecializationManager.Result.INVALID
+                    : SpecializationManager.upgrade(player, spec);
+            case BREAKTHROUGH -> spec == null ? SpecializationManager.Result.INVALID
+                    : SpecializationManager.breakthrough(player, this.key, spec);
+            case RESPEC_SOURCE -> SpecializationManager.respecSource(player, this.key);
+            case RESPEC_TYPE -> SpecializationManager.respecType(player, this.key);
+        };
+        Component feedback = describe(player, spec, result);
+        if (feedback != null) {
+            player.displayClientMessage(feedback, true);
+        }
+        switch (result) {
+            case OK -> player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F,
+                    this.action == Action.BREAKTHROUGH ? 1.8F : 1.4F);
+            case INVALID, UNCHANGED -> {
             }
-            Specialization spec = Specialization.byKey(this.specKey);
-            SpecializationManager.Result result = switch (this.action) {
-                case UPGRADE -> spec == null ? SpecializationManager.Result.INVALID
-                        : SpecializationManager.upgrade(player, spec);
-                case BREAKTHROUGH -> spec == null ? SpecializationManager.Result.INVALID
-                        : SpecializationManager.breakthrough(player, this.key, spec);
-                case RESPEC_SOURCE -> SpecializationManager.respecSource(player, this.key);
-                case RESPEC_TYPE -> SpecializationManager.respecType(player, this.key);
-            };
-            Component feedback = describe(player, spec, result);
-            if (feedback != null) {
-                player.displayClientMessage(feedback, true);
-            }
-            switch (result) {
-                case OK -> player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F,
-                        this.action == Action.BREAKTHROUGH ? 1.8F : 1.4F);
-                case INVALID, UNCHANGED -> {
-                }
-                default -> player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.7F, 1.0F);
-            }
-            if (result == SpecializationManager.Result.OK) {
-                CommonEventHandler.syncFull(player);
-            }
-        });
-        ctx.setPacketHandled(true);
+            default -> player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.7F, 1.0F);
+        }
+        if (result == SpecializationManager.Result.OK) {
+            CommonEventHandler.syncFull(player);
+        }
     }
 
     @Nullable

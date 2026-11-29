@@ -2,12 +2,10 @@ package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * 增量同步包（S2C）。
@@ -92,18 +90,12 @@ public class S2CUpdateMasteryPacket {
 
     /**
      * 主线程处理：写入客户端缓存。
-     *
-     * @param context 网络上下文
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            Receiver target = receiver;
-            if (target != null) {
-                target.accept(this.weapons, this.types, this.overalls);
-            }
-        });
-        ctx.setPacketHandled(true);
+    public void handle() {
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(this.weapons, this.types, this.overalls);
+        }
     }
 
     private static void writeMap(FriendlyByteBuf buf, Map<String, Long> map) {

@@ -1,11 +1,9 @@
 package com.flameforge.albionmastery.network;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
  * 总榜前三易主的通知（S2C）。
@@ -83,17 +81,11 @@ public class S2CRankChangePacket {
 
     /**
      * 主线程处理：交给客户端弹横幅。
-     *
-     * @param context 网络上下文
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            Receiver target = receiver;
-            if (target != null) {
-                target.accept(this.newcomer, this.newcomerName, this.displacedName, this.rank);
-            }
-        });
-        ctx.setPacketHandled(true);
+    public void handle() {
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(this.newcomer, this.newcomerName, this.displacedName, this.rank);
+        }
     }
 }

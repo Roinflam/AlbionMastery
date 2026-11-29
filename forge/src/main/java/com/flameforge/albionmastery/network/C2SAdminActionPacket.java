@@ -13,9 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
+import javax.annotation.Nullable;
 
 /**
  * 罗盘里管理按钮发来的操作（C2S），只作用于发包的人自己。
@@ -95,30 +94,25 @@ public class C2SAdminActionPacket {
     /**
      * 服务端处理。
      *
-     * @param context 网络上下文
+     * @param player 发包的玩家，连接已断开时为 null
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            ServerPlayer player = ctx.getSender();
-            if (player == null) {
-                return;
-            }
-            if (!player.hasPermissions(PERMISSION_LEVEL)) {
-                player.displayClientMessage(Component.translatable("msg.albionmastery.admin.no_permission")
-                        .withStyle(ChatFormatting.RED), true);
-                return;
-            }
-            MasteryData data = MasteryHelper.get(player);
-            if (data == null) {
-                return;
-            }
-            Component feedback = apply(player, data);
-            if (feedback != null) {
-                player.displayClientMessage(feedback, true);
-            }
-        });
-        ctx.setPacketHandled(true);
+    public void handle(@Nullable ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        if (!player.hasPermissions(PERMISSION_LEVEL)) {
+            player.displayClientMessage(Component.translatable("msg.albionmastery.admin.no_permission")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        MasteryData data = MasteryHelper.get(player);
+        if (data == null) {
+            return;
+        }
+        Component feedback = apply(player, data);
+        if (feedback != null) {
+            player.displayClientMessage(feedback, true);
+        }
     }
 
     /**

@@ -2,10 +2,8 @@ package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.mastery.rank.MasteryRank;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
-import java.util.function.Supplier;
 
 /**
  * 段位晋升（S2C）：让客户端在屏幕正上方播晋升动画。
@@ -70,17 +68,11 @@ public class S2CMasteryRankUpPacket {
 
     /**
      * 主线程处理：交给客户端排队播放。
-     *
-     * @param context 网络上下文
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            Receiver target = receiver;
-            if (target != null) {
-                target.accept(this.oldRank, this.newRank, this.initial);
-            }
-        });
-        ctx.setPacketHandled(true);
+    public void handle() {
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(this.oldRank, this.newRank, this.initial);
+        }
     }
 }

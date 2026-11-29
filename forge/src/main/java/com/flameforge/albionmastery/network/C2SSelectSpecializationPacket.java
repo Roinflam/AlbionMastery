@@ -14,10 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nullable;
-import java.util.function.Supplier;
 
 /**
  * 客户端请求切换某个来源的专精特化。
@@ -113,65 +111,60 @@ public class C2SSelectSpecializationPacket {
     /**
      * 服务端处理。
      *
-     * @param context 网络上下文
+     * @param player 发包的玩家，连接已断开时为 null
      */
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> {
-            ServerPlayer player = ctx.getSender();
-            if (player == null) {
+    public void handle(@Nullable ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        String weapon = this.weaponKey.isEmpty() ? null : this.weaponKey;
+        if (this.followType) {
+            if (weapon == null) {
                 return;
             }
-            String weapon = this.weaponKey.isEmpty() ? null : this.weaponKey;
-            if (this.followType) {
-                if (weapon == null) {
-                    return;
-                }
-                SpecializationManager.Result result = SpecializationManager.followType(player, this.typeKey, weapon);
-                // 失败也要给话：补了冷却检查之后 COOLDOWN 成了可达分支，
-                // 只放一声拒绝音的话，玩家只会觉得按钮点了没反应
-                String provider = WeaponKeys.providerOf(this.typeKey);
-                Component feedback = switch (result) {
-                    case OK -> Component.translatable("msg.albionmastery.spec_follow_type",
-                            SpecTerms.of(provider, "page")).withStyle(ChatFormatting.GOLD);
-                    case COOLDOWN -> Component.translatable("msg.albionmastery.spec_cooldown",
-                                    SpecTerms.of(provider, "spec"),
-                                    formatDuration(SpecializationManager.remainingSwitchCooldown(
-                                            player, this.typeKey, weapon, MasteryConfig.serverSnapshot())))
-                            .withStyle(ChatFormatting.RED);
-                    case DISABLED -> Component.translatable("msg.albionmastery.spec_disabled")
-                            .withStyle(ChatFormatting.RED);
-                    default -> null;
-                };
-                if (feedback != null) {
-                    player.displayClientMessage(feedback, true);
-                }
-                if (result == SpecializationManager.Result.OK) {
-                    CommonEventHandler.syncFull(player);
-                }
-                playFeedbackSound(player, result);
-                return;
-            }
-            Specialization spec = Specialization.byKey(this.specKey);
-            if (spec == null) {
-                // 键不认识：要么是客户端版本不一致，要么是有人在乱发包，直接丢掉
-                return;
-            }
-            SpecializationManager.Result result =
-                    SpecializationManager.select(player, this.typeKey, weapon, this.slot, spec);
-            Component feedback = describe(result, player, spec, this.typeKey, weapon, this.slot,
-                    weapon != null);
+            SpecializationManager.Result result = SpecializationManager.followType(player, this.typeKey, weapon);
+            // 失败也要给话：补了冷却检查之后 COOLDOWN 成了可达分支，
+            // 只放一声拒绝音的话，玩家只会觉得按钮点了没反应
+            String provider = WeaponKeys.providerOf(this.typeKey);
+            Component feedback = switch (result) {
+                case OK -> Component.translatable("msg.albionmastery.spec_follow_type",
+                        SpecTerms.of(provider, "page")).withStyle(ChatFormatting.GOLD);
+                case COOLDOWN -> Component.translatable("msg.albionmastery.spec_cooldown",
+                                SpecTerms.of(provider, "spec"),
+                                formatDuration(SpecializationManager.remainingSwitchCooldown(
+                                        player, this.typeKey, weapon, MasteryConfig.serverSnapshot())))
+                        .withStyle(ChatFormatting.RED);
+                case DISABLED -> Component.translatable("msg.albionmastery.spec_disabled")
+                        .withStyle(ChatFormatting.RED);
+                default -> null;
+            };
             if (feedback != null) {
                 player.displayClientMessage(feedback, true);
             }
-            // 成功和失败各给一声，光靠物品栏上方那行小字很容易没注意到
-            playFeedbackSound(player, result);
             if (result == SpecializationManager.Result.OK) {
-                // syncFull 会顺带给排行榜打标记（榜上的特化数要更新）并重算挂在属性上的特化效果
                 CommonEventHandler.syncFull(player);
             }
-        });
-        ctx.setPacketHandled(true);
+            playFeedbackSound(player, result);
+            return;
+        }
+        Specialization spec = Specialization.byKey(this.specKey);
+        if (spec == null) {
+            // 键不认识：要么是客户端版本不一致，要么是有人在乱发包，直接丢掉
+            return;
+        }
+        SpecializationManager.Result result =
+                SpecializationManager.select(player, this.typeKey, weapon, this.slot, spec);
+        Component feedback = describe(result, player, spec, this.typeKey, weapon, this.slot,
+                weapon != null);
+        if (feedback != null) {
+            player.displayClientMessage(feedback, true);
+        }
+        // 成功和失败各给一声，光靠物品栏上方那行小字很容易没注意到
+        playFeedbackSound(player, result);
+        if (result == SpecializationManager.Result.OK) {
+            // syncFull 会顺带给排行榜打标记（榜上的特化数要更新）并重算挂在属性上的特化效果
+            CommonEventHandler.syncFull(player);
+        }
     }
 
     /**
