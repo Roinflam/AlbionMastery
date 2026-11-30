@@ -18,6 +18,7 @@ import net.spell_engine.api.spell.Spell;
 import net.spell_engine.api.spell.event.SpellEvents;
 import net.spell_engine.api.spell.registry.SpellRegistry;
 import net.spell_engine.internals.SpellParameters;
+import net.spell_engine.internals.casting.SpellCaster;
 import net.spell_power.api.SpellSchool;
 
 import javax.annotation.Nullable;
@@ -94,6 +95,16 @@ public final class SpellEngineSupport {
         }
         ResolvedWeapon weapon = ofSpell(spell, caster.level());
         return weapon == null ? null : SpellEngineFrames.push(caster, victim, source, weapon);
+    }
+
+    @Nullable
+    public static SpellEngineFrames.Frame beginMelee(ServerPlayer caster, Entity target) {
+        if (!(target instanceof LivingEntity victim) || victim == caster) {
+            return null;
+        }
+        Holder<Spell> spell = ((SpellCaster.Player) caster).getActiveMeleeSkill();
+        ResolvedWeapon weapon = spell == null ? null : ofSpell(spell, caster.level());
+        return weapon == null ? null : SpellEngineFrames.push(caster, victim, null, weapon);
     }
 
     public static double castTimeFactor(LivingEntity caster, Spell spell) {
