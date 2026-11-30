@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.flameforge.albionmastery.mixin.spellengine",
+  "plugin": "com.flameforge.albionmastery.mixin.AlbionMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "SpellImpactsMixin",
+    "SpellParametersMixin"
+  ],
+  "client": [],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

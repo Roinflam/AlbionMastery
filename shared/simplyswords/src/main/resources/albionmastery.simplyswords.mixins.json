@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.flameforge.albionmastery.mixin.simplyswords",
+  "plugin": "com.flameforge.albionmastery.mixin.AlbionMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "SimplySwordsApiMixin"
+  ],
+  "client": [],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

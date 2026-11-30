@@ -72,7 +72,7 @@ class SourceGateTest {
         env.versions.put("tacz", "1.1.5");
         env.versions.put("irons_spellbooks", "1.21.1-3.16.3");
         assertFalse(SourceGateMixins.shouldApply("com.tacz.guns.resource.pojo.data.gun.GunData",
-                "com.flameforge.albionmastery.mixin.GunFireRateMixin"));
+                "com.flameforge.albionmastery.mixin.tacz.GunFireRateMixin"));
         assertTrue(SourceGateMixins.shouldApply("io.redspace.ironsspellbooks.api.spells.AbstractSpell",
                 "com.flameforge.albionmastery.mixin.AbstractSpellPowerMixin"));
         // Geomancy Plus 要铁魔法启用且自己也装着
@@ -88,7 +88,7 @@ class SourceGateTest {
         FakeEnvironment env = install();
         env.versions.put("tacz", "1.1.8-hotfix-r7");
         String target = "com.tacz.guns.compat.playeranimator.animation.AnimationManager";
-        String mixin = "com.flameforge.albionmastery.mixin.GunThirdPersonAnimMixin";
+        String mixin = "com.flameforge.albionmastery.mixin.tacz.GunThirdPersonAnimMixin";
         assertFalse(SourceGateMixins.shouldApply(target, mixin));
         env.versions.put("playeranimator", "2.0.1+1.21.1");
         assertTrue(SourceGateMixins.shouldApply(target, mixin));

@@ -4,7 +4,7 @@ plugins {
 }
 
 // 编进本模块的跨平台来源（shared/<来源>/），见 gradle/loader.gradle
-ext.amShared = ['ftbquests']
+ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank', 'superbwarfare']
 
 apply from: rootProject.file('gradle/loader.gradle')
 
@@ -59,12 +59,33 @@ neoForge {
 
 repositories {
     maven { url 'https://maven.shedaniel.me/' }  // Cloth Config
+    // 只编译用的第三方模组（保留所有权利的不放进 libs/，也不内嵌）
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    // Superb Warfare 主体是 Kotlin，类签名里带 Kotlin 标准库的类型
+    maven {
+        url = 'https://thedarkcolour.github.io/KotlinForForge/'
+        content { includeGroup 'thedarkcolour' }
+    }
 }
 
 dependencies {
     // 各武器来源的模组 jar 只在本机编译用，不随源码分发（要哪些见 README）；
     // 运行期不挂：要测哪个来源，就把它和前置拷进 run/client/mods、run/server/mods
     compileOnly fileTree(dir: rootProject.file('libs'), include: '*.jar')
+
+    // shared 里新来源对着这几版写；只编译用，不进开发环境的运行期
+    compileOnly('maven.modrinth:spell-engine:1.10.9+1.21.1-neoforge') { transitive = false }
+    compileOnly('maven.modrinth:spell-power:1.6.0+1.21.1-neoforge') { transitive = false }
+    compileOnly('maven.modrinth:simply-swords:nS0Yahr5') { transitive = false }
+    compileOnly('maven.modrinth:better-combat:2.4.0+1.21.1-neoforge') { transitive = false }
+    // Point Blank 2.2.0（NeoForge 1.21.1）：闭源
+    compileOnly('maven.modrinth:og4KPYmA:7jPye7PA') { transitive = false }
+    // Superb Warfare 0.8.9.2-hotfix（Modrinth 版本 izD7dnxq）：手感类 Mixin 对着这一版写
+    compileOnly('maven.modrinth:superb-warfare:izD7dnxq') { transitive = false }
+    compileOnly 'thedarkcolour:kotlinforforge-neoforge:5.10.0'
 
     // Cloth Config：游戏内配置界面，以 jar-in-jar 内嵌，玩家不用另装
     jarJar(api("me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version}")) {
@@ -81,6 +102,10 @@ dependencies {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// 迁移单测要用 NBT 类，直接拿主源码的编译类路径跑普通 JUnit，不起 FML
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()

@@ -25,10 +25,15 @@ public final class TaczRules {
                 .tier(TIER_120, "1.2", null)
                 .mixinTargets("com.tacz.guns.compat.playeranimator.", SourceGateRules.PLAYER_ANIMATOR)
                 .mixinTargets("com.tacz.guns.")
+                // 移植版的变体在 neoforge 模块，与版本无关的和 1.2 档的在 shared/tacz（Mixin 名带 tacz. 前缀）
                 .mixinOnlyIn("GunShootMixin115", TIER_115)
-                .mixinOnlyIn("GunSpreadMixin", TIER_118, TIER_120)
-                .mixinOnlyIn("GunBulletSpeedMixin", TIER_118, TIER_120)
+                .mixinOnlyIn("LocalBurstRateMixin115", TIER_115)
+                .mixinOnlyIn("GunHudAmmoMixinPort", TIER_115, TIER_118)
+                .mixinOnlyIn("ObjectAnimationRunnerMixinPort", TIER_115, TIER_118)
                 .mixinOnlyIn("GunSoundMixinPort", TIER_115, TIER_118)
-                .mixinOnlyIn("GunSoundMixin", TIER_120);
+                .mixinOnlyIn("tacz.GunSpreadMixin", TIER_118, TIER_120)
+                .mixinOnlyIn("tacz.GunBulletSpeedMixin", TIER_118, TIER_120)
+                .mixinOnlyIn("tacz.GunSoundMixin120", TIER_120)
+                .mixinOnlyIn("tacz.GunSoundDataMixin", TIER_120);
     }
 }

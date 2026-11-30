@@ -1,6 +1,5 @@
 package com.flameforge.albionmastery.client.weapon;
 
-import com.flameforge.albionmastery.client.ReloadAnimSync;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
@@ -53,20 +52,6 @@ public final class ClientSources {
         }
     }
 
-    public static ClientSourceAdapter tacz() {
-        return new Simple(WeaponKeys.PROVIDER_TACZ_GUN, 100, TaczGunProvider.INSTANCE) {
-            @Override
-            public void clientTick() {
-                ReloadAnimSync.tick();
-            }
-
-            @Override
-            public void clientClear() {
-                ReloadAnimSync.clear();
-            }
-        };
-    }
-
     public static ClientSourceAdapter ironsArtifice() {
         return simple(WeaponKeys.PROVIDER_IRONS_ARTIFICE, 200, IronsArtificeProvider.INSTANCE);
     }
@@ -104,16 +89,16 @@ public final class ClientSources {
         };
     }
 
-    private static ClientSourceAdapter simple(String providerId, int order, IWeaponProvider provider) {
+    public static ClientSourceAdapter simple(String providerId, int order, IWeaponProvider provider) {
         return new Simple(providerId, order, provider);
     }
 
-    private static class Simple implements ClientSourceAdapter {
+    public static class Simple implements ClientSourceAdapter {
         private final String providerId;
         private final int order;
         private final IWeaponProvider provider;
 
-        Simple(String providerId, int order, IWeaponProvider provider) {
+        public Simple(String providerId, int order, IWeaponProvider provider) {
             this.providerId = providerId;
             this.order = order;
             this.provider = provider;

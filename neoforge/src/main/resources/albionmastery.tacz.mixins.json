@@ -5,33 +5,13 @@
   "plugin": "com.flameforge.albionmastery.mixin.AlbionMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "GunAimMixin",
-    "GunAmmoAndReloadMixin",
-    "GunBulletSpeedMixin",
-    "GunSpreadMixin",
-    "GunShootMixin115",
-    "GunBurstRateMixin",
-    "BurstIntervalMixin",
-    "GunCanReloadMixin",
-    "GunDrawTimeMixin",
-    "GunFireRateMixin",
-    "GunHandlingMixin",
-    "GunPierceMixin",
-    "GunScriptBurstMixin",
-    "GunServerSoundMixin"
+    "GunShootMixin115"
   ],
   "client": [
-    "ClientGunTooltipMixin",
-    "GunHudAmmoMixin",
-    "GunRecoilMixin",
-    "GunSoundMixin",
     "GunSoundMixinPort",
-    "LocalAimMixin",
-    "LocalBurstRateMixin",
-    "GunAnimationContextMixin",
-    "ObjectAnimationRunnerMixin",
-    "AnimationTriggerMixin",
-    "GunThirdPersonAnimMixin"
+    "GunHudAmmoMixinPort",
+    "LocalBurstRateMixin115",
+    "ObjectAnimationRunnerMixinPort"
   ],
   "server": [],
   "injectors": {

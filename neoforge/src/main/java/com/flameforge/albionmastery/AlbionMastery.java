@@ -1,5 +1,10 @@
 package com.flameforge.albionmastery;
 
+import com.flameforge.albionmastery.compat.bettercombat.BetterCombatRegistration;
+import com.flameforge.albionmastery.compat.pointblank.PointBlankRegistration;
+import com.flameforge.albionmastery.compat.simplyswords.SimplySwordsRegistration;
+import com.flameforge.albionmastery.compat.spellengine.SpellEngineRegistration;
+import com.flameforge.albionmastery.compat.superbwarfare.SuperbWarfareRegistration;
 import com.flameforge.albionmastery.dev.DevMixinAudit;
 import com.flameforge.albionmastery.event.registration.ArsNouveauRegistration;
 import com.flameforge.albionmastery.event.registration.FtbQuestsRegistration;
@@ -77,6 +82,12 @@ public class AlbionMastery {
         IronsArtificeRegistration.register();
         ArsNouveauRegistration.register();
         FtbQuestsRegistration.register(modBus);
+        SpellEngineRegistration.register();
+        SimplySwordsRegistration.register();
+        BetterCombatRegistration.register();
+        com.flameforge.albionmastery.compat.tacz.TaczRegistration.register();
+        PointBlankRegistration.register();
+        SuperbWarfareRegistration.register();
 
         // 开发环境专用：强制加载全部 Mixin 目标，核对注入器有没有打上（打包后的 jar 里不登记）
         if (Platform.get().isDevelopment()) {
