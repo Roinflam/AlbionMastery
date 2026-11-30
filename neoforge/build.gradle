@@ -3,6 +3,9 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// 编进本模块的跨平台来源（shared/<来源>/），见 gradle/loader.gradle
+ext.amShared = ['ftbquests']
+
 apply from: rootProject.file('gradle/loader.gradle')
 
 // 基准导出工具，只进开发运行，不进发布 jar

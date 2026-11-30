@@ -23,13 +23,11 @@ final class FtbQuestsBridge {
     }
 
     /**
-     * 登记「专精段位」任务类型。
-     *
-     * <p>图标是懒取的，只有客户端画界面时才会走进 lambda，服务端登记时不会碰到客户端的类。
+     * 登记「专精段位」任务类型。图标到客户端画界面时才取。
      */
     static void register() {
         MasteryRankTask.type = TaskTypes.register(MasteryRankTask.TYPE_ID, MasteryRankTask::new,
-                () -> RankEmblemIcon.of(MasteryRankTask.TYPE_ICON_RANK));
+                MasteryRankTask::typeIcon);
     }
 
     /**

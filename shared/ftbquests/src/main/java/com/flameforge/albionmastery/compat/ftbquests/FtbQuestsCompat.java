@@ -1,11 +1,9 @@
 package com.flameforge.albionmastery.compat.ftbquests;
 
-import com.flameforge.albionmastery.AlbionMastery;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * FTB 任务联动的入口：多一种「专精段位」任务（{@code albionmastery:mastery_rank}）。
@@ -25,23 +23,16 @@ public final class FtbQuestsCompat {
     }
 
     /**
-     * 模组构造时调用：装了 FTB 任务就登记任务类型，没装什么都不做。
-     *
-     * <p>登记本身推迟到通用初始化阶段的主线程任务里做：模组构造是多线程并行跑的，
-     * FTB 任务自己也在构造函数里往同一张不加锁的类型表里登记，两边同时写有概率把表写坏。
+     * 登记任务类型，没启用 FTB 任务时什么都不做。由平台入口调一次，必须在主线程上、所有模组构造完之后：
+     * FTB 任务自己也往同一张不加锁的类型表里登记，并行构造期间同时写有概率把表写坏。
      * 服务端要到服务器启动完才读任务文件，客户端进服才收到任务数据，这个时机足够早。
      *
      * @param modBus 本模组的事件总线（主类构造器拿到的那条）
      */
-    public static void init(IEventBus modBus) {
-        if (!LOADED) {
-            return;
+    public static void registerTaskType() {
+        if (LOADED) {
+            FtbQuestsBridge.register();
         }
-        modBus.addListener(FtbQuestsCompat::onCommonSetup);
-    }
-
-    private static void onCommonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> FtbQuestsBridge.register());
     }
 
     /**
@@ -61,7 +52,7 @@ public final class FtbQuestsCompat {
             FtbQuestsBridge.recheck(player);
         } catch (RuntimeException exception) {
             // 这一步挂在加经验的流程后面，别人模组里抛的异常不能把加经验本身打断
-            AlbionMastery.LOGGER.warn("重查 FTB 任务的专精段位失败：{}", player.getScoreboardName(), exception);
+            AmMod.LOGGER.warn("重查 FTB 任务的专精段位失败：{}", player.getScoreboardName(), exception);
         }
     }
 }

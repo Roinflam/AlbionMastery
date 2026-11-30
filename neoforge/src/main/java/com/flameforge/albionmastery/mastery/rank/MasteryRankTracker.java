@@ -1,7 +1,6 @@
 package com.flameforge.albionmastery.mastery.rank;
 
 import com.flameforge.albionmastery.AlbionMastery;
-import com.flameforge.albionmastery.compat.ftbquests.FtbQuestsCompat;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.network.S2CMasteryRankUpPacket;
@@ -18,6 +17,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * 服务端段位判定：每次把专精数据同步给客户端之后算一次段位，变了就通知各方。
@@ -123,12 +123,20 @@ public final class MasteryRankTracker {
         }
     }
 
+    // FTB 任务在 shared 里，由平台的登记处装上；没装时什么都不做
+    private static Consumer<ServerPlayer> questRechecker = player -> {
+    };
+
+    public static void setQuestRechecker(Consumer<ServerPlayer> rechecker) {
+        questRechecker = rechecker;
+    }
+
     /**
      * 让 FTB 任务按新的段位重查一遍，没装 FTB Quests 时什么都不做。
      */
     private static void recheckQuests(ServerPlayer player) {
         try {
-            FtbQuestsCompat.recheck(player);
+            questRechecker.accept(player);
         } catch (Exception exception) {
             AlbionMastery.LOGGER.error("FTB 任务重查段位失败: {}", player.getGameProfile().getName(), exception);
         }
