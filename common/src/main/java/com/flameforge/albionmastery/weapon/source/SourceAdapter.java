@@ -66,6 +66,11 @@ public interface SourceAdapter {
         return false;
     }
 
+    /** 带上拿着它的人：按人当时的状态判（坐在载具里用载具武器开火时，手上的枪不算）。 */
+    default boolean excludeFromHandXp(ItemStack stack, ServerPlayer holder) {
+        return excludeFromHandXp(stack);
+    }
+
     /** 列武器目录出错时日志里写的名字。 */
     default String catalogName() {
         return providerId();
@@ -103,6 +108,16 @@ public interface SourceAdapter {
 
     /** 击杀经验在主手、副手两组之外另发的组（铁魔法选中的法术、甜蜜魔法法杖里选中的卷轴）。 */
     default void killXpGroups(ServerPlayer killer, double offhandRatio, List<KillXpGroup> out) {
+    }
+
+    /**
+     * 这一下整个归本来源，别的来源的战斗处理器不再按自己的口径（主手武器之类）动它。
+     * Spell Engine 物理学派的技能、Simply Swords 的武器技能、Point Blank 的子弹用的是原版近战、箭的伤害类型，
+     * 不表态的话近战处理器会按主手（或 Better Combat 双持时的副手）武器再乘一遍倍率、再发一份命中经验。
+     * 只在有正面证据（调用记录、施法现场）时表态，不能按「主手是本来源武器」表态。
+     */
+    default boolean claimsExclusively(HitContext hit) {
+        return false;
     }
 
     /** 伤害源本身就是本来源的（法术伤害源这类，不看是谁打的）。 */

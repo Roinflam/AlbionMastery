@@ -348,8 +348,8 @@ public final class MasteryExperienceHook {
     private static List<XpGroup> xpGroups(ServerPlayer player) {
         List<XpGroup> groups = new ArrayList<>(3);
         double offhandRatio = MasteryConfig.COMMON.offhandXpRatio.get();
-        groups.add(new XpGroup(handWeapons(player.getMainHandItem()), 1.0D));
-        groups.add(new XpGroup(handWeapons(player.getOffhandItem()), offhandRatio));
+        groups.add(new XpGroup(handWeapons(player, player.getMainHandItem()), 1.0D));
+        groups.add(new XpGroup(handWeapons(player, player.getOffhandItem()), offhandRatio));
         List<KillXpGroup> extra = new ArrayList<>(2);
         for (SourceAdapter adapter : SourceRegistry.adapters()) {
             adapter.killXpGroups(player, offhandRatio, extra);
@@ -369,9 +369,9 @@ public final class MasteryExperienceHook {
      * @param stack 物品
      * @return 武器列表
      */
-    private static List<ResolvedWeapon> handWeapons(ItemStack stack) {
+    private static List<ResolvedWeapon> handWeapons(ServerPlayer player, ItemStack stack) {
         for (SourceAdapter adapter : SourceRegistry.adapters()) {
-            if (adapter.excludeFromHandXp(stack)) {
+            if (adapter.excludeFromHandXp(stack, player)) {
                 return List.of();
             }
         }

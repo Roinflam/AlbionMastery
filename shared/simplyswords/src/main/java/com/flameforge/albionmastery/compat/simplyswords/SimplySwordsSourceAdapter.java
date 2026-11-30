@@ -65,6 +65,11 @@ public final class SimplySwordsSourceAdapter implements SourceAdapter {
 
     // 技能伤害不进近战处理器：它的武器打击类技能是 playerAttack，按伤害源看就是一刀挥砍
     @Override
+    public boolean claimsExclusively(HitContext hit) {
+        return AbilityHits.isAbilityHit(hit.attacker(), hit.victim());
+    }
+
+    @Override
     public boolean handles(HitContext hit) {
         return hit.isMeleeSwing() && hit.heldIs(providerId())
                 && !AbilityHits.isAbilityHit(hit.attacker(), hit.victim());

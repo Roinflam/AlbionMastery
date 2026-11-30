@@ -53,6 +53,11 @@ public final class PointBlankSourceAdapter implements SourceAdapter {
         return PointBlankCombat.attribute(hit);
     }
 
+    @Override
+    public boolean claimsExclusively(HitContext hit) {
+        return attribute(hit) != null;
+    }
+
     // 加伤、命中经验在它调 hurt 的地方做，平台的受伤事件里没有本来源的处理器；这里只给别的处理器判归属用
     @Override
     public boolean handles(HitContext hit) {

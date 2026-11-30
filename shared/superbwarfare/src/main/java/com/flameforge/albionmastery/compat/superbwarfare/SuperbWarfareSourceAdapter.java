@@ -5,6 +5,7 @@ import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.source.Attribution;
 import com.flameforge.albionmastery.weapon.source.HitContext;
 import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -69,6 +70,12 @@ public final class SuperbWarfareSourceAdapter implements SourceAdapter {
             return Attribution.of(providerId(), SuperbWarfareShots.windowWeapon(hit.attacker()));
         }
         return null;
+    }
+
+    // 载具开火不算专精（击杀经验没有伤害源可看，按人判：坐着、刚用载具武器开过火）
+    @Override
+    public boolean excludeFromHandXp(ItemStack stack, ServerPlayer holder) {
+        return SuperbWarfareShots.firingFromVehicle(holder);
     }
 
     @Override

@@ -73,7 +73,7 @@ public final class SpellEngineSourceAdapter implements SourceAdapter {
         return SpellEngineFrames.match(hit.source(), hit.victim(), hit.attacker()) != null;
     }
 
-    /** 法术伤害不让别的来源再按主手武器算一遍，见 {@code SourceAdapter#claimsExclusively}。 */
+    @Override
     public boolean claimsExclusively(HitContext hit) {
         return handles(hit);
     }
