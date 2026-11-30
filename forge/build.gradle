@@ -159,6 +159,13 @@ repositories {
     // Cloth Config：模组列表里的配置界面
     maven { url = 'https://maven.shedaniel.me/' }
 
+    // Spell Engine、Spell Power 只编译用
+    // 不能用 exclusiveContent：fg.deobf 改名后的构件同组，由 ForgeGradle 自己的仓库提供
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+
     // 第三方模组走上面整理出来的平铺仓库，不需要在这里逐个登记。
     flatDir {
         dir modDepsDir
@@ -184,6 +191,9 @@ dependencies {
         jarJar.pin(it, cloth_config_version)
         transitive = false
     }
+
+    compileOnly(fg.deobf('maven.modrinth:spell-engine:1.10.10+1.20.1-forge')) { transitive = false }
+    compileOnly(fg.deobf('maven.modrinth:spell-power:1.6.1+1.20.1-forge')) { transitive = false }
 
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 

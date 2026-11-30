@@ -48,6 +48,8 @@ public final class BaselineHook {
         run(summary, out, "resolve-split.txt", () -> BaselineDamage.resolveSplitTable(server));
         run(summary, out, "damage-ext.txt", () -> BaselineDamage.damageExtTable(server));
         run(summary, out, "verdict.txt", BaselineDamage::verdictTable);
+        // 会往来源表里补登 Spell Engine（开发环境没装它），必须排在其余各表之后
+        run(summary, out, "damage-se.txt", () -> BaselineSpellEngine.table(server));
         try {
             Files.write(out.resolve("summary.txt"), summary, StandardCharsets.UTF_8);
         } catch (IOException e) {

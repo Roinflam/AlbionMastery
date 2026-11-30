@@ -64,6 +64,8 @@ dependencies {
     modCompileOnly("dev.ftb.mods:ftb-teams-fabric:2001.3.2") { transitive = false }
     modCompileOnly("dev.architectury:architectury-fabric:9.2.14") { transitive = false }
 
+    // Spell Engine、Spell Power 的 Fabric 版是 Loom 1.17 出的，Loom 1.10 不肯重映射，所以不走 Modrinth Maven：
+    // libs-fabric/ 里放的是去掉清单里 Fabric-Loom-Version 一行的副本
     // Maven 上没有的第三方模组放根目录 libs-fabric/（不进仓库），只编译用
     def fabricLibs = rootProject.file('libs-fabric')
     if (fabricLibs.isDirectory()) {
