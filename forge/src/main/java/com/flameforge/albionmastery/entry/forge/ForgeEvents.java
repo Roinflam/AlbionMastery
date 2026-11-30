@@ -2,7 +2,7 @@ package com.flameforge.albionmastery.entry.forge;
 
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.entry.AmEntry;
-import com.flameforge.albionmastery.mastery.MasteryCapability;
+import com.flameforge.albionmastery.platform.forge.MasteryCapability;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.platform.forge.ForgePlatformAttributes;
 import net.minecraft.resources.ResourceLocation;

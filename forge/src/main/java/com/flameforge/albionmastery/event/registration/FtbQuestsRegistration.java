@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.event.registration;
 
-import com.flameforge.albionmastery.compat.ftbquests.FtbQuestsCompat;
+import com.flameforge.albionmastery.compat.ftbquests.forge.FtbQuestsForge;
 
 public final class FtbQuestsRegistration {
 
@@ -8,6 +8,6 @@ public final class FtbQuestsRegistration {
     }
 
     public static void register() {
-        FtbQuestsCompat.init();
+        FtbQuestsForge.init();
     }
 }

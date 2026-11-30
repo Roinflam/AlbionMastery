@@ -1,7 +1,6 @@
 package com.flameforge.albionmastery.compat.ftbquests;
 
 import com.flameforge.albionmastery.AlbionMastery;
-import com.flameforge.albionmastery.compat.ftbquests.forge.FtbQuestsForge;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,11 +20,6 @@ public final class FtbQuestsCompat {
     public static final boolean LOADED = SourceGate.isEnabled(SourceGateRules.FTBQUESTS);
 
     private FtbQuestsCompat() {
-    }
-
-    // 转给 Forge 侧；入口改调 FtbQuestsForge.init() 之后删掉
-    public static void init() {
-        FtbQuestsForge.init();
     }
 
     /**

@@ -1,5 +1,6 @@
-package com.flameforge.albionmastery.mastery;
+package com.flameforge.albionmastery.platform.forge;
 
+import com.flameforge.albionmastery.mastery.MasteryData;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.common.capabilities.Capability;
