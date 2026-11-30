@@ -16,16 +16,14 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * 把专精加成写进物品的属性修饰符里，只改提示里的显示（仅客户端逻辑侧）。
  *
@@ -36,20 +34,72 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * <p>所以只要在客户端改写这个修饰符，提示里显示的就直接是加成后的攻击力，
  * 不需要额外加一行「原值 -&gt; 加成后」，和枪械那边的处理思路一致。
  *
- * <p>为什么只在客户端做：{@code ItemAttributeModifierEvent} 只给物品堆和装备槽，
+ * <p>为什么只在客户端做：属性修饰符的钩子（NeoForge 的 {@code ItemAttributeModifierEvent}、Fabric 那边的挂钩）只给物品堆，
  * 拿不到持有者，服务端无法判断该用谁的专精数据。实际伤害由
  * {@code MeleeCombatHandler} 在服务端结算，两边用的是同一套加成公式。
  *
  * <p>只处理主手的 {@code ADD_VALUE} 修饰符：按百分比生效的修饰符（比如刀包里常见的
  * 移速加成）如果也乘上倍率，语义会完全错掉。
  *
- * <p>这个事件不分槽位，一次给出物品所有槽位组的修饰符，只改 {@link EquipmentSlotGroup#MAINHAND} 那一组。
+ * <p>钩子不分槽位，一次给出物品所有槽位组的修饰符，只改 {@link EquipmentSlotGroup#MAINHAND} 那一组。
  * 提示框每个槽位组都会重新取一次修饰符（一次构建触发十次），每次都是从默认修饰符重新算，不会越乘越大。
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID, value = Dist.CLIENT)
 public final class MasteryAttributeHandler {
 
+    /**
+     * 改修饰符表的几个动作。NeoForge 的事件只给只读视图、改动走事件自己的方法，别处可能直接拿一张可改的表，
+     * 所以把「表」和「怎么改」分开传，调用一次不用新建对象。语义照 NeoForge 事件：
+     * 同一属性下修饰符 ID 唯一，{@code add} 遇到同 ID 不加，{@code replace} 原位替换、没有就追加。
+     */
+    public interface ModifierAccess<T> {
+
+        List<ItemAttributeModifiers.Entry> entries(T target);
+
+        void add(T target, Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot);
+
+        void replace(T target, Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot);
+    }
+
+    /** 直接改一张可变的条目表，给没有现成事件的平台用。 */
+    public static final ModifierAccess<List<ItemAttributeModifiers.Entry>> ENTRY_LIST = new ModifierAccess<>() {
+        @Override
+        public List<ItemAttributeModifiers.Entry> entries(List<ItemAttributeModifiers.Entry> target) {
+            return target;
+        }
+
+        @Override
+        public void add(List<ItemAttributeModifiers.Entry> target, Holder<Attribute> attribute,
+                        AttributeModifier modifier, EquipmentSlotGroup slot) {
+            if (indexOf(target, attribute, modifier.id()) < 0) {
+                target.add(new ItemAttributeModifiers.Entry(attribute, modifier, slot));
+            }
+        }
+
+        @Override
+        public void replace(List<ItemAttributeModifiers.Entry> target, Holder<Attribute> attribute,
+                            AttributeModifier modifier, EquipmentSlotGroup slot) {
+            ItemAttributeModifiers.Entry entry = new ItemAttributeModifiers.Entry(attribute, modifier, slot);
+            int index = indexOf(target, attribute, modifier.id());
+            if (index >= 0) {
+                target.set(index, entry);
+            } else {
+                target.add(entry);
+            }
+        }
+    };
+
     private MasteryAttributeHandler() {
+    }
+
+    private static int indexOf(List<ItemAttributeModifiers.Entry> entries, Holder<Attribute> attribute,
+                               ResourceLocation id) {
+        for (int i = 0; i < entries.size(); i++) {
+            ItemAttributeModifiers.Entry entry = entries.get(i);
+            if (entry.attribute().equals(attribute) && entry.modifier().id().equals(id)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**
@@ -84,20 +134,23 @@ public final class MasteryAttributeHandler {
     private static final ResourceLocation REACH_DISPLAY_ID =
             ResourceLocation.fromNamespaceAndPath(AlbionMastery.MOD_ID, "spec_reach_display");
 
+    private static final ResourceLocation BASE_ENTITY_REACH_ID = ResourceLocation.withDefaultNamespace("base_entity_reach");
+
     /**
      * 改写属性栏：攻击力乘专精和特化倍率，吃原版属性的近战
      * （见 {@link com.flameforge.albionmastery.weapon.WeaponKeys#VANILLA_ATTRIBUTE_MELEE_PROVIDERS}）
      * 的攻速和攻击距离也按特化显示。
      *
-     * <p><b>只在客户端逻辑侧做。</b>这个事件两边都会触发，单人世界和开局域网的房主那里，
+     * <p><b>只在客户端逻辑侧做。</b>这个钩子两边都会触发，单人世界和开局域网的房主那里，
      * 服务端线程也会走到这个处理器——那边算出来的修饰符是真的会挂到实体身上的，
      * 要是也改了，攻击力就会被放大两次（服务端命中时还会再乘一次专精倍率），
      * 连拿着剑的怪都会吃到玩家的加成。
      *
-     * @param event 属性修饰符事件
+     * @param stack     物品
+     * @param modifiers 这个物品的修饰符表
+     * @param access    改表的方式
      */
-    @SubscribeEvent
-    public static void onItemAttributeModifiers(ItemAttributeModifierEvent event) {
+    public static <T> void rewrite(ItemStack stack, T modifiers, ModifierAccess<T> access) {
         if (!ClientPlatform.get().isClientLogicThread()) {
             return;
         }
@@ -109,7 +162,6 @@ public final class MasteryAttributeHandler {
             return;
         }
 
-        ItemStack stack = event.getItemStack();
         ResolvedWeapon weapon = MasteryClientBonus.resolve(stack);
         if (weapon == null) {
             return;
@@ -119,7 +171,7 @@ public final class MasteryAttributeHandler {
         // 属性栏却照着原始值显示，玩家会以为「选了没用」
         MasteryHelper.Bonus bonus = MasteryClientBonus.bonusFor(stack);
         if (bonus != null) {
-            rescale(event, player, Attributes.ATTACK_DAMAGE, bonus.multiplier() * specDamageOf(weapon));
+            rescale(modifiers, access, player, Attributes.ATTACK_DAMAGE, bonus.multiplier() * specDamageOf(weapon));
         }
 
         // 攻速和攻击距离：这类近战的特化是挂在玩家属性上的（见 SpecMoveSpeed），
@@ -129,11 +181,11 @@ public final class MasteryAttributeHandler {
             SpecializationValues values = SpecializationEffects.forData(
                     ClientMasteryCache.data(), weapon, ClientMasteryCache.snapshot());
             if (values.attackInterval() > 0.0D) {
-                rescale(event, player, Attributes.ATTACK_SPEED, 1.0D / values.attackInterval());
+                rescale(modifiers, access, player, Attributes.ATTACK_SPEED, 1.0D / values.attackInterval());
             }
             if (Math.abs(values.reach() - 1.0D) > 1.0E-6D) {
                 // 和实际挂的修饰符一样是「乘总值」，属性栏会显示成「+15% 实体交互距离」
-                event.addModifier(Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(REACH_DISPLAY_ID,
+                access.add(modifiers, Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(REACH_DISPLAY_ID,
                         values.reach() - 1.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
                         EquipmentSlotGroup.MAINHAND);
             }
@@ -154,16 +206,16 @@ public final class MasteryAttributeHandler {
      *
      * <p>按百分比生效的修饰符（比如刀包里常见的移速加成）不动，乘上倍率语义就全错了。
      */
-    private static void rescale(ItemAttributeModifierEvent event, LocalPlayer player, Holder<Attribute> attribute,
-                                double multiplier) {
+    private static <T> void rescale(T modifiers, ModifierAccess<T> access, LocalPlayer player,
+                                    Holder<Attribute> attribute, double multiplier) {
         if (Math.abs(multiplier - 1.0D) <= 1.0E-6D) {
             return;
         }
-        // 先拷一份再改：事件给的是视图，改写时底下的表会变
+        // 先拷一份再改：拿到的可能是视图，改写时底下的表会变
         List<ItemAttributeModifiers.Entry> additions = new ArrayList<>();
         ItemAttributeModifiers.Entry baseEntry = null;
-        ResourceLocation baseId = attribute.value().getBaseId();
-        for (ItemAttributeModifiers.Entry entry : event.getModifiers()) {
+        ResourceLocation baseId = baseIdOf(attribute);
+        for (ItemAttributeModifiers.Entry entry : access.entries(modifiers)) {
             if (entry.attribute().equals(attribute) && entry.slot() == EquipmentSlotGroup.MAINHAND
                     && entry.modifier().operation() == AttributeModifier.Operation.ADD_VALUE) {
                 additions.add(entry);
@@ -184,8 +236,24 @@ public final class MasteryAttributeHandler {
             if (entry == baseEntry) {
                 scaled += base * (multiplier - 1.0D);
             }
-            event.replaceModifier(attribute, new AttributeModifier(entry.modifier().id(), scaled,
+            access.replace(modifiers, attribute, new AttributeModifier(entry.modifier().id(), scaled,
                     AttributeModifier.Operation.ADD_VALUE), entry.slot());
         }
+    }
+
+    /** 照 NeoForge 的 {@code IAttributeExtension.getBaseId}，原版没有这个方法。 */
+    @Nullable
+    private static ResourceLocation baseIdOf(Holder<Attribute> attribute) {
+        Attribute value = attribute.value();
+        if (value == Attributes.ATTACK_DAMAGE.value()) {
+            return Item.BASE_ATTACK_DAMAGE_ID;
+        }
+        if (value == Attributes.ATTACK_SPEED.value()) {
+            return Item.BASE_ATTACK_SPEED_ID;
+        }
+        if (value == Attributes.ENTITY_INTERACTION_RANGE.value()) {
+            return BASE_ENTITY_REACH_ID;
+        }
+        return null;
     }
 }

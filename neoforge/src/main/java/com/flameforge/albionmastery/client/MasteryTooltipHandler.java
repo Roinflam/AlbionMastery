@@ -1,6 +1,5 @@
 package com.flameforge.albionmastery.client;
 
-import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.client.screen.MasteryScreen;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
@@ -16,14 +15,10 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * 物品提示文本处理器：给所有可专精的武器加同一块专精信息。
  *
@@ -48,7 +43,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * 几种混在一起就是一股记事本味。这里用和专精界面同一套的金—褐色系，靠明度分主次。
  * 满级时主行的颜色特效由 {@link MasteryFlair} 负责。
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID, value = Dist.CLIENT)
 public final class MasteryTooltipHandler {
 
     /** 同一行里几段信息之间的分隔符。 */
@@ -76,16 +70,15 @@ public final class MasteryTooltipHandler {
     }
 
     /**
-     * 插入专精提示文本。
+     * 插入专精提示文本。在原版把行表生成完之后调。
      *
-     * @param event 提示文本事件
+     * @param stack 物品
+     * @param lines 提示行表，直接往里插
      */
-    @SubscribeEvent
-    public static void onItemTooltip(ItemTooltipEvent event) {
+    public static void appendTooltip(ItemStack stack, List<Component> lines) {
         if (!MasteryConfig.CLIENT.showMasteryTooltip.get()) {
             return;
         }
-        ItemStack stack = event.getItemStack();
         if (stack.isEmpty()) {
             return;
         }
@@ -123,7 +116,6 @@ public final class MasteryTooltipHandler {
                     : spellLine(part, partBonus, snapshot.maxLevel));
         }
 
-        List<Component> lines = event.getToolTip();
         if (isSpellProvider(weapon.providerId())) {
             // 纯魔法书、卷轴、法杖：resolve 拿到的是第一个法术，它没练过就整块不显示
             if (trained && !spellBlock.isEmpty()) {

@@ -194,7 +194,7 @@ public final class RankCeremony {
     /**
      * 每帧调用一次：推进队列、按时放音效、画当前这一场。
      *
-     * <p>由 {@code ClientEventHandler} 调用：没开界面时在 HUD 最上层，开着界面时在界面之上，
+     * <p>由 {@code AmClientEntry} 调用：没开界面时在 HUD 最上层，开着界面时在界面之上，
      * 两处互斥，保证一帧只走一次。按 F1 隐藏界面时不画，但照常计时。
      *
      * @param guiGraphics 绘图上下文
@@ -487,7 +487,7 @@ public final class RankCeremony {
             pose.pushPose();
             pose.translate(cx - detailWidth * 0.5F, detailTop, 0.0F);
             pose.scale(detailScale, detailScale, 1.0F);
-            guiGraphics.drawString(font, show.detail, 0.0F, 0.0F, detailColor, true);
+            RenderUtil.drawString(guiGraphics, font, show.detail, 0.0F, 0.0F, detailColor, true);
             pose.popPose();
         }
         if (show.jump != null && e >= JUMP_IN_MS) {
@@ -630,7 +630,7 @@ public final class RankCeremony {
         }
         float x = cx - width * 0.5F;
         for (int i = 0; i < show.titleGlyphs.length; i++) {
-            guiGraphics.drawString(font, show.titleGlyphs[i], x, top, color, true);
+            RenderUtil.drawString(guiGraphics, font, show.titleGlyphs[i], x, top, color, true);
             x += show.titleAdvance[i] + tracking;
         }
     }
@@ -661,7 +661,7 @@ public final class RankCeremony {
                     base = EmblemPainter.lerpColor(base, 0xFFFFFFFF, 0.85F * k * k);
                 }
             }
-            guiGraphics.drawString(font, show.nameGlyphs[i], x, 0.0F, textColor(base, alpha), true);
+            RenderUtil.drawString(guiGraphics, font, show.nameGlyphs[i], x, 0.0F, textColor(base, alpha), true);
             x += advance + NAME_SPACING;
         }
         pose.popPose();
@@ -689,7 +689,7 @@ public final class RankCeremony {
         guiGraphics.fill(-half + 1, 6, half - 1, 7, edge);
         guiGraphics.fill(-half - 1, -6, -half, 6, edge);
         guiGraphics.fill(half, -6, half + 1, 6, edge);
-        guiGraphics.drawString(font, show.jump, -show.jumpWidth / 2.0F, -4.0F, textColor, false);
+        RenderUtil.drawString(guiGraphics, font, show.jump, -show.jumpWidth / 2.0F, -4.0F, textColor, false);
         pose.popPose();
     }
 
