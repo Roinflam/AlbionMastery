@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.client.weapon;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.client.ClientMasteryCache;
 import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
@@ -80,7 +80,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
         try {
             collectBlades(out);
         } catch (Exception | LinkageError error) {
-            AlbionMastery.LOGGER.warn("列出拔刀剑的武器失败", error);
+            AmMod.LOGGER.warn("列出拔刀剑的武器失败", error);
         }
     }
 
@@ -94,7 +94,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
         try {
             registry = SlashBlade.getSlashBladeDefinitionRegistry(level);
         } catch (Exception | LinkageError exception) {
-            AlbionMastery.LOGGER.debug("读取拔刀剑定义注册表失败", exception);
+            AmMod.LOGGER.debug("读取拔刀剑定义注册表失败", exception);
             return;
         }
         if (registry == null) {
@@ -289,7 +289,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
             ItemStack stack = definition.getBlade(level.registryAccess());
             return stack == null ? ItemStack.EMPTY : stack;
         } catch (Exception | LinkageError exception) {
-            AlbionMastery.LOGGER.debug("构建拔刀剑图标失败: {}", definition.getName(), exception);
+            AmMod.LOGGER.debug("构建拔刀剑图标失败: {}", definition.getName(), exception);
             return ItemStack.EMPTY;
         }
     }

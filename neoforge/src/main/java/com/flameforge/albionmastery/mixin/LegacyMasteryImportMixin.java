@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.mixin;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.platform.PlatformData;
 import net.minecraft.nbt.CompoundTag;
@@ -50,7 +50,7 @@ public abstract class LegacyMasteryImportMixin {
     private static final String ATTACHMENTS_KEY = "neoforge:attachments";
 
     /** 三处用的都是这个键：Capability 和附件的注册名，也是 Fabric 写在顶层的键名。 */
-    private static final String MASTERY_KEY = AlbionMastery.MOD_ID + ":mastery";
+    private static final String MASTERY_KEY = AmMod.MOD_ID + ":mastery";
 
     @Inject(method = "readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("TAIL"), allow = 1)
     private void albionmastery$importOtherPlatforms(CompoundTag tag, CallbackInfo ci) {
@@ -77,7 +77,7 @@ public abstract class LegacyMasteryImportMixin {
                     + self.getGameProfile().getName() + " but the attachment is missing");
         }
         data.deserializeNBT(found);
-        AlbionMastery.LOGGER.info("Imported mastery data from {} for {}: {} weapons, {} specializations",
+        AmMod.LOGGER.info("Imported mastery data from {} for {}: {} weapons, {} specializations",
                 from, self.getGameProfile().getName(), data.getWeaponsView().size(), data.getSpecializationsView().size());
     }
 }

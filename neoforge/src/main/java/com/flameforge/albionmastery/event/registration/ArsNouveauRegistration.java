@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.event.registration;
 
-import com.flameforge.albionmastery.client.weapon.ClientSources;
+import com.flameforge.albionmastery.client.weapon.ClientSourceFactories;
 import com.flameforge.albionmastery.event.ArsCombatHandler;
 import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.compat.ArsNouveauSourceAdapter;
@@ -18,7 +18,7 @@ public final class ArsNouveauRegistration {
         if (SourceGate.isEnabled(SourceGateRules.ARS_NOUVEAU)) {
             SourceRegistry.register(new ArsNouveauSourceAdapter());
             if (Platform.get().isClient()) {
-                SourceRegistry.registerClient(ClientSources::arsNouveau);
+                SourceRegistry.registerClient(ClientSourceFactories::arsNouveau);
             }
             NeoForge.EVENT_BUS.register(ArsCombatHandler.class);
         }

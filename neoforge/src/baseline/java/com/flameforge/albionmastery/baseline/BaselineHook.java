@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.baseline;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,7 +20,7 @@ import java.util.List;
  * 带 -Dalbionmastery.baseline=<目录> 起专用服，起服完成后导出全部基准再停服：
  * {@code gradle :neoforge:runServer -PamBaseline=<绝对路径>}。
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID)
+@EventBusSubscriber(modid = AmMod.MOD_ID)
 public final class BaselineHook {
 
     static final String OWN = "com.flameforge.albionmastery.";
@@ -31,7 +31,7 @@ public final class BaselineHook {
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
-        String dir = System.getProperty(AlbionMastery.MOD_ID + ".baseline");
+        String dir = System.getProperty(AmMod.MOD_ID + ".baseline");
         if (dir == null || dir.isBlank()) {
             return;
         }
@@ -51,9 +51,9 @@ public final class BaselineHook {
         try {
             Files.write(out.resolve("summary.txt"), summary, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            AlbionMastery.LOGGER.error("[baseline] summary", e);
+            AmMod.LOGGER.error("[baseline] summary", e);
         }
-        AlbionMastery.LOGGER.info("[baseline] done -> {}", out.toAbsolutePath());
+        AmMod.LOGGER.info("[baseline] done -> {}", out.toAbsolutePath());
         server.halt(false);
     }
 
@@ -72,7 +72,7 @@ public final class BaselineHook {
             t.printStackTrace(new PrintWriter(sw));
             summary.add(name + " FAILED " + t);
             summary.add(sw.toString());
-            AlbionMastery.LOGGER.error("[baseline] {} failed", name, t);
+            AmMod.LOGGER.error("[baseline] {} failed", name, t);
         }
     }
 }

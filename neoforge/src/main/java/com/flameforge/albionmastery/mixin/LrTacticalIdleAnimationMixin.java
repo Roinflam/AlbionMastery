@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.mixin;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import me.xjqsh.lrtactical.compat.player_animator.IdleAnimationHandler;
 import net.minecraft.client.player.AbstractClientPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -63,7 +63,7 @@ public abstract class LrTacticalIdleAnimationMixin {
 
             if (!loggedConfigUnload) {
                 loggedConfigUnload = true;
-                AlbionMastery.LOGGER.debug(
+                AmMod.LOGGER.debug(
                         "退出世界时 lrtactical 仍执行待机动画 Tick，已跳过一次失效的梯子配置读取");
             }
             return false;

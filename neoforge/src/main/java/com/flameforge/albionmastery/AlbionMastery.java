@@ -18,7 +18,7 @@ import com.flameforge.albionmastery.platform.neoforge.MasteryCapability;
 import com.flameforge.albionmastery.platform.neoforge.NeoForgeAmNet;
 import com.flameforge.albionmastery.platform.neoforge.NeoForgeConfigs;
 import com.flameforge.albionmastery.weapon.source.SourceGateNeoForge;
-import com.flameforge.albionmastery.weapon.source.SourceGateNotice;
+import com.flameforge.albionmastery.weapon.source.SourceGateNoticeNeoForge;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -64,7 +64,7 @@ public class AlbionMastery {
         // 模组列表里的配置按钮（Cloth Config 界面）；界面类引用客户端类，专用服务端不加载
         if (FMLEnvironment.dist == Dist.CLIENT) {
             com.flameforge.albionmastery.client.screen.MasteryConfigScreen.register();
-            com.flameforge.albionmastery.client.AmClientEntry.init();
+            com.flameforge.albionmastery.entry.neoforge.NeoForgeClientEvents.init();
         }
 
         // 玩家专精数据（数据附件）
@@ -74,7 +74,7 @@ public class AlbionMastery {
         NeoForgeAmNet.register(modBus);
         // 可选来源装没装、版本支不支持都问闸门；处理器的方法签名里有对应模组的事件类，
         // 没启用的来源不能让事件总线去反射它们
-        SourceGateNotice.register();
+        SourceGateNoticeNeoForge.register();
         TaczRegistration.register();
         LrTacticalRegistration.register();
         SlashBladeRegistration.register();

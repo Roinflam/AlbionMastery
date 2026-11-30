@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.baseline;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -44,9 +44,9 @@ final class BaselineMixins {
     }
 
     static List<String> export() throws IOException {
-        AlbionMastery.LOGGER.info("[baseline] mixin audit begin");
+        AmMod.LOGGER.info("[baseline] mixin audit begin");
         MixinEnvironment.getCurrentEnvironment().audit();
-        AlbionMastery.LOGGER.info("[baseline] mixin audit end");
+        AmMod.LOGGER.info("[baseline] mixin audit end");
 
         Map<String, String> declared = declaredMixins();
         Map<String, Set<String>> applied = new TreeMap<>();
@@ -121,7 +121,7 @@ final class BaselineMixins {
 
     /** 本模组 jar 根目录下每份 *.mixins.json 里登记的 Mixin，值是「配置 | 哪一侧」。 */
     private static Map<String, String> declaredMixins() throws IOException {
-        Path toml = ModList.get().getModFileById(AlbionMastery.MOD_ID).getFile().findResource("META-INF", "neoforge.mods.toml");
+        Path toml = ModList.get().getModFileById(AmMod.MOD_ID).getFile().findResource("META-INF", "neoforge.mods.toml");
         Path root = toml.getParent().getParent();
         Map<String, String> out = new TreeMap<>();
         List<Path> configs;

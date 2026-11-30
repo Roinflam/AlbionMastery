@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.entry.neoforge;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.client.MasteryAttributeHandler;
 import com.flameforge.albionmastery.client.MasteryTooltipHandler;
 import net.minecraft.core.Holder;
@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * 物品提示框和属性栏的 NeoForge 订阅，转调 {@link MasteryTooltipHandler}、{@link MasteryAttributeHandler}。
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = AmMod.MOD_ID, value = Dist.CLIENT)
 public final class NeoForgeClientItemEvents {
 
     private static final MasteryAttributeHandler.ModifierAccess<ItemAttributeModifierEvent> EVENT_ACCESS =

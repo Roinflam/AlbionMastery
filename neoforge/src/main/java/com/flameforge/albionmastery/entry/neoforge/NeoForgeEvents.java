@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.entry.neoforge;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.entry.AmEntry;
 import com.flameforge.albionmastery.event.damage.LivingDamageEvent;
 import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
@@ -31,7 +31,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>受伤 / 扣血两个事件是本模组自己的（DamageStages 的 Mixin 发出），第三方来源的处理器也订它们，
  * 那些处理器在模组构造时登记，排在这里前面，和拆分前的先后一样。
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID)
+@EventBusSubscriber(modid = AmMod.MOD_ID)
 public final class NeoForgeEvents {
 
     private NeoForgeEvents() {
@@ -161,7 +161,7 @@ public final class NeoForgeEvents {
     }
 
     /** 总线按事件类型自动选，MOD 总线的事件放这个类里只是为了好找。 */
-    @EventBusSubscriber(modid = AlbionMastery.MOD_ID)
+    @EventBusSubscriber(modid = AmMod.MOD_ID)
     public static final class ModBus {
 
         private ModBus() {

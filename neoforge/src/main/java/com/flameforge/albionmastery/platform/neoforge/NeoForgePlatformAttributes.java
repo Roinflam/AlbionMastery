@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.platform.neoforge;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
 import com.flameforge.albionmastery.platform.PlatformAttributes;
 import net.minecraft.core.registries.Registries;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class NeoForgePlatformAttributes implements PlatformAttributes {
 
     private static final DeferredRegister<Attribute> REGISTRY =
-            DeferredRegister.create(Registries.ATTRIBUTE, AlbionMastery.MOD_ID);
+            DeferredRegister.create(Registries.ATTRIBUTE, AmMod.MOD_ID);
 
     private static final DeferredHolder<Attribute, Attribute> DRAW_SPEED = register(SpecVisualAttributes.DRAW_SPEED);
     private static final DeferredHolder<Attribute, Attribute> MELEE_SPEED = register(SpecVisualAttributes.MELEE_SPEED);

@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.event.registration;
 
-import com.flameforge.albionmastery.client.weapon.ClientSources;
+import com.flameforge.albionmastery.client.weapon.ClientSourceFactories;
 import com.flameforge.albionmastery.event.IronsArtificeCombatHandler;
 import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.compat.IronsArtificeSourceAdapter;
@@ -18,7 +18,7 @@ public final class IronsArtificeRegistration {
         if (SourceGate.isEnabled(SourceGateRules.IRONS_ARTIFICE)) {
             SourceRegistry.register(new IronsArtificeSourceAdapter());
             if (Platform.get().isClient()) {
-                SourceRegistry.registerClient(ClientSources::ironsArtifice);
+                SourceRegistry.registerClient(ClientSourceFactories::ironsArtifice);
             }
             NeoForge.EVENT_BUS.register(IronsArtificeCombatHandler.class);
         }

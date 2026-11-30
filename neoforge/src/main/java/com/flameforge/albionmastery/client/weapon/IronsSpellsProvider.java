@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.client.weapon;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
@@ -54,7 +54,7 @@ public final class IronsSpellsProvider implements IWeaponProvider {
         try {
             spells = SpellRegistry.REGISTRY;
         } catch (Exception | LinkageError exception) {
-            AlbionMastery.LOGGER.debug("读取铁魔法法术注册表失败", exception);
+            AmMod.LOGGER.debug("读取铁魔法法术注册表失败", exception);
             return;
         }
         ItemStack scroll = new ItemStack(ItemRegistry.SCROLL.get());
@@ -119,7 +119,7 @@ public final class IronsSpellsProvider implements IWeaponProvider {
                 }
             }
         } catch (Exception | LinkageError exception) {
-            AlbionMastery.LOGGER.debug("读取法术显示名失败: {}", spell.getSpellResource(), exception);
+            AmMod.LOGGER.debug("读取法术显示名失败: {}", spell.getSpellResource(), exception);
         }
         return Component.translatable("spell." + spell.getSpellResource().getNamespace()
                 + "." + spell.getSpellResource().getPath());

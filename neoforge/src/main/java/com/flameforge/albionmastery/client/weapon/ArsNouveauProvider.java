@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.client.weapon;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
@@ -49,7 +49,7 @@ public final class ArsNouveauProvider implements IWeaponProvider {
         try {
             parts = GlyphRegistry.getSpellpartMap();
         } catch (Exception exception) {
-            AlbionMastery.LOGGER.debug("读取新生魔艺符文注册表失败", exception);
+            AmMod.LOGGER.debug("读取新生魔艺符文注册表失败", exception);
             return;
         }
         int sort = 0;

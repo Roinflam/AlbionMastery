@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.platform.neoforge;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -31,7 +31,7 @@ public final class MasteryCapability {
 
     /** 附件注册表。 */
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AlbionMastery.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AmMod.MOD_ID);
 
     /** 玩家专精数据。注册名 {@code mastery}，也就是存档里的键 {@code albionmastery:mastery}。 */
     public static final Supplier<AttachmentType<MasteryData>> MASTERY = ATTACHMENTS.register("mastery",

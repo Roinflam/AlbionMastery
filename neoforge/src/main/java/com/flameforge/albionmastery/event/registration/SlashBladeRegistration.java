@@ -1,7 +1,7 @@
 package com.flameforge.albionmastery.event.registration;
 
-import com.flameforge.albionmastery.AlbionMastery;
-import com.flameforge.albionmastery.client.weapon.ClientSources;
+import com.flameforge.albionmastery.AmMod;
+import com.flameforge.albionmastery.client.weapon.ClientSourceFactories;
 import com.flameforge.albionmastery.event.SlashBladeCombatHandler;
 import com.flameforge.albionmastery.event.SlashBladeSlashArtHandler;
 import com.flameforge.albionmastery.event.SlashBladeSoulHandler;
@@ -26,19 +26,19 @@ public final class SlashBladeRegistration {
         }
         SourceRegistry.register(new SlashBladeSourceAdapter());
         if (Platform.get().isClient()) {
-            SourceRegistry.registerClient(ClientSources::slashBlade);
+            SourceRegistry.registerClient(ClientSourceFactories::slashBlade);
         }
         NeoForge.EVENT_BUS.register(SlashBladeCombatHandler.class);
 
         if (hasEvent("PerformSlashArtEvent")) {
             NeoForge.EVENT_BUS.register(SlashBladeSlashArtHandler.class);
         } else {
-            AlbionMastery.LOGGER.warn("[albionmastery] 未找到拔刀剑的拔刀技事件，拔刀技伤害倍率不生效");
+            AmMod.LOGGER.warn("[albionmastery] 未找到拔刀剑的拔刀技事件，拔刀技伤害倍率不生效");
         }
         if (hasEvent("AddProudSoulEvent")) {
             NeoForge.EVENT_BUS.register(SlashBladeSoulHandler.class);
         } else {
-            AlbionMastery.LOGGER.warn("[albionmastery] 未找到拔刀剑的刀魂事件，刀魂获取倍率不生效");
+            AmMod.LOGGER.warn("[albionmastery] 未找到拔刀剑的刀魂事件，刀魂获取倍率不生效");
         }
     }
 

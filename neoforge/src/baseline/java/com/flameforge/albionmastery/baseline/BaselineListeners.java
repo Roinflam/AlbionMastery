@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.baseline;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import net.neoforged.bus.api.EventListener;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -35,7 +35,7 @@ final class BaselineListeners {
 
     static List<String> export() throws ReflectiveOperationException {
         List<String> out = new ArrayList<>();
-        IEventBus modBus = ModList.get().getModContainerById(AlbionMastery.MOD_ID)
+        IEventBus modBus = ModList.get().getModContainerById(AmMod.MOD_ID)
                 .map(c -> c.getEventBus()).orElseThrow();
         Object[][] buses = {{"game", NeoForge.EVENT_BUS}, {"mod", modBus}};
         for (Object[] b : buses) {

@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.dev;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.platform.Platform;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -57,11 +57,11 @@ public final class DevMixinAudit {
      */
     public static synchronized long run(String trigger) {
         ranOnce = true;
-        AlbionMastery.LOGGER.info("[mixin-audit] begin ({})", trigger);
+        AmMod.LOGGER.info("[mixin-audit] begin ({})", trigger);
         long start = System.nanoTime();
         MixinEnvironment.getCurrentEnvironment().audit();
         long ms = (System.nanoTime() - start) / 1_000_000L;
-        AlbionMastery.LOGGER.info("[mixin-audit] end ({}, {} ms)", trigger, ms);
+        AmMod.LOGGER.info("[mixin-audit] end ({}, {} ms)", trigger, ms);
         return ms;
     }
 
