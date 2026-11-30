@@ -159,7 +159,7 @@ repositories {
     // Cloth Config：模组列表里的配置界面
     maven { url = 'https://maven.shedaniel.me/' }
 
-    // Spell Engine、Spell Power 只编译用
+    // 只编译用的第三方模组（保留所有权利的不放进 libs/，也不内嵌）
     // 不能用 exclusiveContent：fg.deobf 改名后的构件同组，由 ForgeGradle 自己的仓库提供
     maven {
         url = 'https://api.modrinth.com/maven'
@@ -212,6 +212,9 @@ dependencies {
         jarJar.pin(it, '0.4.1')
         transitive = false
     }
+
+    // Simply Swords 1.70.2（Modrinth 上 forge-neoforge 那个文件的版本 id），只编译用、不内嵌
+    compileOnly(fg.deobf('maven.modrinth:simply-swords:Na6e94J1')) { transitive = false }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.5'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.5'
