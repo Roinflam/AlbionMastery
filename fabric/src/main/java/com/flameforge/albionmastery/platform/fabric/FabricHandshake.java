@@ -85,10 +85,9 @@ public final class FabricHandshake {
         }
         if (!ServerConfigurationNetworking.canSend(handler, Hello.TYPE)) {
             AmMod.LOGGER.info("拒绝 {} 进服：客户端没有安装阿尔比恩专精", handler.getOwner().getName());
-            handler.disconnect(Component.translatableWithFallback("albionmastery.net.not_installed",
-                    "此服务器需要安装阿尔比恩专精（Albion Mastery）模组，请安装与服务器相同的版本后重新连接。\n"
-                            + "This server requires the Albion Mastery mod. "
-                            + "Install the same version as the server and reconnect."));
+            // 对方没装本模组，没有语言文件，只能直接给字面文字
+            handler.disconnect(Component.literal("此服务器需要安装阿尔比恩专精（Albion Mastery）模组，请安装与服务器相同的版本后重新连接。"
+                    + " This server requires the Albion Mastery mod. Install the same version as the server and reconnect."));
             return;
         }
         handler.addTask(new Task());
@@ -104,7 +103,7 @@ public final class FabricHandshake {
                 handler.getOwner().getName(), reply.protocol(), server);
         handler.disconnect(Component.translatableWithFallback("albionmastery.net.protocol_mismatch",
                 "本客户端的阿尔比恩专精与服务器版本不一致（网络协议：服务器 %1$s，客户端 %2$s），"
-                        + "请安装与服务器相同的版本后重新连接。\n"
+                        + "请安装与服务器相同的版本后重新连接。 "
                         + "Albion Mastery version mismatch (network protocol: server %1$s, client %2$s). "
                         + "Install the same version as the server and reconnect.",
                 server, reply.protocol()));
