@@ -170,6 +170,13 @@ repositories {
     flatDir {
         dir modDepsDir
     }
+
+    // Superb Warfare 走上面的 Modrinth，不进 libs/：它运行期要 Kotlin for Forge 和 simplebedrockmodel，
+    // 放进 libs/ 会让开发环境的 runClient / runServer 缺前置起不来
+    maven {
+        url = 'https://thedarkcolour.github.io/KotlinForForge/'
+        content { includeGroup 'thedarkcolour' }
+    }
 }
 
 dependencies {
@@ -194,6 +201,10 @@ dependencies {
 
     compileOnly(fg.deobf('maven.modrinth:spell-engine:1.10.10+1.20.1-forge')) { transitive = false }
     compileOnly(fg.deobf('maven.modrinth:spell-power:1.6.1+1.20.1-forge')) { transitive = false }
+    // Superb Warfare 0.8.9.2（Modrinth 版本 81Iyv9ao）：shared/superbwarfare 的 Mixin 对着这一版写，
+    // 注解处理器要在编译类路径上找到目标类才写得出 refmap。主体是 Kotlin，类签名里带 Kotlin 标准库的类型
+    compileOnly(fg.deobf('maven.modrinth:superb-warfare:81Iyv9ao')) { transitive = false }
+    compileOnly 'thedarkcolour:kotlinforforge:4.11.0'
 
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 

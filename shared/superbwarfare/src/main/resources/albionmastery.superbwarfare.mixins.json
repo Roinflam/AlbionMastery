@@ -4,8 +4,16 @@
   "package": "com.flameforge.albionmastery.mixin.superbwarfare",
   "plugin": "com.flameforge.albionmastery.mixin.AlbionMixinPlugin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": [],
-  "client": [],
+  "mixins": [
+    "SwBoltMixin",
+    "SwGunDataMixin",
+    "SwGunItemMixin",
+    "SwReloadMixin",
+    "SwRespawnReloadMixin"
+  ],
+  "client": [
+    "SwClientGunMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
