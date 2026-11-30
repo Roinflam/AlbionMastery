@@ -4,8 +4,6 @@ import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import mods.flammpfeil.slashblade.SlashBlade;
-import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
-import mods.flammpfeil.slashblade.capability.slashblade.BladeStateData;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
 import net.minecraft.core.HolderLookup;
@@ -62,9 +60,7 @@ public final class SlashBladeSupport {
         if (stack.isEmpty() || !(stack.getItem() instanceof ItemSlashBlade)) {
             return null;
         }
-        ResourceLocation id = parseKey(BladeStateAccess.getData(stack)
-                .map(BladeStateData::translationKey)
-                .orElse(""));
+        ResourceLocation id = parseKey(SlashBladeStates.translationKey(stack));
         if (id == null) {
             id = parseKey(legacyTranslationKey(stack));
         }

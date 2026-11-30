@@ -1,18 +1,15 @@
 package com.flameforge.albionmastery.event.registration;
 
 import com.flameforge.albionmastery.AmMod;
-import com.flameforge.albionmastery.client.weapon.ClientSourceFactories;
 import com.flameforge.albionmastery.event.SlashBladeCombatHandler;
 import com.flameforge.albionmastery.event.SlashBladeSlashArtHandler;
 import com.flameforge.albionmastery.event.SlashBladeSoulHandler;
-import com.flameforge.albionmastery.platform.Platform;
-import com.flameforge.albionmastery.weapon.compat.SlashBladeSourceAdapter;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateNeoForge;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
-import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import net.neoforged.neoforge.common.NeoForge;
 
+/** 拔刀剑的 NeoForge 事件订阅；来源本身在 shared 的 {@code compat.slashblade.SlashBladeRegistration} 里登记。 */
 public final class SlashBladeRegistration {
 
     private static final String EVENT = "mods.flammpfeil.slashblade.event.SlashBladeEvent$";
@@ -24,10 +21,7 @@ public final class SlashBladeRegistration {
         if (!SourceGate.isEnabled(SourceGateRules.SLASHBLADE)) {
             return;
         }
-        SourceRegistry.register(new SlashBladeSourceAdapter());
-        if (Platform.get().isClient()) {
-            SourceRegistry.registerClient(ClientSourceFactories::slashBlade);
-        }
+        com.flameforge.albionmastery.compat.slashblade.SlashBladeRegistration.register();
         NeoForge.EVENT_BUS.register(SlashBladeCombatHandler.class);
 
         if (hasEvent("PerformSlashArtEvent")) {
