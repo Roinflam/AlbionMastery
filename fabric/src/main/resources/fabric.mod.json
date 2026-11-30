@@ -11,6 +11,7 @@
     "issues": "https://github.com/Roinflam/AlbionMastery/issues"
   },
   "license": "${mod_license}",
+  "icon": "assets/albionmastery/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": ["com.flameforge.albionmastery.fabric.AlbionMasteryFabric"],
