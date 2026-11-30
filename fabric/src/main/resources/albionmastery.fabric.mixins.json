@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.flameforge.albionmastery.mixin",
+  "plugin": "com.flameforge.albionmastery.mixin.AlbionMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "CrossbowDrawMixin",
+    "ItemStackDurabilityMixin",
+    "UseItemSpeedMixin",
+    "fabric.BowItemMixin",
+    "fabric.EntityDataMixin",
+    "fabric.LivingEntityHooksMixin",
+    "fabric.PlayerAttributesMixin",
+    "fabric.PlayerDataMixin",
+    "fabric.PlayerHooksMixin",
+    "fabric.ServerLevelMixin",
+    "fabric.ServerPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

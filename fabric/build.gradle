@@ -2,10 +2,30 @@ plugins {
     id 'fabric-loom'
 }
 
+// FTB 任务、Spell Engine、Simply Swords、Better Combat、TACZ（经 TaCZ: Refabricated）、Point Blank；
+// Superb Warfare 没有 1.20.1 的 Fabric 版，不编
+ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank']
+
 apply from: rootProject.file('gradle/loader.gradle')
+
+def modId = rootProject.mod_id
+def fcapVersion = rootProject.fcap_version
+def clothVersion = rootProject.cloth_config_version
+def reachVersion = '2.4.0'
+def modMenuVersion = '7.2.2'
 
 repositories {
     maven { url 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' } // Forge Config API Port
+    maven { url 'https://maven.shedaniel.me/' } // Cloth Config
+    maven { url 'https://maven.jamieswhiteshirt.com/libs-release' } // reach-entity-attributes
+    maven { url 'https://maven.terraformersmc.com/releases/' } // Mod Menu
+    maven { url 'https://maven.ftb.dev/releases/' } // FTB 任务、FTB Library、FTB Teams
+    maven { url 'https://maven.architectury.dev/' }
+}
+
+configurations {
+    // 内嵌库的许可证要原样附进 jar，从解析出来的 jar 里取，不另存一份进仓库
+    bundledLicenseSources { canBeResolved = true; canBeConsumed = false; transitive = false }
 }
 
 dependencies {
@@ -15,11 +35,84 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
     // Forge 自带这个库，Fabric 的类路径上没有
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    // Fabric Loader 自带 MixinExtras，这里只为编译
+    compileOnly "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+
+    // 提供和 Forge 同名的 ForgeConfigSpec，配置文件格式和 Forge 版一样；
+    // jar-in-jar 打进去，玩家不用另装，装了别的版本由 Fabric Loader 取高的
+    modImplementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcapVersion}") {
+        exclude group: 'net.fabricmc.fabric-api'
+    }
+    include "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcapVersion}"
+    bundledLicenseSources "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcapVersion}"
+
+    modImplementation("me.shedaniel.cloth:cloth-config-fabric:${clothVersion}") {
+        exclude group: 'net.fabricmc.fabric-api'
+    }
+    include "me.shedaniel.cloth:cloth-config-fabric:${clothVersion}"
+
+    // 攻击距离属性：1.20.1 原版没有，Forge 版用的 ENTITY_REACH 在 Fabric 上由它提供
+    modImplementation("com.jamieswhiteshirt:reach-entity-attributes:${reachVersion}") {
+        exclude group: 'net.fabricmc.fabric-api'
+    }
+    include "com.jamieswhiteshirt:reach-entity-attributes:${reachVersion}"
+
+    modCompileOnly("com.terraformersmc:modmenu:${modMenuVersion}") { transitive = false }
+
+    modCompileOnly("dev.ftb.mods:ftb-quests-fabric:2001.4.22") { transitive = false }
+    modCompileOnly("dev.ftb.mods:ftb-library-fabric:2001.2.13") { transitive = false }
+    modCompileOnly("dev.ftb.mods:ftb-teams-fabric:2001.3.2") { transitive = false }
+    modCompileOnly("dev.architectury:architectury-fabric:9.2.14") { transitive = false }
+
+    // Maven 上没有的第三方模组放根目录 libs-fabric/（不进仓库），只编译用
+    def fabricLibs = rootProject.file('libs-fabric')
+    if (fabricLibs.isDirectory()) {
+        modCompileOnly fileTree(dir: fabricLibs, include: '*.jar')
+    }
 }
 
 loom {
     mixin {
         // remapJar 时把 mixin 注解里的名字直接改成中间名，不出 refmap
         useLegacyMixinAp = false
+    }
+    runs {
+        client {
+            runDir 'run/client'
+        }
+        server {
+            runDir 'run/server'
+            programArgs '--nogui'
+        }
+    }
+}
+
+processResources {
+    def props = [mod_id: modId, mod_name: rootProject.mod_name, mod_version: project.version,
+                 mod_authors: rootProject.mod_authors, mod_license: rootProject.mod_license,
+                 minecraft_version: rootProject.minecraft_version,
+                 fabric_loader_min: '0.16.14',
+                 fabric_api_min: '0.92.6',
+                 fcap_version: fcapVersion, cloth_version: clothVersion, reach_version: reachVersion]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('fabric.mod.json') { expand props }
+
+    // Cloth Config 是 LGPLv3，附上 LGPLv3 和它所补充的 GPLv3 全文（和 forge jar 一样）
+    from(rootProject.file('licenses')) {
+        into 'META-INF/licenses'
+    }
+    // reach-entity-attributes（MIT）的 jar 里没带许可证，原文取自它的源码仓库
+    from(file('licenses')) {
+        into 'META-INF/licenses'
+    }
+    // Forge Config API Port（MPL-2.0，其中取自 Forge 的类 LGPL-2.1，附带的 Night Config LGPL-3.0）的许可证原文
+    dependsOn configurations.bundledLicenseSources
+    configurations.bundledLicenseSources.resolvedConfiguration.resolvedArtifacts.each { artifact ->
+        def name = artifact.moduleVersion.id.name
+        from(zipTree(artifact.file)) {
+            include 'LICENSE*', 'LICENSING*'
+            into "META-INF/licenses/${name}"
+        }
     }
 }
