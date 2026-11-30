@@ -9,6 +9,7 @@ import com.flameforge.albionmastery.mastery.spec.SpecKnockback;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -40,5 +41,14 @@ public final class SpellEngineDamage {
                 * ComboTracker.hit(player, target, spec);
         SpecKnockback.mark(target, player.getUUID(), spec.knockback());
         return Math.abs(multiplier - 1.0D) > 1.0E-6D ? (float) (amount * multiplier) : amount;
+    }
+
+    // 近战技能的伤害是原版 attack 自己算的，到受伤这一层才乘得上
+    public static float onMeleeSkillHurt(LivingEntity victim, DamageSource source, float amount) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            return amount;
+        }
+        SpellEngineFrames.Frame frame = SpellEngineFrames.match(source, victim, player);
+        return frame == null || frame.source() != null ? amount : scale(frame, amount);
     }
 }

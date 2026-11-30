@@ -3,6 +3,7 @@ package com.flameforge.albionmastery.compat.spellengine;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
@@ -17,7 +18,17 @@ import java.util.ArrayDeque;
  */
 public final class SpellEngineFrames {
 
-    public record Frame(ServerPlayer caster, LivingEntity target, DamageSource source, ResolvedWeapon spell) {
+    /**
+     * {@code source} 为 null 的是近战技能：Spell Engine 让施法者对目标走一遍原版 {@code attack}，
+     * 伤害源在里面才建出来，这一层认施法者本人对目标的「玩家攻击」。
+     */
+    public record Frame(ServerPlayer caster, LivingEntity target, @Nullable DamageSource source, ResolvedWeapon spell) {
+
+        boolean covers(DamageSource damage) {
+            return source == null
+                    ? damage.getDirectEntity() == caster && damage.is(DamageTypes.PLAYER_ATTACK)
+                    : source == damage;
+        }
     }
 
     private static final ArrayDeque<Frame> STACK = new ArrayDeque<>();
@@ -25,7 +36,8 @@ public final class SpellEngineFrames {
     private SpellEngineFrames() {
     }
 
-    public static Frame push(ServerPlayer caster, LivingEntity target, DamageSource source, ResolvedWeapon spell) {
+    public static Frame push(ServerPlayer caster, LivingEntity target, @Nullable DamageSource source,
+                             ResolvedWeapon spell) {
         Frame frame = new Frame(caster, target, source, spell);
         STACK.push(frame);
         return frame;
@@ -45,7 +57,7 @@ public final class SpellEngineFrames {
     @Nullable
     public static Frame match(DamageSource source, @Nullable LivingEntity victim, ServerPlayer attacker) {
         Frame top = STACK.peek();
-        if (top == null || top.source() != source || top.caster() != attacker) {
+        if (top == null || top.caster() != attacker || !top.covers(source)) {
             return null;
         }
         return victim == null || victim == top.target() ? top : null;
@@ -53,6 +65,6 @@ public final class SpellEngineFrames {
 
     public static boolean isCurrent(DamageSource source) {
         Frame top = STACK.peek();
-        return top != null && top.source() == source;
+        return top != null && top.covers(source);
     }
 }
