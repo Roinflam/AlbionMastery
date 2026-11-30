@@ -18,10 +18,11 @@ public final class FabricClientPlatform implements ClientPlatform {
         return configScreen;
     }
 
-    // 单人和局域网房主的服务端线程不是渲染线程
+    // 单人和局域网房主的服务端线程不是渲染线程。属性表的注入在 Minecraft 建好之前也可能被调到，那时一律算不是
     @Override
     public boolean isClientLogicThread() {
-        return Minecraft.getInstance().isSameThread();
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft != null && minecraft.isSameThread();
     }
 
     @Override

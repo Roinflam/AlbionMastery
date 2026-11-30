@@ -6,7 +6,8 @@
   "compatibilityLevel": "JAVA_17",
   "client": [
     "GuiOverlayAccessor",
-    "GuiGraphicsInvoker"
+    "GuiGraphicsInvoker",
+    "fabric.client.ItemStackAttributeDisplayMixin"
   ],
   "injectors": {
     "defaultRequire": 1
