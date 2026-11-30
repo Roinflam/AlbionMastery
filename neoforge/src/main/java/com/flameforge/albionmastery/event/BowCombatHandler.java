@@ -8,6 +8,7 @@ import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
 import com.flameforge.albionmastery.mastery.spec.SpecKnockback;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.platform.PlatformData;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
@@ -70,7 +71,7 @@ public final class BowCombatHandler {
         if (arrow.level().isClientSide()) {
             return 1.0D;
         }
-        CompoundTag data = arrow.getPersistentData();
+        CompoundTag data = PlatformData.get().entityData(arrow);
         if (!data.contains(SPEED_SCALE_TAG)) {
             return 1.0D;
         }
@@ -110,7 +111,7 @@ public final class BowCombatHandler {
             // 不能在这里直接除基础伤害：力量附魔现在是命中时才加的，射出时除不到它，力量那截会被箭速放大。
             // 三叉戟的伤害是固定值，不用补
             if (!(arrow instanceof ThrownTrident)) {
-                CompoundTag data = arrow.getPersistentData();
+                CompoundTag data = PlatformData.get().entityData(arrow);
                 double previous = data.contains(SPEED_SCALE_TAG) ? data.getDouble(SPEED_SCALE_TAG) : 1.0D;
                 data.putDouble(SPEED_SCALE_TAG, previous * speed);
             }

@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.client.weapon;
 
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
@@ -10,7 +11,6 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.List;
@@ -45,8 +45,7 @@ public final class BowProvider implements IWeaponProvider {
         int sort = 0;
         // 直接遍历注册表本身，不再复制一份临时表
         // 按注册编号顺序遍历：遍历序号就是界面上的排列，每次启动必须一样，不能用哈希表视图那种顺序不稳的遍历
-        for (Holder.Reference<Item> holder : (Iterable<Holder.Reference<Item>>) BuiltInRegistries.ITEM.holders()::iterator) {
-            Item item = holder.value();
+        for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);
             if (!BowSupport.isBowOrCrossbow(stack)) {
                 continue;
@@ -55,7 +54,7 @@ public final class BowProvider implements IWeaponProvider {
             if (resolved == null || !WeaponKeys.PROVIDER_BOW.equals(resolved.providerId())) {
                 continue;
             }
-            ResourceLocation id = holder.key().location();
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             out.add(new WeaponEntry(
                     resolved.weaponKey(),
                     resolved.typeKey(),

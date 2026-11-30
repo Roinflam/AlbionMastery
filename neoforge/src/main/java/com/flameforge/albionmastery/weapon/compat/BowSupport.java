@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.weapon.compat;
 
+import com.flameforge.albionmastery.platform.PlatformData;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.nbt.CompoundTag;
@@ -143,7 +144,7 @@ public final class BowSupport {
         tag.putString("provider", weapon.providerId());
         tag.putString("id", weapon.weaponId().toString());
         tag.putString("type", weapon.type());
-        arrow.getPersistentData().put(TAG_WEAPON, tag);
+        PlatformData.get().entityData(arrow).put(TAG_WEAPON, tag);
     }
 
     /**
@@ -154,7 +155,7 @@ public final class BowSupport {
      */
     @Nullable
     public static ResolvedWeapon fromArrow(AbstractArrow arrow) {
-        CompoundTag data = arrow.getPersistentData();
+        CompoundTag data = PlatformData.get().entityData(arrow);
         if (!data.contains(TAG_WEAPON)) {
             return null;
         }

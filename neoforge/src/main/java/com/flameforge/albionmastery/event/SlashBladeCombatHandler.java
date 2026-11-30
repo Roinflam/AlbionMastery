@@ -7,6 +7,7 @@ import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
 import com.flameforge.albionmastery.mastery.spec.SpecKnockback;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.platform.PlatformData;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
@@ -111,7 +112,7 @@ public final class SlashBladeCombatHandler {
             part = spec.directDamage() * spec.saDamage();
         } else if (direct instanceof EntityAbstractSummonedSword sword) {
             // 拔刀技放出来的剑（附属包的几种拔刀技就是放一圈召唤剑）算拔刀技，平时的幻影剑算幻影剑
-            part = sword.getPersistentData().getBoolean(TAG_SLASH_ART) ? spec.saDamage() : spec.summonedDamage();
+            part = PlatformData.get().entityData(sword).getBoolean(TAG_SLASH_ART) ? spec.saDamage() : spec.summonedDamage();
         } else {
             part = spec.directDamage() * (isInSlashArt(player) ? spec.saDamage() : 1.0D);
         }
@@ -125,7 +126,7 @@ public final class SlashBladeCombatHandler {
         // 拔刀剑的击退不走原版那套：出手前先把「这一下怎么击退」写进目标身上，它自己的击退监听读这个值，
         // 多数招式写的是「不击退」并直接取消击退事件，我们挂在后面的监听根本收不到。
         // 所以有这个值就直接缩放它（不击退的招式缩放了还是不击退，这是拔刀剑连段的设计），没有才走通用那套
-        CompoundTag persistent = target.getPersistentData();
+        CompoundTag persistent = PlatformData.get().entityData(target);
         if (persistent.contains(KNOCKBACK_FACTOR)) {
             if (spec.knockback() != 1.0D) {
                 Vec3 factor = NBTHelper.getVector3d(persistent, KNOCKBACK_FACTOR);
@@ -155,7 +156,7 @@ public final class SlashBladeCombatHandler {
             return;
         }
         if (isInSlashArt(player)) {
-            sword.getPersistentData().putBoolean(TAG_SLASH_ART, true);
+            PlatformData.get().entityData(sword).putBoolean(TAG_SLASH_ART, true);
         }
     }
 

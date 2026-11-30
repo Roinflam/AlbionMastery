@@ -5,6 +5,7 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.platform.ClientPlatform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.client.Minecraft;
@@ -20,7 +21,6 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.util.thread.EffectiveSide;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -98,7 +98,7 @@ public final class MasteryAttributeHandler {
      */
     @SubscribeEvent
     public static void onItemAttributeModifiers(ItemAttributeModifierEvent event) {
-        if (EffectiveSide.get().isServer()) {
+        if (!ClientPlatform.get().isClientLogicThread()) {
             return;
         }
         if (!MasteryConfig.CLIENT.overrideDamageDisplay.get()) {

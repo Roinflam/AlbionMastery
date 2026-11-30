@@ -10,6 +10,7 @@ import com.flameforge.albionmastery.event.registration.IronsRegistration;
 import com.flameforge.albionmastery.event.registration.LrTacticalRegistration;
 import com.flameforge.albionmastery.event.registration.SlashBladeRegistration;
 import com.flameforge.albionmastery.event.registration.TaczRegistration;
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.source.SourceGateNeoForge;
 import com.flameforge.albionmastery.weapon.source.SourceGateNotice;
 import com.flameforge.albionmastery.leaderboard.MasteryLeaderboard;
@@ -27,7 +28,6 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
@@ -93,7 +93,7 @@ public class AlbionMastery {
         FtbQuestsRegistration.register(modBus);
 
         // 开发环境专用：强制加载全部 Mixin 目标，核对注入器有没有打上（打包后的 jar 里不登记）
-        if (Platform.isDevelopment()) {
+        if (Platform.get().isDevelopment()) {
             DevMixinAudit.register();
         }
     }
@@ -126,7 +126,7 @@ public class AlbionMastery {
             // 等级上限或曲线变了，排行榜上存的「满级数」这些概况就不对了，得按新曲线重算。
             // 配置重载事件可能来自文件监视线程，也可能是 save() 在当前线程同步发出的；
             // SavedData 不能在别的线程上碰，一律用 server.execute 丢回主线程去做（在主线程上调用时直接执行）
-            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            MinecraftServer server = Platform.get().currentServer();
             if (server == null) {
                 MasteryConfig.migrateSpecBalance();
                 MasteryConfig.refreshServerSnapshot();

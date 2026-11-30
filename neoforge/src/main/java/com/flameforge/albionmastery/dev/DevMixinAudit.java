@@ -1,9 +1,10 @@
 package com.flameforge.albionmastery.dev;
 
 import com.flameforge.albionmastery.AlbionMastery;
-import com.flameforge.albionmastery.Platform;
+import com.flameforge.albionmastery.platform.Platform;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.spongepowered.asm.mixin.MixinEnvironment;
@@ -39,10 +40,10 @@ public final class DevMixinAudit {
      * 登记指令和自动触发。只在开发环境调用。
      */
     public static void register() {
-        Platform.eventBus().addListener(DevMixinAudit::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(DevMixinAudit::onRegisterCommands);
         if (Boolean.getBoolean(AUTO_PROPERTY)) {
-            Platform.eventBus().addListener(DevMixinAudit::onServerStarted);
-            if (Platform.isClient()) {
+            NeoForge.EVENT_BUS.addListener(DevMixinAudit::onServerStarted);
+            if (Platform.get().isClient()) {
                 DevMixinAuditClient.register();
             }
         }

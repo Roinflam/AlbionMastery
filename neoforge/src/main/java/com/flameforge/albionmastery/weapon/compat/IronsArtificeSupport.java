@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.weapon.compat;
 
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
@@ -10,7 +11,6 @@ import io.redspace.irons_artifice.gun.ArmPoseKind;
 import io.redspace.irons_artifice.gun.ShotProfile;
 import io.redspace.irons_artifice.item.GunItem;
 import io.redspace.irons_artifice.registry.ItemRegistry;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
@@ -90,12 +90,12 @@ public final class IronsArtificeSupport {
      */
     public static void catalog(List<WeaponCatalog.Entry> out) {
         // 按注册编号顺序遍历，清单顺序每次启动都一样，也和 1.20.1 的插入顺序一致
-        for (Holder.Reference<Item> holder : (Iterable<Holder.Reference<Item>>) BuiltInRegistries.ITEM.holders()::iterator) {
-            if (!(holder.value() instanceof GunItem gun)) {
+        for (Item item : Platform.get().items()) {
+            if (!(item instanceof GunItem gun)) {
                 continue;
             }
             ResolvedWeapon weapon = ResolvedWeapon.of(WeaponKeys.PROVIDER_IRONS_ARTIFICE,
-                    holder.key().location(), typeOf(gun));
+                    BuiltInRegistries.ITEM.getKey(item), typeOf(gun));
             out.add(new WeaponCatalog.Entry(weapon, () -> gunItems(gun)));
         }
     }

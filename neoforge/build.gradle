@@ -83,18 +83,20 @@ tasks.named('test', Test).configure {
     useJUnitPlatform()
 }
 
-// 可选来源装没装一律问 SourceGate，别处直接问 ModList 会绕过「装了但不支持」，照样进第三方代码
+// 可选来源装没装一律问 SourceGate，别处直接问 ModList 会绕过「装了但不支持」，照样进第三方代码。
+// 装没装问 Platform.isModLoaded，启用没启用问 SourceGate；模组列表只有平台实现能直接碰
 tasks.register('checkSourceGateUsage') {
     def sources = fileTree('src/main/java') { include '**/*.java' }
     inputs.files(sources)
     doLast {
         def offenders = sources.files.findAll { File f ->
+            def path = f.path.replace('\\', '/')
             def text = f.getText('UTF-8')
-            !f.name.startsWith('SourceGate') && f.name != 'Platform.java'
-                    && (text.contains('ModList.get().isLoaded') || text.contains('Platform.isModLoaded('))
+            (text.contains('ModList.get().isLoaded') && !path.endsWith('/platform/neoforge/NeoForgePlatform.java')) ||
+                    (text.contains('import net.neoforged.fml.ModList;') && !path.contains('/platform/neoforge/'))
         }
         if (!offenders.isEmpty()) {
-            throw new GradleException('模组装没装只能经 SourceGate 或 Platform 问：'
+            throw new GradleException('ModList 只能在 platform/neoforge 里用，ModList.get().isLoaded 只能出现在 NeoForgePlatform 里：'
                     + offenders.collect { it.path }.join(', '))
         }
     }

@@ -2,13 +2,13 @@ package com.flameforge.albionmastery.weapon;
 
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
 import com.flameforge.albionmastery.weapon.compat.IronsArtificeSupport;
 import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
 import com.flameforge.albionmastery.weapon.compat.LrTacticalSupport;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
 import com.flameforge.albionmastery.weapon.compat.TaczSupport;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -179,8 +179,7 @@ public final class WeaponCatalog {
     private static void collectItems(List<Entry> out, boolean split) {
         // 按注册编号顺序遍历：遍历序号就是专精界面里的武器排列，必须每次启动都一样。
         // 不用 entrySet()，那是 HashMap 的视图，顺序每次启动都可能不同
-        for (Holder.Reference<Item> holder : (Iterable<Holder.Reference<Item>>) BuiltInRegistries.ITEM.holders()::iterator) {
-            Item item = holder.value();
+        for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);
             if (stack.isEmpty()) {
                 continue;
@@ -193,7 +192,7 @@ public final class WeaponCatalog {
             if (!WeaponKeys.PROVIDER_VANILLA_MELEE.equals(provider) && !WeaponKeys.PROVIDER_BOW.equals(provider)) {
                 continue;
             }
-            ResourceLocation id = holder.key().location();
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             if (!id.equals(resolved.weaponId())) {
                 continue;
             }

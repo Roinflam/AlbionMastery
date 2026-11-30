@@ -7,6 +7,7 @@ import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.compat.TaczSupport;
@@ -30,7 +31,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.LogicalSide;
 
 import java.util.Optional;
-import net.neoforged.neoforge.entity.PartEntity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.tags.DamageTypeTags;
 import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
@@ -84,8 +84,8 @@ public final class GunCombatHandler {
 
         // 末影龙这类多部件的实体，打中的是某个部件，算到本体头上：不然看目标的倍率、远近、连击全都跳过
         Entity hurt = event.getHurtEntity();
-        if (hurt instanceof PartEntity<?> part) {
-            hurt = part.getParent();
+        if (hurt != null) {
+            hurt = Platform.get().partParent(hurt);
         }
         // 先按「加成生效前」的基础伤害发经验，避免加成 -> 经验 -> 更多加成的正反馈
         float baseAmount = event.getBaseAmount();

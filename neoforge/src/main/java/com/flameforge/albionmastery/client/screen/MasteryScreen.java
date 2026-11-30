@@ -22,6 +22,7 @@ import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
 import com.flameforge.albionmastery.network.C2SAdminActionPacket;
 import com.flameforge.albionmastery.network.C2SSelectSpecializationPacket;
 import com.flameforge.albionmastery.network.NetworkHandler;
+import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
@@ -37,7 +38,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
-import net.neoforged.fml.ModList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -3696,8 +3696,7 @@ public class MasteryScreen extends Screen {
      */
     private static Component packValue(WeaponEntry weapon) {
         String namespace = weapon.packNamespace();
-        return Component.literal(ModList.get().getModContainerById(namespace)
-                .map(container -> container.getModInfo().getDisplayName())
+        return Component.literal(Platform.get().modDisplayName(namespace)
                 .filter(name -> !name.isBlank())
                 .orElse(namespace));
     }

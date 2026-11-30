@@ -1,8 +1,8 @@
 package com.flameforge.albionmastery.dev;
 
-import com.flameforge.albionmastery.Platform;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * {@link DevMixinAudit} 的客户端那一半：第一次打开主界面时跑一次审计。
@@ -15,7 +15,7 @@ final class DevMixinAuditClient {
     }
 
     static void register() {
-        Platform.eventBus().addListener(DevMixinAuditClient::onScreenOpened);
+        NeoForge.EVENT_BUS.addListener(DevMixinAuditClient::onScreenOpened);
     }
 
     private static void onScreenOpened(ScreenEvent.Init.Post event) {
