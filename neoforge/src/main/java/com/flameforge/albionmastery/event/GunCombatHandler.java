@@ -1,8 +1,8 @@
 package com.flameforge.albionmastery.event;
 
-import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
+import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
@@ -11,6 +11,7 @@ import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.compat.TaczSupport;
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.event.common.EntityHurtByGunEvent;
 import com.tacz.guns.api.event.common.EntityKillByGunEvent;
@@ -20,22 +21,20 @@ import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.util.AttachmentDataUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.LogicalSide;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.Optional;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.tags.DamageTypeTags;
-import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
-
-import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * TACZ 枪械战斗事件处理。
  *
@@ -136,6 +135,9 @@ public final class GunCombatHandler {
         }
         LivingEntity target = event.getEntity();
         if (target == player || !target.isAlive()) {
+            return;
+        }
+        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_TACZ_GUN, source, target, player)) {
             return;
         }
         MasteryData data = MasteryHelper.get(player);

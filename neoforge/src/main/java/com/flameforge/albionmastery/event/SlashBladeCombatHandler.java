@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.event;
 
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.config.SpecializationValues;
@@ -87,6 +88,9 @@ public final class SlashBladeCombatHandler {
         }
         LivingEntity target = event.getEntity();
         if (target == player || !target.isAlive()) {
+            return;
+        }
+        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_SLASHBLADE, source, target, player)) {
             return;
         }
         Entity direct = source.getDirectEntity();

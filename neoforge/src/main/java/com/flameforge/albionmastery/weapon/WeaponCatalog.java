@@ -3,25 +3,21 @@ package com.flameforge.albionmastery.weapon;
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.platform.Platform;
-import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
-import com.flameforge.albionmastery.weapon.compat.IronsArtificeSupport;
-import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
-import com.flameforge.albionmastery.weapon.compat.LrTacticalSupport;
-import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
-import com.flameforge.albionmastery.weapon.compat.TaczSupport;
+import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 
 /**
  * 服务端这边的武器清单：已安装的枪包、刀包、拔刀剑、法术、符文和原版剑弓，一件一条。
@@ -131,23 +127,8 @@ public final class WeaponCatalog {
         boolean split = MasteryConfig.serverSnapshot().splitMeleeByPack;
         List<Entry> out = new ArrayList<>();
         // 每个来源单独兜一层异常：一个附属的注册表坏了，不该拖得别的来源也列不出来
-        if (WeaponResolver.isTaczLoaded()) {
-            collect("TACZ", () -> TaczSupport.catalog(out));
-        }
-        if (WeaponResolver.isIronsArtificeLoaded()) {
-            collect("Iron's Arms 'n Artifice", () -> IronsArtificeSupport.catalog(out));
-        }
-        if (WeaponResolver.isLrTacticalLoaded()) {
-            collect("lrtactical", () -> LrTacticalSupport.catalog(out, split));
-        }
-        if (WeaponResolver.isSlashBladeLoaded()) {
-            collect("SlashBlade", () -> SlashBladeSupport.catalog(out, server.overworld()));
-        }
-        if (WeaponResolver.isIronsLoaded()) {
-            collect("Iron's Spells", () -> IronsSpellsSupport.catalog(out));
-        }
-        if (WeaponResolver.isArsLoaded()) {
-            collect("Ars Nouveau", () -> ArsNouveauSupport.catalog(out));
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            collect(adapter.catalogName(), () -> adapter.catalog(server, split, out));
         }
         collect("vanilla", () -> collectItems(out, split));
 
@@ -188,15 +169,15 @@ public final class WeaponCatalog {
             if (resolved == null) {
                 continue;
             }
-            String provider = resolved.providerId();
-            if (!WeaponKeys.PROVIDER_VANILLA_MELEE.equals(provider) && !WeaponKeys.PROVIDER_BOW.equals(provider)) {
+            SourceAdapter adapter = SourceRegistry.get(resolved.providerId());
+            if (adapter == null || !adapter.catalogFromItems()) {
                 continue;
             }
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             if (!id.equals(resolved.weaponId())) {
                 continue;
             }
-            out.add(new Entry(resolved, () -> List.of(new ItemStack(item))));
+            out.add(new Entry(resolved, () -> List.of(adapter.catalogStack(item))));
         }
     }
 }

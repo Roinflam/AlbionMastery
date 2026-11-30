@@ -5,13 +5,15 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
-import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
+import com.flameforge.albionmastery.weapon.source.KillXpGroup;
+import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import javax.annotation.Nullable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -21,8 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import net.minecraft.core.registries.BuiltInRegistries;
+import javax.annotation.Nullable;
 /**
  * 击杀经验的统一入口。
  *
@@ -348,9 +349,12 @@ public final class MasteryExperienceHook {
         double offhandRatio = MasteryConfig.COMMON.offhandXpRatio.get();
         groups.add(new XpGroup(handWeapons(player.getMainHandItem()), 1.0D));
         groups.add(new XpGroup(handWeapons(player.getOffhandItem()), offhandRatio));
-        if (WeaponResolver.isIronsLoaded()) {
-            ResolvedWeapon selected = IronsSpellsSupport.selectedSpell(player);
-            groups.add(new XpGroup(selected == null ? List.of() : List.of(selected), 1.0D));
+        List<KillXpGroup> extra = new ArrayList<>(2);
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            adapter.killXpGroups(player, offhandRatio, extra);
+        }
+        for (KillXpGroup group : extra) {
+            groups.add(new XpGroup(group.weapons(), group.ratio()));
         }
         return groups;
     }
@@ -365,8 +369,10 @@ public final class MasteryExperienceHook {
      * @return 武器列表
      */
     private static List<ResolvedWeapon> handWeapons(ItemStack stack) {
-        if (WeaponResolver.isIronsLoaded() && IronsSpellsSupport.isSpellbook(stack)) {
-            return List.of();
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            if (adapter.excludeFromHandXp(stack)) {
+                return List.of();
+            }
         }
         return WeaponResolver.resolveAll(stack);
     }

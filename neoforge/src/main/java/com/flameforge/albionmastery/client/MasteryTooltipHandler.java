@@ -6,11 +6,10 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
-import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.client.weapon.ClientWeaponRegistry;
 import com.flameforge.albionmastery.client.weapon.WeaponEntry;
-import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
-import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
+import com.flameforge.albionmastery.client.weapon.ClientSources;
+import com.flameforge.albionmastery.weapon.source.ClientSourceAdapter;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -104,11 +103,13 @@ public final class MasteryTooltipHandler {
         // 铁魔法的法术容器：几个法术就几行「法术名 · Lv · 加成」；新生魔艺的施法物品：当前法术用到的每个符文一行
         List<ResolvedWeapon> parts = List.of();
         boolean ars = false;
-        if (WeaponResolver.isIronsLoaded() && IronsSpellsSupport.isContainer(stack)) {
-            parts = IronsSpellsSupport.resolveAll(stack);
-        } else if (WeaponResolver.isArsLoaded() && ArsNouveauSupport.isCaster(stack)) {
-            parts = ArsNouveauSupport.resolveAll(stack);
-            ars = true;
+        for (ClientSourceAdapter source : ClientSources.all()) {
+            List<ResolvedWeapon> found = source.tooltipParts(stack);
+            if (found != null) {
+                parts = found;
+                ars = source.tooltipPartsAreGlyphs();
+                break;
+            }
         }
         List<Component> spellBlock = new ArrayList<>(parts.size());
         boolean spellTrained = false;

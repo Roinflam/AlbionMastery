@@ -2,10 +2,10 @@ package com.flameforge.albionmastery.client.weapon;
 
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
-import com.flameforge.albionmastery.weapon.WeaponResolver;
+import com.flameforge.albionmastery.weapon.compat.WeaponOverrides;
+import com.flameforge.albionmastery.weapon.source.ClientSourceAdapter;
 import net.minecraft.network.chat.Component;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import com.flameforge.albionmastery.weapon.compat.WeaponOverrides;
+import javax.annotation.Nullable;
 
 /**
  * 客户端武器注册表。
@@ -35,28 +35,10 @@ public final class ClientWeaponRegistry {
     private static final List<IWeaponProvider> PROVIDERS = new ArrayList<>();
 
     static {
-        // 四个来源全是可选依赖，模组缺失时不能触碰它的 Provider，否则会在类加载阶段报错
-        if (WeaponResolver.isTaczLoaded()) {
-            PROVIDERS.add(TaczGunProvider.INSTANCE);
+        // 可选来源只有过了闸门才登记进来，没装的模组碰不到它的 Provider
+        for (ClientSourceAdapter source : ClientSources.all()) {
+            PROVIDERS.add(source.provider());
         }
-        if (WeaponResolver.isIronsArtificeLoaded()) {
-            PROVIDERS.add(IronsArtificeProvider.INSTANCE);
-        }
-        if (WeaponResolver.isLrTacticalLoaded()) {
-            PROVIDERS.add(LrTacticalMeleeProvider.INSTANCE);
-        }
-        if (WeaponResolver.isSlashBladeLoaded()) {
-            PROVIDERS.add(SlashBladeProvider.INSTANCE);
-        }
-        if (WeaponResolver.isIronsLoaded()) {
-            PROVIDERS.add(IronsSpellsProvider.INSTANCE);
-        }
-        if (WeaponResolver.isArsLoaded()) {
-            PROVIDERS.add(ArsNouveauProvider.INSTANCE);
-        }
-        // 通用剑类只用原版类，永远可用；排最后，和解析器里的顺序一致
-        PROVIDERS.add(VanillaMeleeProvider.INSTANCE);
-        PROVIDERS.add(BowProvider.INSTANCE);
     }
 
     /** 上一次构建出来的来源列表。 */

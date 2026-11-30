@@ -9,6 +9,10 @@ import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
+import com.flameforge.albionmastery.weapon.source.Attribution;
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
+import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import com.mojang.authlib.GameProfile;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.damage.SpellDamageSource;
@@ -202,6 +206,7 @@ final class BaselineDamage {
                     invokeAll(join, new EntityJoinLevelEvent(e, level, false));
                 }
                 ResolvedWeapon verdict = DamageAttribution.weaponFor(player, source);
+                VERDICT.add(verdictLine(kind.label() + " | " + hand.label(), source, victim, player));
                 row.append(" | ").append(verdict == null ? "-" : verdict.weaponKey())
                         .append(" | ").append(DamageAttribution.isMeleeSwing(player, source) ? "swing" : "-");
                 for (int i = 0; i < hurt.size(); i++) {
@@ -216,6 +221,28 @@ final class BaselineDamage {
         data.clear();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         return out;
+    }
+
+    private static final List<String> VERDICT = new ArrayList<>();
+
+    /** 每一行的裁决：特化认的武器归哪个来源、哪些来源的战斗处理器会动。只有 S1b 之后的代码导得出。 */
+    static List<String> verdictTable() {
+        List<String> out = new ArrayList<>();
+        out.add("# row: kind | hand | attribution provider=weapon | handledBy[...]");
+        out.addAll(VERDICT);
+        return out;
+    }
+
+    private static String verdictLine(String head, DamageSource source, LivingEntity victim, FakePlayer player) {
+        Attribution a = DamageVerdict.attribution(source, victim, player);
+        List<String> handled = new ArrayList<>();
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            if (DamageVerdict.handledBy(adapter.providerId(), source, victim, player)) {
+                handled.add(adapter.providerId());
+            }
+        }
+        return head + " | " + (a == null ? "-" : a.providerId() + "=" + (a.weapon() == null ? "-" : a.weapon().weaponKey()))
+                + " | handledBy" + handled;
     }
 
     private static String once(MasteryData data, FakePlayer player, LivingEntity victim, DamageSource source, Kind kind,

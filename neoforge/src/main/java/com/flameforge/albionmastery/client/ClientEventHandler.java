@@ -5,10 +5,8 @@ import com.flameforge.albionmastery.client.rank.RankCeremony;
 import com.flameforge.albionmastery.client.rank.RankEmblem;
 import com.flameforge.albionmastery.client.screen.MasteryPalette;
 import com.flameforge.albionmastery.client.screen.MasteryScreen;
+import com.flameforge.albionmastery.client.weapon.ClientSources;
 import com.flameforge.albionmastery.config.MasteryConfig;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.config.ModConfigEvent;
-import com.flameforge.albionmastery.weapon.WeaponResolver;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +14,7 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
@@ -60,10 +59,8 @@ public final class ClientEventHandler {
         public static void onClientTick(ClientTickEvent.Post event) {
             // 施法倍速的补挂要每 tick 走，开着界面时别人也在施法，不能跟着下面的提前返回一起跳过
             CastSpeedSync.tick();
-            // 换弹动作的实测倍速同理。这一行会碰 TACZ 的类，没装 TACZ 时不能让它执行到
-            if (WeaponResolver.isTaczLoaded()) {
-                ReloadAnimSync.tick();
-            }
+            // 各来源自己的每 tick 补挂（TACZ 换弹动作的实测倍速）同理
+            ClientSources.tickAll();
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.player == null || minecraft.screen != null) {
                 return;
@@ -86,9 +83,7 @@ public final class ClientEventHandler {
         @SubscribeEvent
         public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
             CastSpeedSync.clear();
-            if (WeaponResolver.isTaczLoaded()) {
-                ReloadAnimSync.clear();
-            }
+            ClientSources.clearAll();
             ClientMasteryCache.reset();
             RankCeremony.clear();
         }

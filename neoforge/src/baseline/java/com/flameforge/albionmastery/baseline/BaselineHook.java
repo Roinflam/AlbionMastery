@@ -47,6 +47,7 @@ public final class BaselineHook {
         run(summary, out, "mixins.txt", BaselineMixins::export);
         run(summary, out, "resolve-split.txt", () -> BaselineDamage.resolveSplitTable(server));
         run(summary, out, "damage-ext.txt", () -> BaselineDamage.damageExtTable(server));
+        run(summary, out, "verdict.txt", BaselineDamage::verdictTable);
         try {
             Files.write(out.resolve("summary.txt"), summary, StandardCharsets.UTF_8);
         } catch (IOException e) {

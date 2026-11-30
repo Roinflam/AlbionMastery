@@ -8,15 +8,16 @@ import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
+import com.flameforge.albionmastery.weapon.compat.BowSupport;
+import com.flameforge.albionmastery.weapon.source.SourceAdapter;
+import com.flameforge.albionmastery.weapon.source.SourceRegistry;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-
-import com.flameforge.albionmastery.weapon.compat.BowSupport;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -83,9 +84,11 @@ public final class SpecMoveSpeed {
         String provider = weapon == null ? "" : weapon.providerId();
         apply(player, Attributes.MOVEMENT_SPEED, MODIFIER_ID, values.moveSpeed());
         // 吃原版攻速属性的近战走这条：攻击间隔倍率 0.75 = 攻速 x(1/0.75)。
-        // 哪些来源吃这套属性由 WeaponKeys 那张表说了算，新增来源只要登记一次，
+        // 哪些来源吃这套属性由各来源的适配器说了算，新增来源只要登记一次，
         // 不会再出现「匠魂被漏在外面、攻速特化是空操作」那种改了一半的情况
-        boolean vanillaMelee = WeaponKeys.usesVanillaMeleeAttributes(provider);
+        SourceAdapter adapter = SourceRegistry.get(provider);
+        boolean vanillaMelee = adapter != null ? adapter.usesVanillaMeleeAttributes()
+                : WeaponKeys.usesVanillaMeleeAttributes(provider);
         apply(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID,
                 vanillaMelee ? speedOf(values.attackInterval()) : 1.0D);
         // 攻击距离同理只给吃原版属性的那几个来源：近战附属用自己的判定盒，

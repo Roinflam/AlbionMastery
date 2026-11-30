@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.event;
 
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
@@ -359,6 +360,9 @@ public final class BowCombatHandler {
         }
         LivingEntity target = event.getEntity();
         if (target == player || event.getAmount() <= 0.0F) {
+            return;
+        }
+        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_BOW, event.getSource(), target, player)) {
             return;
         }
         ResolvedWeapon weapon = BowSupport.fromArrow(arrow);
