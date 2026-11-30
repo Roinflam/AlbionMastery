@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.event;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import mods.flammpfeil.slashblade.slasharts.SlashArts;
 import net.minecraft.resources.ResourceLocation;
@@ -52,7 +52,7 @@ public final class SlashBladeChargeActionHandler {
                     .findVirtual(SlashBladeEvent.ChargeActionEvent.class, name, MethodType.methodType(returnType))
                     .asType(MethodType.methodType(returnType, SlashBladeEvent.ChargeActionEvent.class));
         } catch (ReflectiveOperationException | LinkageError exception) {
-            AlbionMastery.LOGGER.debug("SlashBlade ChargeActionEvent has no {}()", name, exception);
+            AmMod.LOGGER.debug("SlashBlade ChargeActionEvent has no {}()", name, exception);
             return null;
         }
     }

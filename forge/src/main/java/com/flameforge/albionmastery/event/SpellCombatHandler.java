@@ -188,7 +188,7 @@ public final class SpellCombatHandler {
         ResolvedWeapon weapon = IronsSpellsSupport.ofSpell(spell);
         SpecializationValues spec = SpecializationEffects.forWeapon(event.getEntity(), weapon);
         if (MasteryConfig.COMMON.debugLogging.get()) {
-            com.flameforge.albionmastery.AlbionMastery.LOGGER.info(
+            com.flameforge.albionmastery.AmMod.LOGGER.info(
                     "[albionmastery] 施法事件: {} 来源 {} 端 {} 法力倍率 {} 双重施法 {}",
                     spellId, event.getCastSource(), event.getEntity().level().isClientSide() ? "客户端" : "服务端",
                     spec.manaCost(), spec.doubleCast());
@@ -272,7 +272,7 @@ public final class SpellCombatHandler {
         PENDING_CASTS.add(new PendingCast(player, spell, event.getSpellLevel(), slot,
                 player.level().getGameTime() + DOUBLE_CAST_DELAY_TICKS, 0));
         if (MasteryConfig.COMMON.debugLogging.get()) {
-            com.flameforge.albionmastery.AlbionMastery.LOGGER.info("[albionmastery] 双重施法排队: {} 玩家 {} 概率 {}",
+            com.flameforge.albionmastery.AmMod.LOGGER.info("[albionmastery] 双重施法排队: {} 玩家 {} 概率 {}",
                     spell.getSpellResource(), player.getGameProfile().getName(), spec.doubleCast());
         }
     }
@@ -325,12 +325,12 @@ public final class SpellCombatHandler {
                     ECHO_COOLDOWN_SKIP.put(player.getUUID(), new EchoRecord(pending.spell(), now + ECHO_COOLDOWN_WINDOW));
                 }
                 if (MasteryConfig.COMMON.debugLogging.get()) {
-                    com.flameforge.albionmastery.AlbionMastery.LOGGER.info(
+                    com.flameforge.albionmastery.AmMod.LOGGER.info(
                             "[albionmastery] 双重施法补放: {} 玩家 {} 结果 {}",
                             pending.spell().getSpellResource(), player.getGameProfile().getName(), started);
                 }
             } catch (Exception exception) {
-                com.flameforge.albionmastery.AlbionMastery.LOGGER.warn("双重施法补放失败: {}",
+                com.flameforge.albionmastery.AmMod.LOGGER.warn("双重施法补放失败: {}",
                         pending.spell().getSpellResource(), exception);
             } finally {
                 ECHO_CASTING.remove(player.getUUID());

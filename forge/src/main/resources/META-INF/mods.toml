@@ -107,6 +107,42 @@ The mastery system is inspired by the Destiny Board of Albion Online, and the ra
     ordering="AFTER"
     side="BOTH"
 
+# 下面几个来源两个平台都有，代码在 shared/<来源>/
+[[dependencies.${mod_id}]]
+    modId="spell_engine"
+    mandatory=false
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="simplyswords"
+    mandatory=false
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="bettercombat"
+    mandatory=false
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="pointblank"
+    mandatory=false
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="superbwarfare"
+    mandatory=false
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
 # 本模组的 Mixin，每个来源一份；来源没启用时对应的 Mixin 由 AlbionMixinPlugin 跳过
 [[mixins]]
 config="${mod_id}.mixins.json"
@@ -122,3 +158,21 @@ config="${mod_id}.irons.mixins.json"
 
 [[mixins]]
 config="${mod_id}.slashblade.mixins.json"
+
+[[mixins]]
+config="${mod_id}.spellengine.mixins.json"
+
+[[mixins]]
+config="${mod_id}.simplyswords.mixins.json"
+
+[[mixins]]
+config="${mod_id}.bettercombat.mixins.json"
+
+[[mixins]]
+config="${mod_id}.tacz.shared.mixins.json"
+
+[[mixins]]
+config="${mod_id}.pointblank.mixins.json"
+
+[[mixins]]
+config="${mod_id}.superbwarfare.mixins.json"

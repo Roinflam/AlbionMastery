@@ -1,7 +1,7 @@
 package com.flameforge.albionmastery.client.weapon;
 
 import com.flameforge.albionmastery.platform.Platform;
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.client.ClientMasteryCache;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
@@ -117,7 +117,7 @@ public final class LrTacticalMeleeProvider implements IWeaponProvider {
             ItemStack stack = index.createItemStack();
             return stack == null ? ItemStack.EMPTY : stack;
         } catch (Exception | LinkageError exception) {
-            AlbionMastery.LOGGER.debug("构建近战武器图标失败: {}", index.getId(), exception);
+            AmMod.LOGGER.debug("构建近战武器图标失败: {}", index.getId(), exception);
             return ItemStack.EMPTY;
         }
     }

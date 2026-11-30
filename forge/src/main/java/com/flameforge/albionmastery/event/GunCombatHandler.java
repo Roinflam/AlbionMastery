@@ -2,7 +2,7 @@ package com.flameforge.albionmastery.event;
 
 import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import com.flameforge.albionmastery.platform.Platform;
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.MasteryData;

@@ -22,8 +22,9 @@ dependencies {
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     // 提供和 Forge 同名的 ForgeConfigSpec；Forge 自带，Fabric 版由内嵌的 Forge Config API Port 提供
     compileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common:${rootProject.fcap_version}"
-    // Cloth 的 common 构件是中间名编的，普通 compileOnly 拿到的签名对不上 Mojang 名
-    modCompileOnly("me.shedaniel.cloth:cloth-config:${rootProject.cloth_config_version}") {
+    // Cloth 的 common 构件是中间名编的，又不带 fabric.mod.json，Loom 不把它当模组、不重映射，
+    // 拿到的签名对不上 Mojang 名。改用 Fabric 构件：同一套类，Loom 会映射成 Mojang 名
+    modCompileOnly("me.shedaniel.cloth:cloth-config-fabric:${rootProject.cloth_config_version}") {
         transitive = false
     }
 }

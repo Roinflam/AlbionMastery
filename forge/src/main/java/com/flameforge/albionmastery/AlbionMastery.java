@@ -1,5 +1,10 @@
 package com.flameforge.albionmastery;
 
+import com.flameforge.albionmastery.compat.bettercombat.BetterCombatRegistration;
+import com.flameforge.albionmastery.compat.pointblank.PointBlankRegistration;
+import com.flameforge.albionmastery.compat.simplyswords.SimplySwordsRegistration;
+import com.flameforge.albionmastery.compat.spellengine.SpellEngineRegistration;
+import com.flameforge.albionmastery.compat.superbwarfare.SuperbWarfareRegistration;
 import com.flameforge.albionmastery.dev.DevMixinAudit;
 import com.flameforge.albionmastery.platform.forge.ForgeConfigs;
 import com.flameforge.albionmastery.event.registration.ArsNouveauRegistration;
@@ -21,7 +26,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLLoader;
 import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import com.flameforge.albionmastery.platform.forge.ForgePlatformAttributes;
 
 /**
@@ -42,10 +46,10 @@ import com.flameforge.albionmastery.platform.forge.ForgePlatformAttributes;
 public class AlbionMastery {
 
     /** 模组 ID。 */
-    public static final String MOD_ID = "albionmastery";
+    public static final String MOD_ID = AmMod.MOD_ID;
 
     /** 日志。 */
-    public static final Logger LOGGER = LoggerFactory.getLogger("AlbionMastery");
+    public static final Logger LOGGER = AmMod.LOGGER;
 
     /**
      * 模组构造：注册配置与网络通道。
@@ -59,7 +63,7 @@ public class AlbionMastery {
         // 模组列表里的配置按钮（Cloth Config 界面）；界面类引用客户端类，专用服务端不加载
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> com.flameforge.albionmastery.client.screen.MasteryConfigScreen::register);
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> com.flameforge.albionmastery.client.AmClientEntry::init);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> com.flameforge.albionmastery.entry.forge.ForgeClientEvents::init);
 
         ForgePlatformAttributes.register(modBus);
         NetworkHandler.register();
@@ -75,6 +79,13 @@ public class AlbionMastery {
         SweetMagicRegistration.register();
         TinkersRegistration.register();
         FtbQuestsRegistration.register();
+        // 两个平台都有的来源，登记在 shared/<来源>/ 里
+        SpellEngineRegistration.register();
+        SimplySwordsRegistration.register();
+        BetterCombatRegistration.register();
+        com.flameforge.albionmastery.compat.tacz.TaczRegistration.register();
+        PointBlankRegistration.register();
+        SuperbWarfareRegistration.register();
 
         // 开发环境专用：强制加载全部 Mixin 目标，核对注入器有没有打上（打包后的 jar 里不登记）
         if (!FMLLoader.isProduction()) {

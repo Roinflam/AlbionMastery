@@ -1,7 +1,8 @@
 package com.flameforge.albionmastery.entry.forge;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.client.AmClientEntry;
+import com.flameforge.albionmastery.client.CastSpeedSync;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -22,10 +23,18 @@ import net.minecraftforge.fml.event.config.ModConfigEvent;
 /**
  * Forge 总线上的客户端订阅，转调 {@link AmClientEntry}。
  */
-@Mod.EventBusSubscriber(modid = AlbionMastery.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = AmMod.MOD_ID, value = Dist.CLIENT)
 public final class ForgeClientEvents {
 
     private ForgeClientEvents() {
+    }
+
+    /** 模组构造阶段由入口在客户端调一次。 */
+    public static void init() {
+        // 施法倍速的补挂原先排在各来源 tick 之前，挂成第一个钩子保持先后
+        AmClientEntry.addTickHook(CastSpeedSync::tick);
+        AmClientEntry.addClearHook(CastSpeedSync::clear);
+        AmClientEntry.init();
     }
 
     @SubscribeEvent
@@ -58,7 +67,7 @@ public final class ForgeClientEvents {
         AmClientEntry.onScreenRenderPost(event.getGuiGraphics());
     }
 
-    @Mod.EventBusSubscriber(modid = AlbionMastery.MOD_ID, value = Dist.CLIENT,
+    @Mod.EventBusSubscriber(modid = AmMod.MOD_ID, value = Dist.CLIENT,
             bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class ModBus {
 

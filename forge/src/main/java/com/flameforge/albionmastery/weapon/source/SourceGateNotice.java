@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.weapon.source;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -36,13 +36,13 @@ public final class SourceGateNotice {
         for (SourceStatus status : SourceGate.unsupported()) {
             SourceRule rule = status.rule();
             switch (status.reason()) {
-                case VERSION_UNREADABLE -> AlbionMastery.LOGGER.warn(
+                case VERSION_UNREADABLE -> AmMod.LOGGER.warn(
                         "{}（{}）的版本号 {} 无法识别，该来源不启用；支持的版本：{}",
                         rule.displayName(), rule.modId(), status.rawVersion(), rule.rangeText());
-                case PROBE_MISSING -> AlbionMastery.LOGGER.warn(
+                case PROBE_MISSING -> AmMod.LOGGER.warn(
                         "{}（{}）{} 不是受支持的发行版（缺少 {}），该来源不启用",
                         rule.displayName(), rule.modId(), status.rawVersion(), String.join(", ", rule.probes()));
-                default -> AlbionMastery.LOGGER.warn(
+                default -> AmMod.LOGGER.warn(
                         "{}（{}）{} 不在支持范围内，该来源不启用；支持的版本：{}",
                         rule.displayName(), rule.modId(), status.rawVersion(), rule.rangeText());
             }

@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.platform.forge;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
 import com.flameforge.albionmastery.platform.PlatformAttributes;
 import net.minecraft.world.entity.EntityType;
@@ -18,7 +18,7 @@ import java.util.UUID;
 public final class ForgePlatformAttributes implements PlatformAttributes {
 
     private static final DeferredRegister<Attribute> REGISTRY =
-            DeferredRegister.create(ForgeRegistries.ATTRIBUTES, AlbionMastery.MOD_ID);
+            DeferredRegister.create(ForgeRegistries.ATTRIBUTES, AmMod.MOD_ID);
 
     private static final RegistryObject<Attribute> DRAW_SPEED = register(SpecVisualAttributes.DRAW_SPEED);
     private static final RegistryObject<Attribute> MELEE_SPEED = register(SpecVisualAttributes.MELEE_SPEED);

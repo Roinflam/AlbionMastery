@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.entry.forge;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.entry.AmEntry;
 import com.flameforge.albionmastery.platform.forge.MasteryCapability;
 import com.flameforge.albionmastery.mastery.MasteryData;
@@ -35,10 +35,10 @@ import net.minecraftforge.fml.common.Mod;
  * Forge 总线上的订阅，一个事件一个优先级只订一次，转调 {@link AmEntry}。
  * 优先级和拆分前各处理器上的一致：受伤事件 HIGH 是攻击方加伤，LOW 是受击方特化。
  */
-@Mod.EventBusSubscriber(modid = AlbionMastery.MOD_ID)
+@Mod.EventBusSubscriber(modid = AmMod.MOD_ID)
 public final class ForgeEvents {
 
-    private static final ResourceLocation CAP_ID = new ResourceLocation(AlbionMastery.MOD_ID, "mastery");
+    private static final ResourceLocation CAP_ID = new ResourceLocation(AmMod.MOD_ID, "mastery");
 
     private ForgeEvents() {
     }
@@ -184,7 +184,7 @@ public final class ForgeEvents {
         AmEntry.onServerStopped();
     }
 
-    @Mod.EventBusSubscriber(modid = AlbionMastery.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+    @Mod.EventBusSubscriber(modid = AmMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class ModBus {
 
         private ModBus() {

@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.client.weapon;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
@@ -118,7 +118,7 @@ public final class TaczGunProvider implements IWeaponProvider {
                 return stack;
             }
         } catch (Exception | LinkageError exception) {
-            AlbionMastery.LOGGER.debug("构建枪械图标失败，回退到手动方式: {}", gunId, exception);
+            AmMod.LOGGER.debug("构建枪械图标失败，回退到手动方式: {}", gunId, exception);
         }
 
         Item item = BuiltInRegistries.ITEM.get(MODERN_KINETIC_GUN);

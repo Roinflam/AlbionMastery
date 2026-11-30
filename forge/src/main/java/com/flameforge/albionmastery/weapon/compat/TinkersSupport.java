@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
 
 /**
@@ -225,7 +225,7 @@ public final class TinkersSupport {
                 }
             } catch (Exception exception) {
                 // 匠魂版本换了接口就退回普通物品，顶多是图标难看，不该让界面崩掉
-                AlbionMastery.LOGGER.debug("取匠魂展示物品失败：{}", item, exception);
+                AmMod.LOGGER.debug("取匠魂展示物品失败：{}", item, exception);
             }
         }
         return new ItemStack(item);

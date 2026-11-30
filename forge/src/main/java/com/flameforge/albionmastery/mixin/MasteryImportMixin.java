@@ -1,6 +1,6 @@
 package com.flameforge.albionmastery.mixin;
 
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.platform.PlatformData;
 import net.minecraft.nbt.CompoundTag;
@@ -29,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerPlayer.class)
 public abstract class MasteryImportMixin {
 
-    private static final String MASTERY_KEY = AlbionMastery.MOD_ID + ":mastery";
+    private static final String MASTERY_KEY = AmMod.MOD_ID + ":mastery";
 
     @Inject(method = "readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("TAIL"), allow = 1)
     private void albionmastery$importOtherPlatforms(CompoundTag tag, CallbackInfo ci) {
@@ -51,12 +51,12 @@ public abstract class MasteryImportMixin {
         ServerPlayer self = (ServerPlayer) (Object) this;
         MasteryData data = PlatformData.get().mastery(self);
         if (data == null) {
-            AlbionMastery.LOGGER.warn("Found {} mastery data for {} but the capability is missing; not imported",
+            AmMod.LOGGER.warn("Found {} mastery data for {} but the capability is missing; not imported",
                     from, self.getGameProfile().getName());
             return;
         }
         data.deserializeNBT(found.copy());
-        AlbionMastery.LOGGER.info("Imported mastery data from {} for {}: {} weapons, {} specializations",
+        AmMod.LOGGER.info("Imported mastery data from {} for {}: {} weapons, {} specializations",
                 from, self.getGameProfile().getName(), data.getWeaponsView().size(), data.getSpecializationsView().size());
     }
 }

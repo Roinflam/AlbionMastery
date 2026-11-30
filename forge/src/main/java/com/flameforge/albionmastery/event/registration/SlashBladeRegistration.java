@@ -1,10 +1,10 @@
 package com.flameforge.albionmastery.event.registration;
 
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSourceAdapter;
-import com.flameforge.albionmastery.client.weapon.ClientSources;
+import com.flameforge.albionmastery.client.weapon.ClientSourceFactories;
 import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.source.SourceRegistry;
-import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.event.SlashBladeChargeActionHandler;
 import com.flameforge.albionmastery.event.SlashBladeCombatHandler;
 import com.flameforge.albionmastery.event.SlashBladeSlashArtHandler;
@@ -28,7 +28,7 @@ public final class SlashBladeRegistration {
         }
         SourceRegistry.register(new SlashBladeSourceAdapter());
         if (Platform.get().isClient()) {
-            SourceRegistry.registerClient(ClientSources::slashBlade);
+            SourceRegistry.registerClient(ClientSourceFactories::slashBlade);
         }
         MinecraftForge.EVENT_BUS.register(SlashBladeCombatHandler.class);
 
@@ -47,13 +47,13 @@ public final class SlashBladeRegistration {
             }
         }
         if (!slashArt) {
-            AlbionMastery.LOGGER.warn("[albionmastery] 未找到拔刀剑的拔刀技事件（版本档 {}），拔刀技伤害倍率不生效", tier);
+            AmMod.LOGGER.warn("[albionmastery] 未找到拔刀剑的拔刀技事件（版本档 {}），拔刀技伤害倍率不生效", tier);
         }
 
         if (hasEvent("AddProudSoulEvent")) {
             MinecraftForge.EVENT_BUS.register(SlashBladeSoulHandler.class);
         } else {
-            AlbionMastery.LOGGER.warn("[albionmastery] 未找到拔刀剑的刀魂事件，刀魂获取倍率不生效");
+            AmMod.LOGGER.warn("[albionmastery] 未找到拔刀剑的刀魂事件，刀魂获取倍率不生效");
         }
     }
 

@@ -1,7 +1,7 @@
 package com.flameforge.albionmastery.event.registration;
 
 import com.flameforge.albionmastery.weapon.compat.TaczSourceAdapter;
-import com.flameforge.albionmastery.client.weapon.ClientSources;
+import com.flameforge.albionmastery.client.weapon.ClientSourceFactories;
 import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import com.flameforge.albionmastery.event.GunCombatHandler;
@@ -18,7 +18,7 @@ public final class TaczRegistration {
         if (SourceGate.isEnabled(SourceGateRules.TACZ)) {
             SourceRegistry.register(new TaczSourceAdapter());
             if (Platform.get().isClient()) {
-                SourceRegistry.registerClient(ClientSources::tacz);
+                SourceRegistry.registerClient(ClientSourceFactories::tacz);
             }
             MinecraftForge.EVENT_BUS.register(GunCombatHandler.class);
         }
