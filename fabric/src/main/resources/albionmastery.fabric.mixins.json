@@ -16,6 +16,7 @@
     "fabric.PlayerHooksMixin",
     "fabric.ServerLevelMixin",
     "fabric.ServerLoginPacketListenerAccessor",
+    "fabric.ServerLoginPacketListenerMixin",
     "fabric.ServerPlayerMixin"
   ],
   "injectors": {
