@@ -636,7 +636,7 @@
   "msg.albionmastery.simply_swords_moved.breakthrough": "Simply Swords weapons now have their own mastery source. Breakthrough points for %s have been refunded. Please reassign them",
   "msg.albionmastery.simply_swords_moved.override": "Simply Swords weapons now have their own mastery source. The individual specializations of %s weapon(s) have been removed. Please configure them again under the new source",
   "msg.albionmastery.simply_swords_moved.both": "Simply Swords weapons now have their own mastery source. Breakthrough points for %s have been refunded and the individual specializations of %s weapon(s) have been removed. Please reassign them",
-  "msg.albionmastery.simply_swords_moved.sources": "Merging Simply Swords weapon records lowered your mastery rank, so all points spent in %s were refunded. Please reassign them",
+  "msg.albionmastery.simply_swords_moved.sources": "Merging Simply Swords weapon records lowered your mastery rank, so all mod points spent in %s and the breakthroughs in all its types were refunded. Please reassign them",
   "msg.albionmastery.simply_swords_moved.separator": ", ",
   "msg.albionmastery.spec_upgraded": "%s upgraded to Lv%s",
   "msg.albionmastery.spec_broke_through": "%s broke through to ★%s",

@@ -636,7 +636,7 @@
   "msg.albionmastery.simply_swords_moved.breakthrough": "简易刀剑的武器已改归独立来源，%s 的突破点已返还，请重新分配",
   "msg.albionmastery.simply_swords_moved.override": "简易刀剑的武器已改归独立来源，%s 件武器原有的独立特化已取消，请在新来源下重新配置",
   "msg.albionmastery.simply_swords_moved.both": "简易刀剑的武器已改归独立来源，%s 的突破点已返还，%s 件武器原有的独立特化已取消，请重新分配",
-  "msg.albionmastery.simply_swords_moved.sources": "简易刀剑的武器记录合并后段位下降，「%s」的改装点已全部退回，请重新分配",
+  "msg.albionmastery.simply_swords_moved.sources": "简易刀剑的武器记录合并后段位下降，「%s」的改装点和各类型的突破已全部退回，请重新分配",
   "msg.albionmastery.simply_swords_moved.separator": "、",
   "msg.albionmastery.spec_upgraded": "「%s」升到 Lv%s",
   "msg.albionmastery.spec_broke_through": "「%s」突破到 ★%s",
