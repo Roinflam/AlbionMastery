@@ -7,6 +7,7 @@ import com.flameforge.albionmastery.compat.pointblank.PointBlankRegistration;
 import com.flameforge.albionmastery.compat.simplyswords.SimplySwordsRegistration;
 import com.flameforge.albionmastery.compat.slashblade.SlashBladeRegistration;
 import com.flameforge.albionmastery.compat.spellengine.SpellEngineRegistration;
+import com.flameforge.albionmastery.compat.superbwarfare.SuperbWarfareRegistration;
 import com.flameforge.albionmastery.compat.tacz.TaczRegistration;
 import com.flameforge.albionmastery.compat.tinkers.TinkersRegistration;
 import com.flameforge.albionmastery.config.MasteryConfig;
@@ -67,6 +68,7 @@ public final class AlbionMasteryFabric implements ModInitializer {
         TinkersRegistration.register();
         SlashBladeRegistration.register();
         SlashBladeFabricRegistration.register();
+        SuperbWarfareRegistration.register();
 
         FabricEvents.register();
     }

@@ -27,7 +27,8 @@
     "albionmastery.simplyswords.mixins.json",
     "albionmastery.bettercombat.mixins.json",
     "albionmastery.tacz.shared.mixins.json",
-    "albionmastery.pointblank.mixins.json"
+    "albionmastery.pointblank.mixins.json",
+    "albionmastery.superbwarfare.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${fabric_loader_min}",
@@ -47,6 +48,7 @@
     "tacz": "*",
     "pointblank": "*",
     "tconstruct": "*",
-    "slashblade": "*"
+    "slashblade": "*",
+    "superbwarfare": "*"
   }
 }

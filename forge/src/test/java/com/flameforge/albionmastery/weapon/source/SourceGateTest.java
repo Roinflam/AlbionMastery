@@ -121,6 +121,31 @@ class SourceGateTest {
     }
 
     @Test
+    void superbWarfareVersionWithGamePrefix() {
+        FakeEnvironment env = install();
+        env.versions.put("superbwarfare", "0.8.9.2");
+        env.classes.add("com.atsuishio.superbwarfare.api.event.ShootEvent");
+        assertEquals("t08892", SourceGate.tier(SourceGateRules.SUPERB_WARFARE));
+
+        env = install();
+        env.platform = "fabric";
+        env.versions.put("superbwarfare", "1.20.1-0.8.9.2-08a12e7fa2");
+        env.classes.add("com.atsuishio.superbwarfare.api.event.ShootEvent");
+        assertTrue(SourceGate.isEnabled(SourceGateRules.SUPERB_WARFARE));
+        assertEquals("t08892", SourceGate.tier(SourceGateRules.SUPERB_WARFARE));
+        assertTrue(SourceGateMixins.shouldApply("com.atsuishio.superbwarfare.event.GunEventHandler",
+                "com.flameforge.albionmastery.mixin.superbwarfare.SwReloadMixin"));
+
+        env = install();
+        env.platform = "fabric";
+        env.versions.put("superbwarfare", "1.20.1-0.8.9.1-2b217fd6fc");
+        env.classes.add("com.atsuishio.superbwarfare.api.event.ShootEvent");
+        assertEquals("t0889", SourceGate.tier(SourceGateRules.SUPERB_WARFARE));
+        assertFalse(SourceGateMixins.shouldApply("com.atsuishio.superbwarfare.event.GunEventHandler",
+                "com.flameforge.albionmastery.mixin.superbwarfare.SwReloadMixin"));
+    }
+
+    @Test
     void taczOnFabricNeedsUpstream120() {
         FakeEnvironment env = install();
         env.platform = "fabric";

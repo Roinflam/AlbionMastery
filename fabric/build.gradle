@@ -3,8 +3,8 @@ plugins {
 }
 
 // FTB 任务、Spell Engine、Simply Swords、Better Combat、TACZ（经 TaCZ: Refabricated）、Point Blank、匠魂（经 Hephaestus）、
-// 拔刀剑（经 SlashBlade: Refabricated）；Superb Warfare 没有 1.20.1 的 Fabric 版，不编
-ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank', 'tinkers', 'slashblade']
+// 拔刀剑（经 SlashBlade: Refabricated）、Superb Warfare（经 Superb Warfare ReFabricated）
+ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank', 'tinkers', 'slashblade', 'superbwarfare']
 
 apply from: rootProject.file('gradle/loader.gradle')
 
@@ -79,7 +79,10 @@ dependencies {
     // 它的枪实现了 GeckoLib 的接口，编译时要能查到父类型
     modCompileOnly('maven.modrinth:geckolib:SD2lOScS') { transitive = false }
 
-    // Spell Engine、Spell Power、Simply Swords 的 Fabric 版是新版 Loom 出的，Loom 1.10 不肯重映射，所以不走 Modrinth Maven：
+    // Superb Warfare ReFabricated 主体是 Kotlin，它的类签名里带 Kotlin 标准库的类型；运行期由 Fabric Language Kotlin 提供
+    compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.1.20'
+
+    // Spell Engine、Spell Power、Simply Swords、Superb Warfare ReFabricated 的 Fabric 版是新版 Loom 出的，Loom 1.10 不肯重映射，所以不走 Modrinth Maven：
     // libs-fabric/ 里放的是去掉清单里 Fabric-Loom 那几行的副本
     // Maven 上没有的第三方模组放根目录 libs-fabric/（不进仓库），只编译用
     def fabricLibs = rootProject.file('libs-fabric')
