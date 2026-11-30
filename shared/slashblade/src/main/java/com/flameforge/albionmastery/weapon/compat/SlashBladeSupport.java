@@ -152,7 +152,7 @@ public final class SlashBladeSupport {
             // 类型和 resolve() 一样取命名空间
             ResolvedWeapon weapon = ResolvedWeapon.of(WeaponKeys.PROVIDER_SLASHBLADE, id, id.getNamespace());
             out.add(new WeaponCatalog.Entry(weapon, () -> {
-                ItemStack stack = definition.getBlade(lookup);
+                ItemStack stack = SlashBladeStates.blade(definition, lookup);
                 return stack == null ? List.of() : List.of(stack);
             }));
         }

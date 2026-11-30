@@ -3,6 +3,8 @@ package com.flameforge.albionmastery.weapon.compat;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateData;
 import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
+import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -30,6 +32,11 @@ public final class SlashBladeStates {
     /** 拔刀剑自己往实体上写数据的地方（击退系数存在这里）。 */
     public static CompoundTag persistentData(Entity entity) {
         return entity.getPersistentData();
+    }
+
+    // 2.0.2～2.0.7 没有无参的 getBlade()，带 HolderLookup.Provider 的重载各版都有
+    public static ItemStack blade(SlashBladeDefinition definition, HolderLookup.Provider lookup) {
+        return definition.getBlade(lookup);
     }
 
     public static ResourceLocation noneCombo() {

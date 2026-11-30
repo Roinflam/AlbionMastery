@@ -92,6 +92,13 @@ public final class SourceGate {
         return env().modVersion(modId) != null;
     }
 
+    /**
+     * 当前平台名，取规则里按平台分的区间用。
+     */
+    public static String platform() {
+        return env().platform();
+    }
+
     public static List<SourceRule> rules() {
         return new ArrayList<>(RULES.values());
     }
@@ -128,7 +135,8 @@ public final class SourceGate {
             return new SourceStatus(rule, SourceStatus.State.UNSUPPORTED, SourceStatus.Reason.VERSION_UNREADABLE,
                     raw, null, null);
         }
-        if (!version.within(rule.min(), rule.maxExclusive())) {
+        String platform = env.platform();
+        if (!version.within(rule.min(platform), rule.maxExclusive(platform))) {
             return new SourceStatus(rule, SourceStatus.State.UNSUPPORTED, SourceStatus.Reason.OUT_OF_RANGE,
                     raw, version, null);
         }

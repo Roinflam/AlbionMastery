@@ -20,6 +20,8 @@ public final class TaczRules {
         return SourceRule.of(SourceGateRules.TACZ, "TACZ")
                 .format(SourceVersion.Format.EMBEDDED_UPSTREAM_OR_LEADING)
                 .supports("1.1.6", null)
+                // Fabric 上是 TaCZ: Refabricated，版本串里嵌着上游版本；shared/tacz 只对着 1.2 写，跟 1.1.x 的移植线不接
+                .supportsOn("fabric", "1.2", null)
                 .tier(TIER_115, "1.1.6", "1.1.8")
                 .tier(TIER_118, "1.1.8", "1.2")
                 .tier(TIER_120, "1.2", null)

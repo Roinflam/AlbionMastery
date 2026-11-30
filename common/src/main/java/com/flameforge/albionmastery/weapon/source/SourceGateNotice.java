@@ -27,18 +27,19 @@ public final class SourceGateNotice {
      */
     public static boolean logUnsupported() {
         List<SourceStatus> unsupported = SourceGate.unsupported();
+        String platform = SourceGate.platform();
         for (SourceStatus status : unsupported) {
             SourceRule rule = status.rule();
             switch (status.reason()) {
                 case VERSION_UNREADABLE -> AmMod.LOGGER.warn(
                         "{}（{}）的版本号 {} 无法识别，该来源不启用；支持的版本：{}",
-                        rule.displayName(), rule.modId(), status.rawVersion(), rule.rangeText());
+                        rule.displayName(), rule.modId(), status.rawVersion(), rule.rangeText(platform));
                 case PROBE_MISSING -> AmMod.LOGGER.warn(
                         "{}（{}）{} 不是受支持的发行版（缺少 {}），该来源不启用",
                         rule.displayName(), rule.modId(), status.rawVersion(), String.join(", ", rule.probes()));
                 default -> AmMod.LOGGER.warn(
                         "{}（{}）{} 不在支持范围内，该来源不启用；支持的版本：{}",
-                        rule.displayName(), rule.modId(), status.rawVersion(), rule.rangeText());
+                        rule.displayName(), rule.modId(), status.rawVersion(), rule.rangeText(platform));
             }
         }
         return !unsupported.isEmpty();
@@ -85,17 +86,20 @@ public final class SourceGateNotice {
     }
 
     private static Component rangeComponent(SourceRule rule) {
-        if (rule.min() != null && rule.maxExclusive() != null) {
+        String platform = SourceGate.platform();
+        SourceVersion min = rule.min(platform);
+        SourceVersion max = rule.maxExclusive(platform);
+        if (min != null && max != null) {
             return Component.translatableWithFallback("albionmastery.source_gate.range.between",
-                    "%s up to, but not including, %s", rule.min().toString(), rule.maxExclusive().toString());
+                    "%s up to, but not including, %s", min.toString(), max.toString());
         }
-        if (rule.min() != null) {
+        if (min != null) {
             return Component.translatableWithFallback("albionmastery.source_gate.range.at_least",
-                    "%s or later", rule.min().toString());
+                    "%s or later", min.toString());
         }
-        if (rule.maxExclusive() != null) {
+        if (max != null) {
             return Component.translatableWithFallback("albionmastery.source_gate.range.below",
-                    "earlier than %s", rule.maxExclusive().toString());
+                    "earlier than %s", max.toString());
         }
         return Component.translatableWithFallback("albionmastery.source_gate.range.any", "any version");
     }

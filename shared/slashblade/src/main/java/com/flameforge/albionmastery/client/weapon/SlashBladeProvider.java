@@ -286,7 +286,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
             return ItemStack.EMPTY;
         }
         try {
-            ItemStack stack = definition.getBlade(level.registryAccess());
+            ItemStack stack = SlashBladeStates.blade(definition, level.registryAccess());
             return stack == null ? ItemStack.EMPTY : stack;
         } catch (Exception | LinkageError exception) {
             AmMod.LOGGER.debug("构建拔刀剑图标失败: {}", definition.getName(), exception);

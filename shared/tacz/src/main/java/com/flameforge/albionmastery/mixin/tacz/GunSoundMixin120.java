@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.mixin.tacz;
 
+import com.flameforge.albionmastery.compat.tacz.TaczSoundMessages;
 import com.flameforge.albionmastery.client.weapon.TaczSoundScaling;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
@@ -125,9 +126,9 @@ public abstract class GunSoundMixin120 {
     // 真正放音的在 lambda 里，包外层方法记倍率，放完（或者枪包没配这个音效、没放）都清掉
     @WrapMethod(method = "playMessageSound(Lcom/tacz/guns/network/message/ServerMessageSound;)V", require = 0)
     private static void albionmastery$messageVolume(ServerMessageSound message, Operation<Void> original) {
-        String name = message.getSoundName();
+        String name = TaczSoundMessages.soundName(message);
         if (SoundManager.SHOOT_3P_SOUND.equals(name) || SoundManager.SILENCE_3P_SOUND.equals(name)) {
-            float factor = message.getVolume() / ALBIONMASTERY$SERVER_SHOOT_VOLUME;
+            float factor = TaczSoundMessages.volume(message) / ALBIONMASTERY$SERVER_SHOOT_VOLUME;
             TaczSoundScaling.setPendingVolume(Float.isFinite(factor) && factor >= 0.0F ? factor : 1.0F);
         }
         try {
