@@ -44,7 +44,7 @@ public final class SpecDescriber {
     private static final Set<String> LOWER_IS_BETTER = Set.of(
             "reloadTime", "attackInterval", "durability", "manaCost", "spellCooldown", "castTime",
             "gunVolume", "recoil", "adsTime", "hipSpread", "aimSpread", "drawTime", "boltTime", "sprintTime",
-            "damageTaken");
+            "damageTaken", "abilityCooldown");
 
     /**
      * 按显示顺序排的纯倍率项。
@@ -56,9 +56,10 @@ public final class SpecDescriber {
             "damage", "summonedDamage", "directDamage", "saDamage",
             "vsPlayerDamage", "vsMobDamage", "armoredDamage", "unarmoredDamage",
             "headShotDamage", "bodyShotDamage", "firstShotDamage", "ricochetDamage", "effectDamage",
+            "abilityDamage",
             "fireRate", "magazine", "reloadTime", "bulletSpeed",
             "recoil", "adsTime", "hipSpread", "aimSpread", "drawTime", "boltTime", "sprintTime",
-            "attackInterval", "reach", "knockback", "drawSpeed", "castTime", "spellCooldown", "manaCost",
+            "attackInterval", "reach", "knockback", "drawSpeed", "castTime", "spellCooldown", "abilityCooldown", "manaCost",
             "damageTaken", "moveSpeed", "gunVolume", "durability", "soulGain", "xpGain");
 
     /** 浮点比较容差。 */

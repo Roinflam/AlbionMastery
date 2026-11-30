@@ -90,6 +90,8 @@ import java.util.function.ToDoubleFunction;
  * @param firstShotDamage      满弹匣打出的第一发的额外倍率（铁枪）
  * @param ricochetDamage       子弹弹射过之后再命中的额外倍率（铁枪）
  * @param effectDamage         改装件附带伤害（爆炸、闪电、魂火）的倍率（铁枪）
+ * @param abilityDamage        独特武器技能伤害倍率，挥砍不吃（简易刀剑）
+ * @param abilityCooldown      独特武器技能冷却倍率，小于 1 更快（简易刀剑）
  */
 public record SpecializationValues(double magazine,
                                    double reloadTime,
@@ -156,7 +158,9 @@ public record SpecializationValues(double magazine,
                                    double blowback,
                                    double firstShotDamage,
                                    double ricochetDamage,
-                                   double effectDamage) {
+                                   double effectDamage,
+                                   double abilityDamage,
+                                   double abilityCooldown) {
 
     /** 全部维度的项名，同时也是网络传输的顺序。改动顺序会破坏兼容性，新项只能追加在末尾。 */
     public static final List<String> KEYS = List.of(
@@ -176,7 +180,8 @@ public record SpecializationValues(double magazine,
             "knockback", "reach", "backstabDamage", "damageTaken", "saDamage", "soulGain",
             "killHeal", "frenzyStep", "frenzyMax", "nearDamage", "farDamage",
             "igniteChance", "slowChance", "weakenChance", "lastRoundDamage",
-            "ricochet", "seeking", "blowback", "firstShotDamage", "ricochetDamage", "effectDamage");
+            "ricochet", "seeking", "blowback", "firstShotDamage", "ricochetDamage", "effectDamage",
+            "abilityDamage", "abilityCooldown");
 
     /** 什么都不改的中性值，用于「制式」以及查不到数值时的兜底。 */
     public static final SpecializationValues NEUTRAL = of(SpecializationValues::defaultOf);
@@ -278,6 +283,8 @@ public record SpecializationValues(double magazine,
             case "firstShotDamage" -> this.firstShotDamage;
             case "ricochetDamage" -> this.ricochetDamage;
             case "effectDamage" -> this.effectDamage;
+            case "abilityDamage" -> this.abilityDamage;
+            case "abilityCooldown" -> this.abilityCooldown;
             default -> defaultOf(key);
         };
     }
@@ -355,7 +362,9 @@ public record SpecializationValues(double magazine,
                 lookup.applyAsDouble("blowback"),
                 lookup.applyAsDouble("firstShotDamage"),
                 lookup.applyAsDouble("ricochetDamage"),
-                lookup.applyAsDouble("effectDamage"));
+                lookup.applyAsDouble("effectDamage"),
+                lookup.applyAsDouble("abilityDamage"),
+                lookup.applyAsDouble("abilityCooldown"));
     }
 
     /**
@@ -396,7 +405,7 @@ public record SpecializationValues(double magazine,
         return switch (key) {
             // 时间类和容量不能是 0，否则「间隔为零」会变成无限连击、容量 0 会永远装不满
             case "reloadTime", "attackInterval", "magazine", "manaCost", "spellCooldown", "castTime",
-                    "adsTime", "drawTime", "boltTime" -> 0.05D;
+                    "adsTime", "drawTime", "boltTime", "abilityCooldown" -> 0.05D;
             // 射速再低也得能开枪；0.2 = 原射速的五分之一
             case "fireRate" -> 0.2D;
             // 弹速夹得紧：太快子弹一 tick 飞穿好几个区块，碰撞会漏
@@ -431,7 +440,7 @@ public record SpecializationValues(double magazine,
                     "killHeal", "frenzyStep", "igniteChance", "slowChance", "weakenChance" -> 1.0D;
             case "frenzyMax" -> 20.0D;
             case "reloadTime", "attackInterval", "magazine", "durability", "critDamage",
-                    "manaCost", "spellCooldown" -> 20.0D;
+                    "manaCost", "spellCooldown", "abilityCooldown" -> 20.0D;
             case "spellLevel" -> 10.0D;
             case "moveSpeed", "gunVolume", "recoil", "castTime",
                     "adsTime", "hipSpread", "aimSpread", "drawTime", "boltTime", "sprintTime" -> 5.0D;

@@ -120,7 +120,9 @@ public final class MasteryConfig {
             Map.entry("blowback", "铁枪开枪时人物后退的力度，叠加在枪本身的人物反冲上（燧发枪自带 0.5）。负数为减少，合计最低为 0"),
             Map.entry("firstShotDamage", "铁枪满弹匣时第一发的伤害倍率，单发枪每发均算首发，只作用于子弹直接命中"),
             Map.entry("ricochetDamage", "铁枪子弹在方块上弹射过之后再命中的伤害倍率"),
-            Map.entry("effectDamage", "铁枪改装件附带伤害的倍率：黑火药装药的爆炸、电击弹芯的闪电、魂火硬币的灵魂伤害"));
+            Map.entry("effectDamage", "铁枪改装件附带伤害的倍率：黑火药装药的爆炸、电击弹芯的闪电、魂火硬币的灵魂伤害"),
+            Map.entry("abilityDamage", "简易刀剑独特武器技能造成的伤害倍率，挥砍伤害不受影响"),
+            Map.entry("abilityCooldown", "简易刀剑独特武器技能冷却时间倍率（0.7 = 快三成）"));
 
     /**
      * 每个特化的数值项，由 {@link #defineSpec} 在构建配置时填入。
@@ -365,6 +367,10 @@ public final class MasteryConfig {
             notes.put(WeaponKeys.PROVIDER_TCONSTRUCT, "匠魂全家（Tinkers' Construct 及其附属）");
             notes.put(WeaponKeys.PROVIDER_SWEETMAGIC, "甜蜜魔法的魔法卷轴");
             notes.put(WeaponKeys.PROVIDER_IRONS_ARTIFICE, "Iron's Arms 'n Artifice（铁枪）的火器");
+            notes.put(WeaponKeys.PROVIDER_SPELL_ENGINE, "Spell Engine（法术引擎）的法术");
+            notes.put(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "Simply Swords（简易刀剑）");
+            notes.put(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "Superb Warfare（卓越前线）的手持枪械");
+            notes.put(WeaponKeys.PROVIDER_POINTBLANK_GUN, "Vic's Point Blank 的枪械");
             return Map.copyOf(notes);
         }
 
@@ -1797,6 +1803,448 @@ public final class MasteryConfig {
                 values.put("killRefill", 0.5D);
                 values.put("frenzyStep", 0.06D);
                 values.put("frenzyMax", 4.0D);
+                values.put("damageTaken", 1.1D);
+            });
+
+            // ── 法术引擎 · 法器 ──
+            defineSpec(builder, Specialization.SE_ARCANE_FOCUS, values -> {
+                values.put("damage", 1.3D);
+                values.put("critChance", 0.1D);
+                values.put("critDamage", 1.5D);
+                values.put("castTime", 1.15D);
+                values.put("spellCooldown", 1.1D);
+            });
+            defineSpec(builder, Specialization.SE_LIGHT_STAFF, values -> {
+                values.put("castTime", 0.7D);
+                values.put("moveSpeed", 1.05D);
+                values.put("damage", 0.88D);
+            });
+
+            // ── 法术引擎 · 符文 ──
+            defineSpec(builder, Specialization.SE_CHRONO_RUNE, values -> {
+                values.put("spellCooldown", 0.72D);
+                values.put("damage", 0.88D);
+            });
+            defineSpec(builder, Specialization.SE_SWIFT_RUNE, values -> {
+                values.put("bulletSpeed", 1.4D);
+                values.put("castTime", 0.92D);
+                values.put("damage", 0.92D);
+            });
+            defineSpec(builder, Specialization.SE_CHAIN_RUNE, values -> {
+                values.put("comboStep", 0.06D);
+                values.put("comboMax", 8.0D);
+                values.put("castTime", 0.92D);
+                values.put("damage", 0.82D);
+            });
+
+            // ── 法术引擎 · 法典 ──
+            defineSpec(builder, Specialization.SE_HUNTER_TOME, values -> {
+                values.put("vsMobDamage", 1.3D);
+                values.put("xpGain", 1.15D);
+                values.put("vsPlayerDamage", 0.8D);
+            });
+            defineSpec(builder, Specialization.SE_DUEL_TOME, values -> {
+                values.put("vsPlayerDamage", 1.4D);
+                values.put("castTime", 0.9D);
+                values.put("vsMobDamage", 0.85D);
+            });
+            defineSpec(builder, Specialization.SE_SCHOLAR_NOTES, values -> {
+                values.put("xpGain", 1.6D);
+                values.put("spellCooldown", 0.95D);
+                values.put("damage", 0.88D);
+            });
+            defineSpec(builder, Specialization.SE_FAR_TOME, values -> {
+                values.put("farDamage", 1.35D);
+                values.put("bulletSpeed", 1.1D);
+                values.put("nearDamage", 0.8D);
+            });
+
+            // ── 法术引擎 · 印记 ──
+            defineSpec(builder, Specialization.SE_EXECUTION_MARK, values -> {
+                values.put("executeDamage", 2.0D);
+                values.put("executeThreshold", 0.3D);
+                values.put("spellCooldown", 0.95D);
+                values.put("freshDamage", 0.8D);
+            });
+            defineSpec(builder, Specialization.SE_SUNDER_MARK, values -> {
+                values.put("armoredDamage", 1.7D);
+                values.put("unarmoredDamage", 0.85D);
+                values.put("castTime", 1.08D);
+            });
+            defineSpec(builder, Specialization.SE_SOUL_MARK, values -> {
+                values.put("lifeSteal", 0.12D);
+                values.put("damage", 0.85D);
+                values.put("spellCooldown", 1.05D);
+            });
+            defineSpec(builder, Specialization.SE_HARVEST_MARK, values -> {
+                values.put("killHeal", 0.08D);
+                values.put("frenzyStep", 0.06D);
+                values.put("frenzyMax", 5.0D);
+                values.put("spellCooldown", 1.1D);
+            });
+            defineSpec(builder, Specialization.SE_BLOOD_MARK, values -> {
+                values.put("desperationDamage", 2.0D);
+                values.put("desperationThreshold", 0.5D);
+                values.put("desperationFloor", 0.25D);
+                values.put("castTime", 0.95D);
+                values.put("damage", 0.88D);
+            });
+
+            // ── 简易刀剑 · 锻造 ──
+            defineSpec(builder, Specialization.SS_HEAVY_FORGING, values -> {
+                values.put("damage", 1.35D);
+                values.put("knockback", 1.4D);
+                values.put("attackInterval", 1.25D);
+                values.put("abilityCooldown", 1.1D);
+            });
+            defineSpec(builder, Specialization.SS_LIGHT_FORGING, values -> {
+                values.put("attackInterval", 0.75D);
+                values.put("moveSpeed", 1.08D);
+                values.put("damage", 0.8D);
+            });
+
+            // ── 简易刀剑 · 刃口 ──
+            defineSpec(builder, Specialization.SS_EXECUTIONER_EDGE, values -> {
+                values.put("executeDamage", 2.0D);
+                values.put("executeThreshold", 0.3D);
+                values.put("freshDamage", 0.8D);
+            });
+            defineSpec(builder, Specialization.SS_SUNDERING_EDGE, values -> {
+                values.put("armoredDamage", 1.75D);
+                values.put("abilityDamage", 1.05D);
+                values.put("unarmoredDamage", 0.8D);
+            });
+            defineSpec(builder, Specialization.SS_FLOWING_EDGE, values -> {
+                values.put("comboStep", 0.06D);
+                values.put("comboMax", 8.0D);
+                values.put("attackInterval", 0.95D);
+                values.put("damage", 0.85D);
+            });
+            defineSpec(builder, Specialization.SS_BLOODLETTER, values -> {
+                values.put("lifeSteal", 0.12D);
+                values.put("damage", 0.85D);
+                values.put("abilityCooldown", 1.08D);
+            });
+
+            // ── 简易刀剑 · 宝石 ──
+            defineSpec(builder, Specialization.SS_RESONANT_GEM, values -> {
+                values.put("abilityDamage", 1.5D);
+                values.put("abilityCooldown", 1.1D);
+                values.put("damage", 0.92D);
+            });
+            defineSpec(builder, Specialization.SS_QUICKENING_GEM, values -> {
+                values.put("abilityCooldown", 0.7D);
+                values.put("abilityDamage", 0.9D);
+            });
+            defineSpec(builder, Specialization.SS_KEEN_GEM, values -> {
+                values.put("critChance", 0.2D);
+                values.put("critDamage", 1.5D);
+                values.put("damage", 0.88D);
+            });
+
+            // ── 简易刀剑 · 握柄 ──
+            defineSpec(builder, Specialization.SS_WEIGHTED_POMMEL, values -> {
+                values.put("attackInterval", 0.85D);
+                values.put("damage", 1.05D);
+                values.put("durability", 1.4D);
+            });
+            defineSpec(builder, Specialization.SS_LONG_HAFT, values -> {
+                values.put("reach", 1.18D);
+                values.put("knockback", 1.15D);
+                values.put("attackInterval", 1.1D);
+            });
+
+            // ── 简易刀剑 · 流派 ──
+            defineSpec(builder, Specialization.SS_DUELIST, values -> {
+                values.put("vsPlayerDamage", 1.4D);
+                values.put("damageTaken", 0.9D);
+                values.put("vsMobDamage", 0.85D);
+            });
+            defineSpec(builder, Specialization.SS_HUNTER, values -> {
+                values.put("vsMobDamage", 1.3D);
+                values.put("abilityDamage", 1.1D);
+                values.put("vsPlayerDamage", 0.8D);
+            });
+            defineSpec(builder, Specialization.SS_SWORD_MANUAL, values -> {
+                values.put("xpGain", 1.6D);
+                values.put("abilityCooldown", 0.95D);
+                values.put("damage", 0.85D);
+            });
+            defineSpec(builder, Specialization.SS_TRIUMPH, values -> {
+                values.put("killHeal", 0.1D);
+                values.put("frenzyStep", 0.05D);
+                values.put("frenzyMax", 3.0D);
+                values.put("attackInterval", 1.1D);
+            });
+
+            // ── 卓越前线 · 弹匣 ──
+            defineSpec(builder, Specialization.SW_EXTENDED_MAG, values -> {
+                values.put("magazine", 1.8D);
+                values.put("killRefill", 0.15D);
+                values.put("reloadTime", 1.4D);
+                values.put("moveSpeed", 0.95D);
+            });
+            defineSpec(builder, Specialization.SW_COMPACT_MAG, values -> {
+                values.put("reloadTime", 0.5D);
+                values.put("moveSpeed", 1.05D);
+                values.put("magazine", 0.6D);
+            });
+            defineSpec(builder, Specialization.SW_DRUM_MAGAZINE, values -> {
+                values.put("magazine", 2.5D);
+                values.put("reloadTime", 2.0D);
+                values.put("moveSpeed", 0.88D);
+            });
+            defineSpec(builder, Specialization.SW_BOTTOM_LOAD, values -> {
+                values.put("lastRoundDamage", 1.6D);
+                values.put("magazine", 0.9D);
+            });
+
+            // ── 卓越前线 · 弹药 ──
+            defineSpec(builder, Specialization.SW_HEAVY_AMMO, values -> {
+                values.put("damage", 2.0D);
+                values.put("magazine", 0.5D);
+                values.put("reloadTime", 1.6D);
+                values.put("recoil", 1.3D);
+                values.put("fireRate", 0.85D);
+            });
+            defineSpec(builder, Specialization.SW_HOLLOW_POINT, values -> {
+                values.put("executeDamage", 2.2D);
+                values.put("executeThreshold", 0.35D);
+                values.put("freshDamage", 0.75D);
+                values.put("armoredDamage", 0.85D);
+            });
+            defineSpec(builder, Specialization.SW_ARMOR_PIERCING, values -> {
+                values.put("armoredDamage", 1.8D);
+                values.put("unarmoredDamage", 0.8D);
+            });
+            defineSpec(builder, Specialization.SW_SOFT_POINT, values -> {
+                values.put("unarmoredDamage", 1.4D);
+                values.put("bodyShotDamage", 1.15D);
+                values.put("armoredDamage", 0.7D);
+            });
+            defineSpec(builder, Specialization.SW_SIPHON_ROUNDS, values -> {
+                values.put("lifeSteal", 0.1D);
+                values.put("damage", 0.85D);
+                values.put("magazine", 0.85D);
+            });
+            defineSpec(builder, Specialization.SW_INCENDIARY, values -> {
+                values.put("igniteChance", 0.3D);
+                values.put("damage", 0.9D);
+            });
+
+            // ── 卓越前线 · 枪口 ──
+            defineSpec(builder, Specialization.SW_MATCH_BARREL, values -> {
+                values.put("headShotDamage", 2.0D);
+                values.put("aimSpread", 0.7D);
+                values.put("bodyShotDamage", 0.75D);
+            });
+            defineSpec(builder, Specialization.SW_SUPPRESSOR, values -> {
+                values.put("gunVolume", 0.3D);
+                values.put("critChance", 0.12D);
+                values.put("critDamage", 1.5D);
+                values.put("damage", 0.88D);
+            });
+            defineSpec(builder, Specialization.SW_MUZZLE_BRAKE, values -> {
+                values.put("recoil", 0.6D);
+                values.put("hipSpread", 0.8D);
+                values.put("gunVolume", 1.5D);
+                values.put("damage", 0.95D);
+            });
+
+            // ── 卓越前线 · 枪机 ──
+            defineSpec(builder, Specialization.SW_RAPID_CYCLE, values -> {
+                values.put("fireRate", 1.3D);
+                values.put("recoil", 1.3D);
+                values.put("hipSpread", 1.25D);
+                values.put("aimSpread", 1.15D);
+            });
+            defineSpec(builder, Specialization.SW_HEAVY_BUFFER, values -> {
+                values.put("damage", 1.3D);
+                values.put("recoil", 0.7D);
+                values.put("fireRate", 0.75D);
+            });
+            defineSpec(builder, Specialization.SW_STRAIGHT_PULL, values -> {
+                values.put("boltTime", 0.5D);
+                values.put("reloadTime", 0.85D);
+                values.put("recoil", 1.15D);
+            });
+
+            // ── 卓越前线 · 枪身 ──
+            defineSpec(builder, Specialization.SW_TACTICAL_GRIP, values -> {
+                values.put("recoil", 0.8D);
+                values.put("hipSpread", 0.8D);
+                values.put("moveSpeed", 0.97D);
+            });
+            defineSpec(builder, Specialization.SW_MARKSMAN_STOCK, values -> {
+                values.put("aimSpread", 0.4D);
+                values.put("recoil", 0.85D);
+                values.put("hipSpread", 1.5D);
+                values.put("moveSpeed", 0.93D);
+            });
+
+            // ── 卓越前线 · 训练 ──
+            defineSpec(builder, Specialization.SW_POINT_SHOOTING, values -> {
+                values.put("hipSpread", 0.4D);
+                values.put("moveSpeed", 1.05D);
+                values.put("aimSpread", 1.35D);
+            });
+            defineSpec(builder, Specialization.SW_VETERAN_MANUAL, values -> {
+                values.put("xpGain", 1.8D);
+                values.put("reloadTime", 0.9D);
+                values.put("damage", 0.9D);
+            });
+            defineSpec(builder, Specialization.SW_BREACHER, values -> {
+                values.put("nearDamage", 1.5D);
+                values.put("moveSpeed", 1.05D);
+                values.put("farDamage", 0.7D);
+            });
+            defineSpec(builder, Specialization.SW_LONGSHOT, values -> {
+                values.put("farDamage", 1.4D);
+                values.put("aimSpread", 0.9D);
+                values.put("nearDamage", 0.75D);
+            });
+
+            // ── 卓越前线 · 装具 ──
+            defineSpec(builder, Specialization.SW_BANDOLIER, values -> {
+                values.put("killRefill", 0.5D);
+                values.put("reloadTime", 0.9D);
+                values.put("moveSpeed", 0.95D);
+            });
+            defineSpec(builder, Specialization.SW_BALLISTIC_PLATE, values -> {
+                values.put("damageTaken", 0.8D);
+                values.put("moveSpeed", 0.9D);
+            });
+            defineSpec(builder, Specialization.SW_ADRENALINE, values -> {
+                values.put("frenzyStep", 0.08D);
+                values.put("frenzyMax", 5.0D);
+                values.put("killHeal", 0.05D);
+                values.put("damageTaken", 1.1D);
+            });
+
+            // ── Point Blank 枪械 · 弹匣 ──
+            defineSpec(builder, Specialization.PB_EXTENDED_MAG, values -> {
+                values.put("magazine", 1.8D);
+                values.put("reloadTime", 1.4D);
+                values.put("drawTime", 1.1D);
+            });
+            defineSpec(builder, Specialization.PB_COMPACT_MAG, values -> {
+                values.put("reloadTime", 0.5D);
+                values.put("drawTime", 0.8D);
+                values.put("moveSpeed", 1.05D);
+                values.put("magazine", 0.6D);
+            });
+            defineSpec(builder, Specialization.PB_DRUM_MAGAZINE, values -> {
+                values.put("magazine", 2.5D);
+                values.put("reloadTime", 2.0D);
+                values.put("drawTime", 1.3D);
+                values.put("moveSpeed", 0.88D);
+            });
+
+            // ── Point Blank 枪械 · 弹药 ──
+            defineSpec(builder, Specialization.PB_HEAVY_AMMO, values -> {
+                values.put("damage", 2.0D);
+                values.put("magazine", 0.5D);
+                values.put("reloadTime", 1.6D);
+                values.put("fireRate", 0.8D);
+            });
+            defineSpec(builder, Specialization.PB_HOLLOW_POINT, values -> {
+                values.put("executeDamage", 2.2D);
+                values.put("executeThreshold", 0.35D);
+                values.put("freshDamage", 0.75D);
+                values.put("armoredDamage", 0.85D);
+            });
+            defineSpec(builder, Specialization.PB_ARMOR_PIERCING, values -> {
+                values.put("armoredDamage", 1.8D);
+                values.put("unarmoredDamage", 0.8D);
+            });
+            defineSpec(builder, Specialization.PB_SOFT_POINT, values -> {
+                values.put("unarmoredDamage", 1.4D);
+                values.put("bodyShotDamage", 1.15D);
+                values.put("armoredDamage", 0.7D);
+            });
+            defineSpec(builder, Specialization.PB_SIPHON_ROUNDS, values -> {
+                values.put("lifeSteal", 0.1D);
+                values.put("damage", 0.85D);
+                values.put("magazine", 0.85D);
+            });
+            defineSpec(builder, Specialization.PB_INCENDIARY, values -> {
+                values.put("igniteChance", 0.3D);
+                values.put("damage", 0.9D);
+            });
+
+            // ── Point Blank 枪械 · 枪口 ──
+            defineSpec(builder, Specialization.PB_MATCH_BARREL, values -> {
+                values.put("headShotDamage", 2.0D);
+                values.put("aimSpread", 0.7D);
+                values.put("bodyShotDamage", 0.75D);
+            });
+            defineSpec(builder, Specialization.PB_EXTENDED_BARREL, values -> {
+                values.put("aimSpread", 0.75D);
+                values.put("damage", 1.05D);
+                values.put("hipSpread", 1.15D);
+                values.put("drawTime", 1.15D);
+            });
+
+            // ── Point Blank 枪械 · 枪机 ──
+            defineSpec(builder, Specialization.PB_RAPID_CYCLE, values -> {
+                values.put("fireRate", 1.3D);
+                values.put("hipSpread", 1.3D);
+                values.put("aimSpread", 1.2D);
+            });
+            defineSpec(builder, Specialization.PB_HEAVY_BUFFER, values -> {
+                values.put("damage", 1.3D);
+                values.put("aimSpread", 0.9D);
+                values.put("fireRate", 0.75D);
+            });
+
+            // ── Point Blank 枪械 · 枪身 ──
+            defineSpec(builder, Specialization.PB_TACTICAL_GRIP, values -> {
+                values.put("hipSpread", 0.75D);
+                values.put("aimSpread", 0.9D);
+                values.put("drawTime", 1.15D);
+            });
+            defineSpec(builder, Specialization.PB_MARKSMAN_STOCK, values -> {
+                values.put("aimSpread", 0.4D);
+                values.put("hipSpread", 1.5D);
+                values.put("moveSpeed", 0.93D);
+            });
+
+            // ── Point Blank 枪械 · 训练 ──
+            defineSpec(builder, Specialization.PB_POINT_SHOOTING, values -> {
+                values.put("hipSpread", 0.4D);
+                values.put("moveSpeed", 1.05D);
+                values.put("aimSpread", 1.35D);
+            });
+            defineSpec(builder, Specialization.PB_VETERAN_MANUAL, values -> {
+                values.put("xpGain", 1.8D);
+                values.put("reloadTime", 0.9D);
+                values.put("damage", 0.9D);
+            });
+            defineSpec(builder, Specialization.PB_BREACHER, values -> {
+                values.put("nearDamage", 1.5D);
+                values.put("moveSpeed", 1.05D);
+                values.put("farDamage", 0.7D);
+            });
+            defineSpec(builder, Specialization.PB_LONGSHOT, values -> {
+                values.put("farDamage", 1.4D);
+                values.put("aimSpread", 0.9D);
+                values.put("nearDamage", 0.75D);
+            });
+
+            // ── Point Blank 枪械 · 装具 ──
+            defineSpec(builder, Specialization.PB_QUICKDRAW, values -> {
+                values.put("drawTime", 0.3D);
+                values.put("moveSpeed", 1.03D);
+                values.put("damage", 0.93D);
+            });
+            defineSpec(builder, Specialization.PB_BALLISTIC_PLATE, values -> {
+                values.put("damageTaken", 0.8D);
+                values.put("moveSpeed", 0.9D);
+            });
+            defineSpec(builder, Specialization.PB_ADRENALINE, values -> {
+                values.put("frenzyStep", 0.08D);
+                values.put("frenzyMax", 5.0D);
+                values.put("killHeal", 0.05D);
                 values.put("damageTaken", 1.1D);
             });
 
