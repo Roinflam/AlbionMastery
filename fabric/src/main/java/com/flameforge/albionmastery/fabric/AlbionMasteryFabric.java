@@ -13,6 +13,7 @@ import com.flameforge.albionmastery.fabric.compat.TaczFabricRegistration;
 import com.flameforge.albionmastery.mastery.rank.MasteryRankTracker;
 import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.platform.fabric.FabricConfigBackups;
+import com.flameforge.albionmastery.platform.fabric.FabricConfigFiles;
 import com.flameforge.albionmastery.platform.fabric.FabricPlatform;
 import com.flameforge.albionmastery.platform.fabric.FabricPlatformAttributes;
 import com.flameforge.albionmastery.weapon.source.SourceGateFabric;
@@ -32,6 +33,7 @@ public final class AlbionMasteryFabric implements ModInitializer {
 
         // 配置库登记时当场读文件，回调要先挂；CLIENT 那份只在客户端入口登记
         FabricConfigBackups.snapshot();
+        FabricConfigFiles.prepareCommon();
         ModConfigEvents.loading(AmMod.MOD_ID).register(config -> {
             if (config.getSpec() == MasteryConfig.COMMON_SPEC) {
                 MasteryConfigEvents.onCommonLoaded();
