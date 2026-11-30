@@ -1,11 +1,12 @@
 package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.AMIds;
-import com.flameforge.albionmastery.client.rank.RankCeremony;
 import com.flameforge.albionmastery.mastery.rank.MasteryRank;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import javax.annotation.Nullable;
 
 /**
  * 段位晋升（S2C）：让客户端在屏幕正上方播晋升动画。
@@ -59,6 +60,19 @@ public class S2CMasteryRankUpPacket implements CustomPacketPayload {
         return new S2CMasteryRankUpPacket(oldRank, newRank, initial);
     }
 
+    /** 客户端收到后排队播放晋升动画；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(int oldRank, int newRank, boolean initial);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：交给客户端排队播放。只会在客户端被调用。
      *
@@ -66,7 +80,10 @@ public class S2CMasteryRankUpPacket implements CustomPacketPayload {
      * @param context 网络上下文
      */
     public static void handle(S2CMasteryRankUpPacket packet, IPayloadContext context) {
-        RankCeremony.enqueue(packet.oldRank, packet.newRank, packet.initial);
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(packet.oldRank, packet.newRank, packet.initial);
+        }
     }
 
     @Override

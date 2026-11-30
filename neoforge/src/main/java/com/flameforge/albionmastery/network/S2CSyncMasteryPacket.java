@@ -1,10 +1,9 @@
 package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.AMIds;
-import com.flameforge.albionmastery.client.ClientMasteryCache;
 import com.flameforge.albionmastery.config.MasteryConfig;
-import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.config.SpecRules;
+import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.spec.SpecPoints;
 import com.flameforge.albionmastery.mastery.spec.Specialization;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
@@ -14,6 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 /**
  * 全量同步包（S2C）。
@@ -197,6 +197,21 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
         return new S2CSyncMasteryPacket(snapshot, weapons, types, overalls, specializations, study, progress);
     }
 
+    /** 客户端收到后写入客户端缓存；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(MasteryConfig.Snapshot snapshot, Map<String, WeaponSync> weapons, Map<String, Long> types,
+                    Map<String, Long> overalls, Map<String, String> specializations, double studyMultiplier,
+                    SpecProgress progress);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：写入客户端缓存。只登记成服→客，只会在客户端被调用，专用服务端不会加载客户端类。
      *
@@ -204,8 +219,10 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
      * @param context 网络上下文
      */
     public static void handle(S2CSyncMasteryPacket packet, IPayloadContext context) {
-        ClientMasteryCache.acceptFullSync(packet.snapshot, packet.weapons, packet.types, packet.overalls,
-                packet.specializations, packet.studyMultiplier, packet.progress);
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(packet.snapshot, packet.weapons, packet.types, packet.overalls, packet.specializations, packet.studyMultiplier, packet.progress);
+        }
     }
 
     private static void writeMap(FriendlyByteBuf buf, Map<String, Long> map) {

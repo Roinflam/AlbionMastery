@@ -1,7 +1,6 @@
 package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.AMIds;
-import com.flameforge.albionmastery.client.ClientLeaderboardHandler;
 import com.flameforge.albionmastery.leaderboard.LeaderboardPeriod;
 import com.flameforge.albionmastery.leaderboard.LeaderboardRow;
 import com.flameforge.albionmastery.leaderboard.LeaderboardSort;
@@ -10,9 +9,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * 排行榜回包（S2C）。
@@ -170,6 +169,21 @@ public class S2CLeaderboardPacket implements CustomPacketPayload {
                 total, query, matched);
     }
 
+    /** 客户端收到后交给排行榜界面；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(Status status, boolean periodsEnabled, LeaderboardPeriod period, LeaderboardSort sort,
+                    List<LeaderboardRow> rows, @Nullable int[] ranks, int selfRank,
+                    @Nullable LeaderboardRow selfRow, int total, String query, int matched);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：交给客户端的排行榜界面。只会在客户端被调用。
      *
@@ -177,9 +191,10 @@ public class S2CLeaderboardPacket implements CustomPacketPayload {
      * @param context 网络上下文
      */
     public static void handle(S2CLeaderboardPacket packet, IPayloadContext context) {
-        ClientLeaderboardHandler.acceptRows(packet.status, packet.periodsEnabled,
-                packet.period, packet.sort, packet.rows, packet.ranks, packet.selfRank, packet.selfRow,
-                packet.total, packet.query, packet.matched);
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(packet.status, packet.periodsEnabled, packet.period, packet.sort, packet.rows, packet.ranks, packet.selfRank, packet.selfRow, packet.total, packet.query, packet.matched);
+        }
     }
 
     @Override

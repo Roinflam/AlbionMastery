@@ -1,7 +1,6 @@
 package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.AMIds;
-import com.flameforge.albionmastery.client.ClientMasteryCache;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -9,6 +8,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 /**
  * 增量同步包（S2C）。
@@ -81,6 +81,20 @@ public class S2CUpdateMasteryPacket implements CustomPacketPayload {
         return new S2CUpdateMasteryPacket(weapons, readMap(buf, true), readMap(buf, false));
     }
 
+    /** 客户端收到后写入客户端缓存；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(Map<String, S2CSyncMasteryPacket.WeaponSync> weapons, Map<String, Long> types,
+                    Map<String, Long> overalls);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：写入客户端缓存。只会在客户端被调用。
      *
@@ -88,7 +102,10 @@ public class S2CUpdateMasteryPacket implements CustomPacketPayload {
      * @param context 网络上下文
      */
     public static void handle(S2CUpdateMasteryPacket packet, IPayloadContext context) {
-        ClientMasteryCache.acceptDelta(packet.weapons, packet.types, packet.overalls);
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(packet.weapons, packet.types, packet.overalls);
+        }
     }
 
     private static void writeMap(FriendlyByteBuf buf, Map<String, Long> map) {

@@ -1,45 +1,38 @@
 package com.flameforge.albionmastery.event;
 
-import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
+import com.flameforge.albionmastery.event.damage.LivingDamageEvent;
+import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
+import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
 import com.flameforge.albionmastery.mastery.spec.FrenzyTracker;
+import com.flameforge.albionmastery.mastery.spec.MeleeSwingTracker;
 import com.flameforge.albionmastery.mastery.spec.SpecKnockback;
 import com.flameforge.albionmastery.mastery.spec.SpecMoveSpeed;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
 import com.flameforge.albionmastery.mastery.spec.SpecializationManager;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
-import com.flameforge.albionmastery.weapon.compat.IronsSpellsSupport;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import com.flameforge.albionmastery.event.damage.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
-import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
 import javax.annotation.Nullable;
-import com.flameforge.albionmastery.mastery.spec.MeleeSwingTracker;
-
-
-import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * 特化里那些<b>不是「乘在伤害上」</b>的效果，集中放在这里：
  * <ul>
@@ -58,7 +51,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * <p>全部只在服务端生效：吸血改的是血量、补弹改的是物品 NBT、移速改的是属性，
  * 这三样都会自动同步到客户端，客户端不需要再算一遍。
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID)
 public final class SpecializationCombatHandler {
 
     private SpecializationCombatHandler() {
@@ -73,27 +65,24 @@ public final class SpecializationCombatHandler {
      *
      * <p>武器按伤害的来路认（见 {@link DamageAttribution}）：法术按法术、箭按射它的弓、子弹按开枪的枪、
      * 挥砍按主手的近战武器。
-     *
-     * @param event 伤害事件
      */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onLivingDamage(LivingDamageEvent event) {
-        if (event.isCanceled() || event.getAmount() <= 0.0F) {
+    public static void onLivingDamage(LivingEntity victim, DamageSource source, float amount) {
+        if (amount <= 0.0F) {
             return;
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
             return;
         }
-        LivingEntity target = event.getEntity();
+        LivingEntity target = victim;
         if (target == player || !target.isAlive()) {
             return;
         }
         // 横扫余伤 / 溅射不触发命中特效：一刀扫五个怪不该点燃五次、吸五份血
-        if (DamageAttribution.isSplashHit(player, event.getSource(), target)) {
+        if (DamageAttribution.isSplashHit(player, source, target)) {
             return;
         }
         // 按伤害本身的来路认武器（法术、箭、子弹、挥砍），认不出的（荆棘、爆炸之类）不触发任何特化效果
-        SpecializationValues values = valuesFor(player, event.getSource());
+        SpecializationValues values = valuesFor(player, source);
         if (values == null) {
             return;
         }
@@ -102,7 +91,7 @@ public final class SpecializationCombatHandler {
             return;
         }
         // 回血量按目标剩余血量封顶：一枪 200 伤害打在 20 血的怪身上，不该回 200 血的 10%
-        float effective = Math.min(event.getAmount(), target.getHealth());
+        float effective = Math.min(amount, target.getHealth());
         float heal = (float) (effective * values.lifeSteal());
         if (heal > 0.0F && player.getHealth() < player.getMaxHealth()) {
             specHeal(player, heal);
@@ -188,20 +177,17 @@ public final class SpecializationCombatHandler {
      * 击杀：按击杀用的那件武器的特化回血、叠嗜战。
      *
      * <p>武器的认法和吸血一样，见 {@link DamageAttribution}。
-     *
-     * @param event 死亡事件
      */
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.isCanceled() || !(event.getSource().getEntity() instanceof ServerPlayer player)
-                || player.isSpectator() || event.getEntity() == player) {
+    public static void onLivingDeath(LivingEntity victim, DamageSource source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)
+                || player.isSpectator() || victim == player) {
             return;
         }
         // 被横扫余伤带走的怪不算这一刀杀的：连杀回血和嗜战层数都按真正点中的那个目标算
-        if (DamageAttribution.isSplashHit(player, event.getSource(), event.getEntity())) {
+        if (DamageAttribution.isSplashHit(player, source, victim)) {
             return;
         }
-        SpecializationValues values = valuesFor(player, event.getSource());
+        SpecializationValues values = valuesFor(player, source);
         if (values == null) {
             return;
         }
@@ -216,30 +202,24 @@ public final class SpecializationCombatHandler {
      *
      * <p>这个事件在主手物品的数据有任何变化时都会触发（枪械开一枪弹药数变了也算），
      * 所以重算那边做了「值没变就不动属性」的判断，这里不用再节流。
-     *
-     * @param event 装备变化事件
      */
-    @SubscribeEvent
-    public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
-        if (event.getSlot() != EquipmentSlot.MAINHAND) {
+    public static void onEquipmentChange(LivingEntity entity, EquipmentSlot slot) {
+        if (slot != EquipmentSlot.MAINHAND) {
             return;
         }
-        if (event.getEntity() instanceof ServerPlayer player) {
+        if (entity instanceof ServerPlayer player) {
             SpecMoveSpeed.refresh(player);
         }
     }
 
     /**
      * 定期清理过期的连击记录。
-     *
-     * @param event 服务端 tick 事件
      */
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
-        if (event.getServer() == null) {
+    public static void onServerTickEnd(@Nullable MinecraftServer server) {
+        if (server == null) {
             return;
         }
-        long gameTime = event.getServer().overworld().getGameTime();
+        long gameTime = server.overworld().getGameTime();
         ComboTracker.tick(gameTime);
         FrenzyTracker.tick(gameTime);
         SpecKnockback.clear();
@@ -248,18 +228,17 @@ public final class SpecializationCombatHandler {
 
     /**
      * 击退：按命中时登记的特化倍率缩放（登记在各来源的战斗处理器里做，见 {@link SpecKnockback}）。
-     *
-     * @param event 击退事件
      */
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onKnockBack(LivingKnockBackEvent event) {
-        if (event.isCanceled() || event.getEntity().level().isClientSide()) {
-            return;
+    public static float onKnockBack(LivingEntity entity, float strength) {
+        float result = strength;
+        if (entity.level().isClientSide()) {
+            return result;
         }
-        double factor = SpecKnockback.factorFor(event.getEntity());
+        double factor = SpecKnockback.factorFor(entity);
         if (factor != 1.0D) {
-            event.setStrength((float) (event.getStrength() * factor));
+            result = (float) (strength * factor);
         }
+        return result;
     }
 
     /**
@@ -267,30 +246,26 @@ public final class SpecializationCombatHandler {
      *
      * <p>用 {@code LivingHurtEvent}（护甲结算之前），和攻击方的加成走同一阶段，语义是「这一下打得没那么疼」，
      * 而不是「无视护甲再减一截」。优先级放低，让攻击方的加成先算完。
-     *
-     * @param event 受伤事件
      */
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onPlayerHurt(LivingHurtEvent event) {
-        if (event.isCanceled() || event.getAmount() <= 0.0F
-                || !(event.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
-            return;
+    public static float onPlayerHurt(LivingEntity victim, DamageSource source, float amount) {
+        float result = amount;
+        if (amount <= 0.0F
+                || !(victim instanceof ServerPlayer player) || player.isSpectator()) {
+            return result;
         }
         SpecializationValues values = currentValues(player, player.getMainHandItem());
         if (values == null || values.damageTaken() == 1.0D) {
-            return;
+            return result;
         }
-        event.setAmount((float) (event.getAmount() * values.damageTaken()));
+        result = (float) (amount * values.damageTaken());
+        return result;
     }
 
     /**
      * 玩家下线：清掉他的连击记录和移速修饰符。
-     *
-     * @param event 下线事件
      */
-    @SubscribeEvent
-    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+    public static void onPlayerLoggedOut(Player entity) {
+        if (entity instanceof ServerPlayer player) {
             ComboTracker.forget(player.getUUID());
             FrenzyTracker.forget(player.getUUID());
             SpecMoveSpeed.remove(player);
@@ -299,11 +274,8 @@ public final class SpecializationCombatHandler {
 
     /**
      * 服务端关闭时整体清空，别让静态表攥着实体引用。
-     *
-     * @param event 关服事件
      */
-    @SubscribeEvent
-    public static void onServerStopping(ServerStoppingEvent event) {
+    public static void onServerStopping() {
         ComboTracker.clear();
         FrenzyTracker.clear();
         MeleeSwingTracker.clear();

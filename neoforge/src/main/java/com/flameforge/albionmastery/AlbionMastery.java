@@ -71,6 +71,7 @@ public class AlbionMastery {
             // 1.20.1 是 DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> MasteryConfigScreen::register)；
             // 1.21.1 登记配置界面要用本模组的容器（registerExtensionPoint），所以把容器传进去
             com.flameforge.albionmastery.client.screen.MasteryConfigScreen.register(container);
+            com.flameforge.albionmastery.client.AmClientEntry.init();
         }
 
         modBus.addListener(this::onConfigLoading);

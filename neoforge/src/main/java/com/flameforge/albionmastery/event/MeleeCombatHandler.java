@@ -1,28 +1,23 @@
 package com.flameforge.albionmastery.event;
 
-import com.flameforge.albionmastery.weapon.source.DamageVerdict;
-import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
-import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.config.SpecializationValues;
+import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
+import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
+import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
 import com.flameforge.albionmastery.mastery.spec.SpecKnockback;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
-
-import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * 近战伤害处理。
  *
@@ -42,7 +37,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
  *
  * <p>击杀奖励不在这里发，统一由 {@link KillRewardHandler} 按生物实际掉落的经验值处理。
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID)
 public final class MeleeCombatHandler {
 
     private MeleeCombatHandler() {
@@ -50,34 +44,30 @@ public final class MeleeCombatHandler {
 
     /**
      * 玩家直接命中造成伤害时，按专精等级放大伤害并发放经验。
-     *
-     * @param event 受伤事件
      */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onLivingHurt(LivingHurtEvent event) {
-        DamageSource source = event.getSource();
+    public static float onLivingHurt(LivingEntity victim, DamageSource source, float amount) {
+        float result = amount;
         if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
-            return;
+            return result;
         }
         // 关键守卫：只处理玩家亲手挥出去的那一下。直接来源是玩家本人还不够——
         // 铁魔法不少法术、新生魔艺的全部伤害、荆棘反伤，直接来源也是他本人，得再看伤害类型
         if (!DamageAttribution.isMeleeSwing(player, source)) {
-            return;
+            return result;
         }
 
-        float amount = event.getAmount();
         if (amount <= 0.0F) {
-            return;
+            return result;
         }
 
-        LivingEntity target = event.getEntity();
+        LivingEntity target = victim;
         if (target == player || !target.isAlive()) {
-            return;
+            return result;
         }
         // 横扫余伤和模组的溅射伤害不算一次挥砍：不然一刀扫到五个怪，
         // 专精倍率就乘了五遍、经验也发了五份（见 MeleeSwingTracker）
         if (DamageAttribution.isSplashHit(player, source, target)) {
-            return;
+            return result;
         }
         // 关掉「打玩家给经验」只是不给经验，伤害加成和特化照常生效，和枪械那边一致
         boolean giveXp = !(target instanceof Player) || MasteryConfig.COMMON.xpFromPlayerDamage.get();
@@ -85,27 +75,27 @@ public final class MeleeCombatHandler {
         ItemStack stack = player.getMainHandItem();
         ResolvedWeapon weapon = WeaponResolver.resolve(stack);
         if (weapon == null) {
-            return;
+            return result;
         }
         // 拔刀剑的伤害由 SlashBladeCombatHandler 在 DoSlashEvent 里处理。
         // 它的挥砍大多经由 EntitySlashEffect 等实体命中，本来就走不到这里，
         // 但普通左键攻击有可能走到，不排除掉就会双倍加成
         if (WeaponKeys.PROVIDER_SLASHBLADE.equals(weapon.providerId())) {
-            return;
+            return result;
         }
         // 拿着法术书 / 法杖抡人不是施法，拿着弓弩空手打人、用枪托砸人也不是射击，
         // 拿魔法卷轴敲人更不是：这些武器的专精和特化（重型弹药 2.2 倍之类）都不该算在这一下上。
         // 写成「只认近战来源」而不是「排除这几个来源」：以后新增的远程来源默认就不会漏进来
         if (!WeaponKeys.isMeleeProvider(weapon.providerId())) {
-            return;
+            return result;
         }
         if (!DamageVerdict.handledBy(weapon.providerId(), source, target, player)) {
-            return;
+            return result;
         }
 
         MasteryData data = MasteryHelper.get(player);
         if (data == null) {
-            return;
+            return result;
         }
 
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
@@ -129,10 +119,10 @@ public final class MeleeCombatHandler {
                 * SpecializationEffects.critMultiplier(spec, player.getRandom())
                 * ComboTracker.hit(player, target, spec);
         if (Math.abs(multiplier - 1.0D) > 1.0E-6D) {
-            event.setAmount((float) (amount * multiplier));
+            result = (float) (amount * multiplier);
         }
         // 击退在伤害之后才结算，先把倍率登记上
         SpecKnockback.mark(target, player.getUUID(), spec.knockback());
-
+        return result;
     }
 }

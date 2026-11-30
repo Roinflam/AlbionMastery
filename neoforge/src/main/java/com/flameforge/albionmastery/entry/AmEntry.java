@@ -1,0 +1,139 @@
+package com.flameforge.albionmastery.entry;
+
+import com.flameforge.albionmastery.event.BowCombatHandler;
+import com.flameforge.albionmastery.event.CommonEventHandler;
+import com.flameforge.albionmastery.event.KillRewardHandler;
+import com.flameforge.albionmastery.event.MeleeCombatHandler;
+import com.flameforge.albionmastery.event.SpecializationCombatHandler;
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+
+/**
+ * 两端和服务端的事件入口。各平台只负责订阅、取参数、转调、把返回值写回事件；
+ * 同一个钩子里几个处理器的先后就是这里的调用顺序，平台那边不能另排。
+ *
+ * <p>只管原版来源和通用逻辑；第三方模组自己的事件由那个来源在平台模块里的处理器直接订阅。
+ */
+public final class AmEntry {
+
+    private AmEntry() {
+    }
+
+    public static void onPlayerAttack(Player player, Entity target) {
+        CommonEventHandler.onAttackEntity(player, target);
+    }
+
+    /** 减伤前、可改数值，整段：先是攻击方各来源的加伤和命中经验，再是受击方的特化。 */
+    public static float onHurt(LivingEntity victim, DamageSource source, float amount) {
+        return onHurtTaken(victim, source, onHurtDealt(victim, source, amount));
+    }
+
+    /** 攻击方各来源的加伤和命中经验（NeoForge 上是本模组受伤事件 HIGH 那一层）。 */
+    public static float onHurtDealt(LivingEntity victim, DamageSource source, float amount) {
+        float result = BowCombatHandler.onArrowHit(victim, source, amount);
+        return MeleeCombatHandler.onLivingHurt(victim, source, result);
+    }
+
+    /** 受击方的特化（NeoForge 上是本模组受伤事件 LOW 那一层）。 */
+    public static float onHurtTaken(LivingEntity victim, DamageSource source, float amount) {
+        return SpecializationCombatHandler.onPlayerHurt(victim, source, amount);
+    }
+
+    /** 吸收之后、扣血之前，只读。 */
+    public static void onDamageFinal(LivingEntity victim, DamageSource source, float amount) {
+        SpecializationCombatHandler.onLivingDamage(victim, source, amount);
+    }
+
+    public static float onKnockback(LivingEntity victim, float strength) {
+        return SpecializationCombatHandler.onKnockBack(victim, strength);
+    }
+
+    /** 死亡：击杀回血、嗜战。 */
+    public static void onDeath(LivingEntity victim, DamageSource source) {
+        SpecializationCombatHandler.onLivingDeath(victim, source);
+    }
+
+    /** 死亡的最后一层：NPC 的击杀经验。 */
+    public static void onDeathFinal(LivingEntity victim, DamageSource source) {
+        KillRewardHandler.onNpcDeath(victim, source);
+    }
+
+    public static void onXpDrop(LivingEntity victim, @Nullable Player attacker, int originalExperience,
+                                int droppedExperience) {
+        KillRewardHandler.onExperienceDrop(victim, attacker, originalExperience, droppedExperience);
+    }
+
+    /** 实体进世界；{@code loadedFromDisk} 为真的是区块读回来的旧实体。 */
+    public static void onEntityJoin(Entity entity, Level level, boolean loadedFromDisk) {
+        BowCombatHandler.onArrowSpawn(entity, level, loadedFromDisk);
+    }
+
+    public static void onArrowLoose(Player player, ItemStack bow) {
+        BowCombatHandler.onArrowLoose(player, bow);
+    }
+
+    public static void onUseItemStart(LivingEntity entity, ItemStack item) {
+        CommonEventHandler.onUseItemStart(entity, item);
+    }
+
+    public static void onUseItemStop(LivingEntity entity, ItemStack item) {
+        CommonEventHandler.onUseItemStop(entity, item);
+    }
+
+    public static void onEquipmentChange(LivingEntity entity, EquipmentSlot slot) {
+        SpecializationCombatHandler.onEquipmentChange(entity, slot);
+    }
+
+    public static void onServerTickEnd(@Nullable MinecraftServer server) {
+        BowCombatHandler.onServerTickEnd();
+        CommonEventHandler.onServerTickEnd(server);
+        SpecializationCombatHandler.onServerTickEnd(server);
+    }
+
+    public static void onPlayerLogin(Player player) {
+        CommonEventHandler.onPlayerLoggedIn(player);
+    }
+
+    public static void onPlayerLogout(Player player) {
+        CommonEventHandler.onPlayerLoggedOut(player);
+        SpecializationCombatHandler.onPlayerLoggedOut(player);
+    }
+
+    public static void onPlayerRespawn(Player player) {
+        CommonEventHandler.onPlayerRespawn(player);
+    }
+
+    public static void onPlayerChangedDimension(Player player) {
+        CommonEventHandler.onPlayerChangedDimension(player);
+    }
+
+    public static void onRegisterCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        CommonEventHandler.onRegisterCommands(dispatcher);
+    }
+
+    /** 数据包同步；{@code target} 为 null 表示重载完成后发给全体。 */
+    public static void onDatapackSync(@Nullable ServerPlayer target) {
+        CommonEventHandler.onDatapackSync(target);
+    }
+
+    public static void onServerStopping() {
+        SpecializationCombatHandler.onServerStopping();
+        DamageVerdict.clear();
+    }
+
+    public static void onServerStopped() {
+        CommonEventHandler.onServerStopped();
+    }
+}

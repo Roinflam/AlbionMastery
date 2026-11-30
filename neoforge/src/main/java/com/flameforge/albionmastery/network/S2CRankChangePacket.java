@@ -1,13 +1,12 @@
 package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.AMIds;
-import com.flameforge.albionmastery.client.ClientLeaderboardHandler;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import javax.annotation.Nullable;
 import java.util.UUID;
+import javax.annotation.Nullable;
 
 /**
  * 总榜前三易主的通知（S2C）。
@@ -74,6 +73,19 @@ public class S2CRankChangePacket implements CustomPacketPayload {
         return new S2CRankChangePacket(newcomer, newcomerName, displacedName, rank);
     }
 
+    /** 客户端收到后弹横幅；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(UUID newcomer, String newcomerName, @Nullable String displacedName, int rank);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：交给客户端弹横幅。只会在客户端被调用。
      *
@@ -81,8 +93,10 @@ public class S2CRankChangePacket implements CustomPacketPayload {
      * @param context 网络上下文
      */
     public static void handle(S2CRankChangePacket packet, IPayloadContext context) {
-        ClientLeaderboardHandler.acceptRankChange(packet.newcomer, packet.newcomerName,
-                packet.displacedName, packet.rank);
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(packet.newcomer, packet.newcomerName, packet.displacedName, packet.rank);
+        }
     }
 
     @Override

@@ -6,33 +6,31 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.leaderboard.MasteryLeaderboard;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryExperienceHook;
-import com.flameforge.albionmastery.mastery.rank.MasteryRankTracker;
-import com.flameforge.albionmastery.mastery.spec.SpecMoveSpeed;
-import com.flameforge.albionmastery.mastery.spec.SpecMigration;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
+import com.flameforge.albionmastery.mastery.rank.MasteryRankTracker;
+import com.flameforge.albionmastery.mastery.spec.MeleeSwingTracker;
+import com.flameforge.albionmastery.mastery.spec.SpecMigration;
+import com.flameforge.albionmastery.mastery.spec.SpecMoveSpeed;
+import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
 import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.network.S2CSyncMasteryPacket;
 import com.flameforge.albionmastery.network.S2CUpdateMasteryPacket;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
+import com.flameforge.albionmastery.weapon.compat.BowSupport;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 
 import java.util.HashMap;
 import java.util.Map;
-import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
-import com.flameforge.albionmastery.weapon.compat.BowSupport;
-import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
-import com.flameforge.albionmastery.mastery.spec.MeleeSwingTracker;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import javax.annotation.Nullable;
 
-import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * 通用（双端）事件处理。
  *
@@ -43,7 +41,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
  *     <li>在登录 / 登出 / 定时刷新时把玩家数据记进全局排行榜</li>
  * </ul>
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID)
 public final class CommonEventHandler {
 
     /** 同步节流用的 tick 计数器。 */
@@ -59,9 +56,8 @@ public final class CommonEventHandler {
      * MOD 总线上的事件处理。
      *
      * <p>{@code EntityAttributeModificationEvent} 是在 MOD 总线上触发的，与本类其余
-     * 游戏总线事件不同，所以单独拆成一个订阅类（总线由 FML 按事件类型自动选）。
+     * 游戏总线事件不同，所以单独放一个类。
      */
-    @EventBusSubscriber(modid = AlbionMastery.MOD_ID)
     public static final class ModBus {
 
         private ModBus() {
@@ -69,10 +65,7 @@ public final class CommonEventHandler {
 
         /**
          * 给玩家加上「动作该放多快」的几个属性。
-         *
-         * @param event 属性补充事件
          */
-        @SubscribeEvent
         public static void onAttributeModification(EntityAttributeModificationEvent event) {
             SpecVisualAttributes.onAttributeModification(event);
         }
@@ -82,58 +75,43 @@ public final class CommonEventHandler {
      * 开始拉弓 / 上弦：按真正在用的那把弓刷新拉弓倍速。
      *
      * <p>上面那条按主手算，副手也能拉弓，所以开始使用的那一刻再按这把弓重挂一次。
-     *
-     * @param event 开始使用事件
      */
-    @SubscribeEvent
-    public static void onUseItemStart(LivingEntityUseItemEvent.Start event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            SpecMoveSpeed.refreshDrawSpeed(player, event.getItem());
+    public static void onUseItemStart(LivingEntity entity, ItemStack item) {
+        if (entity instanceof ServerPlayer player) {
+            SpecMoveSpeed.refreshDrawSpeed(player, item);
         }
     }
 
     /**
      * 停止拉弓：倍速按主手重算回去。
-     *
-     * @param event 停止使用事件
      */
-    @SubscribeEvent
-    public static void onUseItemStop(LivingEntityUseItemEvent.Stop event) {
-        if (event.getEntity() instanceof ServerPlayer player
-                && BowSupport.isBowOrCrossbow(event.getItem())) {
+    public static void onUseItemStop(LivingEntity entity, ItemStack item) {
+        if (entity instanceof ServerPlayer player
+                && BowSupport.isBowOrCrossbow(item)) {
             SpecMoveSpeed.refresh(player);
         }
     }
 
     /**
      * 注册调试 / 管理指令。
-     *
-     * @param event 指令注册事件
      */
-    @SubscribeEvent
-    public static void onRegisterCommands(RegisterCommandsEvent event) {
-        MasteryCommand.register(event.getDispatcher());
+    public static void onRegisterCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        MasteryCommand.register(dispatcher);
     }
 
     /**
      * 数据包重载（{@code /reload}）后丢掉服务端武器清单的缓存：拔刀剑的定义就在数据包里。
-     *
-     * @param event 数据包同步事件，重载完成后会对全体玩家触发一次
      */
-    @SubscribeEvent
-    public static void onDatapackSync(OnDatapackSyncEvent event) {
-        if (event.getPlayer() == null) {
+    public static void onDatapackSync(@Nullable ServerPlayer target) {
+        if (target == null) {
             WeaponCatalog.invalidate();
         }
     }
 
     /**
      * 服务端关闭时丢掉武器清单缓存，别让单人世界退出后还攥着上一个服务端。
-     *
-     * @param event 服务端已关闭事件
      */
-    @SubscribeEvent
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static void onServerStopped() {
         WeaponCatalog.invalidate();
         MasteryRankTracker.clear();
     }
@@ -142,12 +120,9 @@ public final class CommonEventHandler {
 
     /**
      * 玩家登录：重算等级并做一次全量同步。
-     *
-     * @param event 登录事件
      */
-    @SubscribeEvent
-    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+    public static void onPlayerLoggedIn(Player entity) {
+        if (entity instanceof ServerPlayer player) {
             // 改版前的特化存档迁移到分级特化、花超的点数退掉，都要赶在第一次全量同步之前
             SpecMigration.onLogin(player);
             syncFull(player, "登录");
@@ -162,12 +137,9 @@ public final class CommonEventHandler {
      * 玩家登出：把最后的数据记进排行榜，并清掉他的临时状态。
      *
      * <p>这一步是「下线的人也在榜上」的关键：实体马上就没了，现在不记就得等他下次上线。
-     *
-     * @param event 登出事件
      */
-    @SubscribeEvent
-    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+    public static void onPlayerLoggedOut(Player entity) {
+        if (entity instanceof ServerPlayer player) {
             recordLeaderboard(player);
             MeleeSwingTracker.forget(player);
             MasteryRankTracker.forget(player);
@@ -179,13 +151,10 @@ public final class CommonEventHandler {
      *
      * <p>这个事件只对玩家亲手点中的那个目标触发，横扫余伤和模组的溅射都不会触发它，
      * 正好用来把「一次挥砍」和「顺带扫到的」分开（见 {@link MeleeSwingTracker}）。
-     *
-     * @param event 攻击事件
      */
-    @SubscribeEvent
-    public static void onAttackEntity(AttackEntityEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            MeleeSwingTracker.mark(player, event.getTarget());
+    public static void onAttackEntity(Player entity, Entity target) {
+        if (entity instanceof ServerPlayer player) {
+            MeleeSwingTracker.mark(player, target);
         }
     }
 
@@ -216,12 +185,9 @@ public final class CommonEventHandler {
 
     /**
      * 玩家重生：重新同步。
-     *
-     * @param event 重生事件
      */
-    @SubscribeEvent
-    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+    public static void onPlayerRespawn(Player entity) {
+        if (entity instanceof ServerPlayer player) {
             syncFull(player, "重生");
             // 重生和换维度都会得到一个新的玩家实体，属性上的修饰符跟着没了，要重挂
             SpecMoveSpeed.refresh(player);
@@ -230,12 +196,9 @@ public final class CommonEventHandler {
 
     /**
      * 玩家切维度：重新同步。
-     *
-     * @param event 切维度事件
      */
-    @SubscribeEvent
-    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+    public static void onPlayerChangedDimension(Player entity) {
+        if (entity instanceof ServerPlayer player) {
             syncFull(player, "换维度");
             SpecMoveSpeed.refresh(player);
         }
@@ -246,11 +209,8 @@ public final class CommonEventHandler {
      *
      * <p>放在 tick 末尾、且按配置的间隔节流，是为了把霰弹枪 / 高射速武器在同一 tick 内
      * 产生的几十次经验变化合并成一个包，避免网络抖动。
-     *
-     * @param event tick 末尾事件
      */
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
+    public static void onServerTickEnd(@Nullable MinecraftServer server) {
         // 兜底发放没被 Mixin 接手的击杀奖励。放在节流之前每 tick 都跑，
         // 暂存表基本永远是空的，也就不会攥着过期的玩家引用
         MasteryExperienceHook.flushPending();
@@ -261,7 +221,6 @@ public final class CommonEventHandler {
         }
         tickCounter = 0;
 
-        MinecraftServer server = event.getServer();
         if (server == null) {
             return;
         }

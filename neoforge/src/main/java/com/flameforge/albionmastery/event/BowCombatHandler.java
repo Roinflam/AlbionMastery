@@ -1,46 +1,44 @@
 package com.flameforge.albionmastery.event;
 
-import com.flameforge.albionmastery.weapon.source.DamageVerdict;
-import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
+import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
 import com.flameforge.albionmastery.mastery.spec.SpecKnockback;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.mixin.AbstractArrowInvoker;
 import com.flameforge.albionmastery.platform.PlatformData;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
-import com.flameforge.albionmastery.mixin.AbstractArrowInvoker;
 import com.flameforge.albionmastery.weapon.compat.BowSupport;
+import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ThrownTrident;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
 import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
-
-import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * 弓弩的专精效果。只用原版 / Forge 事件，不依赖任何模组。
  *
@@ -53,7 +51,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
  *         {@code CrossbowDrawMixin} 里用同一个倍率处理。</li>
  * </ul>
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID)
 public final class BowCombatHandler {
 
     /** 箭的持久数据里记箭速倍率的键；没有这个键的箭不动伤害。 */
@@ -82,14 +79,11 @@ public final class BowCombatHandler {
 
     /**
      * 箭（含投出去的三叉戟）出生：记武器、缩放箭速。
-     *
-     * @param event 实体加入世界事件
      */
-    @SubscribeEvent
-    public static void onArrowSpawn(EntityJoinLevelEvent event) {
+    public static void onArrowSpawn(Entity entity, Level level, boolean loadedFromDisk) {
         // 区块重新加载进来的旧箭不再处理：不然每加载一次箭速就再乘一遍、穿透再加一遍
-        if (event.getLevel().isClientSide() || event.loadedFromDisk()
-                || !(event.getEntity() instanceof AbstractArrow arrow)) {
+        if (level.isClientSide() || loadedFromDisk
+                || !(entity instanceof AbstractArrow arrow)) {
             return;
         }
         if (!(arrow.getOwner() instanceof ServerPlayer player)) {
@@ -230,11 +224,8 @@ public final class BowCombatHandler {
     /**
      * 每个服务端 tick 结束时核对还没核对的弓箭射击。松手可能发生在两个 tick 之间（客户端发来的松手包），
      * 那一笔会在下一个 tick 结束时核对，那时扣箭早就做完了。
-     *
-     * @param event 服务端 tick 事件
      */
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
+    public static void onServerTickEnd() {
         if (PENDING_SHOTS.isEmpty()) {
             return;
         }
@@ -317,27 +308,24 @@ public final class BowCombatHandler {
 
     /**
      * 拉弓松手：记下射之前背包里的箭，给省箭特化核对。
-     *
-     * @param event 松手事件
      */
-    @SubscribeEvent
-    public static void onArrowLoose(ArrowLooseEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+    public static void onArrowLoose(Player entity, ItemStack bow) {
+        if (!(entity instanceof ServerPlayer player)) {
             return;
         }
         // 弩射击时 NeoForge 也发这个事件，但弩的箭是上弦时扣的，省箭在上弦那边核对（CrossbowDrawMixin）。
         // 这里要是也记一笔，射出去的箭会被当成弓箭挂上，上弦时退过箭的标记就摘不掉，一支箭能捡两次
-        if (event.getBow().getItem() instanceof CrossbowItem) {
+        if (bow.getItem() instanceof CrossbowItem) {
             return;
         }
-        ResolvedWeapon weapon = BowSupport.resolve(event.getBow());
+        ResolvedWeapon weapon = BowSupport.resolve(bow);
         if (weapon == null) {
             return;
         }
         // 蓄力值不在这里改：拉弓的计时本身已经按特化倍速走了（见 UseItemSpeedMixin），
         // 事件里的蓄力就是缩放过的，和玩家看到的弓弦拉开程度一致，再乘一次就是双份
         // 松手事件在扣箭之前触发，正好记下射之前背包里有多少
-        PendingShot shot = beginShot(player, event.getBow());
+        PendingShot shot = beginShot(player, bow);
         if (shot != null) {
             PENDING_SHOTS.put(player.getUUID(), shot);
         } else {
@@ -347,31 +335,29 @@ public final class BowCombatHandler {
 
     /**
      * 箭命中：按射它的那把弓乘倍率。
-     *
-     * @param event 伤害事件
      */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onArrowHit(LivingHurtEvent event) {
-        if (!(event.getSource().getDirectEntity() instanceof AbstractArrow arrow)) {
-            return;
+    public static float onArrowHit(LivingEntity victim, DamageSource source, float amount) {
+        float result = amount;
+        if (!(source.getDirectEntity() instanceof AbstractArrow arrow)) {
+            return result;
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
-            return;
+        if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
+            return result;
         }
-        LivingEntity target = event.getEntity();
-        if (target == player || event.getAmount() <= 0.0F) {
-            return;
+        LivingEntity target = victim;
+        if (target == player || amount <= 0.0F) {
+            return result;
         }
-        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_BOW, event.getSource(), target, player)) {
-            return;
+        if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_BOW, source, target, player)) {
+            return result;
         }
         ResolvedWeapon weapon = BowSupport.fromArrow(arrow);
         if (weapon == null) {
-            return;
+            return result;
         }
         MasteryData data = MasteryHelper.get(player);
         if (data == null) {
-            return;
+            return result;
         }
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
         MasteryHelper.Bonus bonus = MasteryHelper.computeBonus(data, weapon, snapshot);
@@ -384,9 +370,10 @@ public final class BowCombatHandler {
                 * SpecializationEffects.critMultiplier(spec, player.getRandom())
                 * ComboTracker.hit(player, target, spec);
         if (Math.abs(multiplier - 1.0D) > 1.0E-6D) {
-            event.setAmount((float) (event.getAmount() * multiplier));
+            result = (float) (amount * multiplier);
         }
         SpecKnockback.mark(target, player.getUUID(), spec.knockback());
+        return result;
     }
 
     /**

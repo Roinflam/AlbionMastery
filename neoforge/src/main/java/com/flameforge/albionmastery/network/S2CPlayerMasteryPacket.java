@@ -2,7 +2,6 @@ package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.AMIds;
 import com.flameforge.albionmastery.AlbionMastery;
-import com.flameforge.albionmastery.client.ClientLeaderboardHandler;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.FriendlyByteBuf;
@@ -15,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import javax.annotation.Nullable;
 
 /**
  * 某名玩家的整份专精数据（S2C），分片发送。
@@ -164,6 +164,20 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
         return new S2CPlayerMasteryPacket(uuid, name, found, transferId, chunkIndex, chunkCount, chunk);
     }
 
+    /** 客户端收到后拼片；由客户端入口登记，专用服务端上一直是 null。 */
+    @FunctionalInterface
+    public interface Receiver {
+        void accept(UUID uuid, String name, boolean found, int transfer, int chunkIndex, int chunkCount,
+                    byte[] chunk);
+    }
+
+    @Nullable
+    private static volatile Receiver receiver;
+
+    public static void setReceiver(@Nullable Receiver value) {
+        receiver = value;
+    }
+
     /**
      * 主线程处理：交给客户端拼片。只会在客户端被调用。
      *
@@ -171,8 +185,10 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
      * @param context 网络上下文
      */
     public static void handle(S2CPlayerMasteryPacket packet, IPayloadContext context) {
-        ClientLeaderboardHandler.acceptPlayerChunk(packet.uuid, packet.name, packet.found,
-                packet.transferId, packet.chunkIndex, packet.chunkCount, packet.chunk);
+        Receiver target = receiver;
+        if (target != null) {
+            target.accept(packet.uuid, packet.name, packet.found, packet.transferId, packet.chunkIndex, packet.chunkCount, packet.chunk);
+        }
     }
 
     @Override

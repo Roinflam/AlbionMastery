@@ -1,16 +1,12 @@
 package com.flameforge.albionmastery.event;
 
-import com.flameforge.albionmastery.AlbionMastery;
-import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryExperienceHook;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
 
-import net.neoforged.fml.common.EventBusSubscriber;
+import javax.annotation.Nullable;
 /**
  * 击杀奖励的事件侧入口。
  *
@@ -21,7 +17,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * 交给 {@code EventHooksMixin} 用真正的最终值覆盖；
  * Mixin 万一没生效，暂存项会在 tick 末尾被兜底发放。详见 {@link MasteryExperienceHook}。
  */
-@EventBusSubscriber(modid = AlbionMastery.MOD_ID)
 public final class KillRewardHandler {
 
     private KillRewardHandler() {
@@ -29,24 +24,19 @@ public final class KillRewardHandler {
 
     /**
      * 生物掉落经验时暂存一次击杀奖励。
-     *
-     * @param event 掉落经验事件
      */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onExperienceDrop(LivingExperienceDropEvent event) {
-        Player attacker = event.getAttackingPlayer();
-        if (!MasteryExperienceHook.isEligibleKill(event.getEntity(), attacker)
+    public static void onExperienceDrop(LivingEntity entity, @Nullable Player attacker, int originalExperience, int droppedExperience) {
+        if (!MasteryExperienceHook.isEligibleKill(entity, attacker)
                 || !(attacker instanceof ServerPlayer player)) {
             return;
         }
         // NPC 走死亡事件按固定值给，这里不重复
-        if (MasteryExperienceHook.isCustomNpc(event.getEntity())) {
+        if (MasteryExperienceHook.isCustomNpc(entity)) {
             return;
         }
-        // 事件被取消意味着这只怪最终不掉经验
-        int dropped = event.isCanceled() ? 0 : Math.max(0, event.getDroppedExperience());
-        MasteryExperienceHook.record(event.getEntity().getId(), player,
-                Math.max(0, event.getOriginalExperience()), dropped);
+        int dropped = Math.max(0, droppedExperience);
+        MasteryExperienceHook.record(entity.getId(), player,
+                Math.max(0, originalExperience), dropped);
     }
 
     /**
@@ -54,18 +44,15 @@ public final class KillRewardHandler {
      *
      * <p>NPC 大多不掉原版经验，掉落经验那条路不会触发，所以单独挂死亡事件。
      * 谁算击杀者和别处一样看伤害源的 {@code getEntity()}，子弹、法术都能追到玩家。
-     *
-     * @param event 死亡事件
      */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onNpcDeath(LivingDeathEvent event) {
-        if (event.isCanceled() || !MasteryExperienceHook.isCustomNpc(event.getEntity())) {
+    public static void onNpcDeath(LivingEntity entity, DamageSource source) {
+        if (!MasteryExperienceHook.isCustomNpc(entity)) {
             return;
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
-                || !MasteryExperienceHook.isEligibleKill(event.getEntity(), player)) {
+        if (!(source.getEntity() instanceof ServerPlayer player)
+                || !MasteryExperienceHook.isEligibleKill(entity, player)) {
             return;
         }
-        MasteryExperienceHook.awardNpcKill(player, event.getEntity());
+        MasteryExperienceHook.awardNpcKill(player, entity);
     }
 }
