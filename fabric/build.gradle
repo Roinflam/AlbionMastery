@@ -2,10 +2,27 @@ plugins {
     id 'fabric-loom'
 }
 
+// FTB 任务、Spell Engine、Simply Swords、Better Combat、TACZ（经 TaCZ: Refabricated）、Point Blank、
+// 拔刀剑（经 SlashBlade: Refabricated）、Superb Warfare（经 Superb Warfare ReFabricated）；匠魂没有 1.21.1 版
+ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank', 'slashblade', 'superbwarfare']
+
 apply from: rootProject.file('gradle/loader.gradle')
+
+def modId = rootProject.mod_id
+def fcapVersion = rootProject.forge_config_api_port_version
+def clothVersion = rootProject.cloth_config_version
+def modMenuVersion = '11.0.5'
 
 repositories {
     maven { url 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' } // Forge Config API Port
+    maven { url 'https://maven.shedaniel.me/' } // Cloth Config
+    maven { url 'https://maven.terraformersmc.com/releases/' } // Mod Menu
+    maven { url 'https://maven.architectury.dev/' }
+}
+
+configurations {
+    // 内嵌库的许可证要原样附进 jar，从解析出来的 jar 里取，不另存一份进仓库
+    bundledLicenseSources { canBeResolved = true; canBeConsumed = false; transitive = false }
 }
 
 dependencies {
@@ -15,11 +32,77 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
     // NeoForge 自带这个库，Fabric 的类路径上没有
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    // Fabric Loader 自带 MixinExtras，这里只为编译
+    compileOnly "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+
+    // 提供和 NeoForge 同名的 ModConfigSpec，配置文件格式和 NeoForge 版一样；
+    // jar-in-jar 打进去，玩家不用另装，装了别的版本由 Fabric Loader 取高的
+    modImplementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcapVersion}") {
+        exclude group: 'net.fabricmc.fabric-api'
+    }
+    include "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcapVersion}"
+    bundledLicenseSources "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcapVersion}"
+
+    modImplementation("me.shedaniel.cloth:cloth-config-fabric:${clothVersion}") {
+        exclude group: 'net.fabricmc.fabric-api'
+    }
+    include "me.shedaniel.cloth:cloth-config-fabric:${clothVersion}"
+
+    modCompileOnly("com.terraformersmc:modmenu:${modMenuVersion}") { transitive = false }
+
+    modCompileOnly("dev.architectury:architectury-fabric:13.0.12") { transitive = false }
+
+    // Superb Warfare ReFabricated 主体是 Kotlin，它的类签名里带 Kotlin 标准库的类型；运行期由 Fabric Language Kotlin 提供
+    compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.1.20'
+
+    // 其余第三方模组（FTB 任务 / Library / Teams 2101.1.x、Spell Engine、Spell Power、Simply Swords、Better Combat、TaCZ: Refabricated、playerAnimator、
+    // Point Blank、GeckoLib、SlashBlade: Refabricated、Cardinal Components、Superb Warfare ReFabricated）只编译用，
+    // 放 libs-fabric/1.21.1/（不进仓库）。多半是新版 Loom 出的，Loom 1.10 不肯重映射，放的是只留类、
+    // 去掉清单里 Fabric-Loom 那几行的副本。和 1.20.1 分开放，免得两个分支互相读到
+    def fabricLibs = rootProject.file('libs-fabric/1.21.1')
+    if (fabricLibs.isDirectory()) {
+        modCompileOnly fileTree(dir: fabricLibs, include: '*.jar')
+    }
 }
 
 loom {
     mixin {
         // remapJar 时把 mixin 注解里的名字直接改成中间名，不出 refmap
         useLegacyMixinAp = false
+    }
+    runs {
+        client {
+            runDir 'run/client'
+        }
+        server {
+            runDir 'run/server'
+            programArgs '--nogui'
+        }
+    }
+}
+
+processResources {
+    def props = [mod_id: modId, mod_name: rootProject.mod_name, mod_version: project.version,
+                 mod_authors: rootProject.mod_authors, mod_license: rootProject.mod_license,
+                 minecraft_version: rootProject.minecraft_version,
+                 fabric_loader_min: '0.16.14',
+                 fabric_api_min: '0.116.0',
+                 fcap_version: fcapVersion, cloth_version: clothVersion]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('fabric.mod.json') { expand props }
+
+    // Cloth Config 是 LGPLv3，附上 LGPLv3 和它所补充的 GPLv3 全文（和 neoforge jar 一样）
+    from(rootProject.file('licenses')) {
+        into 'META-INF/licenses'
+    }
+    // Forge Config API Port（MPL-2.0，其中取自 Forge 的类 LGPL-2.1，附带的 Night Config LGPL-3.0）的许可证原文
+    dependsOn configurations.bundledLicenseSources
+    configurations.bundledLicenseSources.resolvedConfiguration.resolvedArtifacts.each { artifact ->
+        def name = artifact.moduleVersion.id.name
+        from(zipTree(artifact.file)) {
+            include 'LICENSE*', 'LICENSING*'
+            into "META-INF/licenses/${name}"
+        }
     }
 }

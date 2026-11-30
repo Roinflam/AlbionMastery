@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:crossbows",
+      "required": false
+    },
+    {
+      "id": "#c:tools/crossbow",
+      "required": false
+    }
+  ]
+}

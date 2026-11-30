@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.flameforge.albionmastery.mixin",
+  "plugin": "com.flameforge.albionmastery.mixin.AlbionMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GuiOverlayAccessor",
+    "GuiGraphicsInvoker",
+    "fabric.client.ItemStackAttributeDisplayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
