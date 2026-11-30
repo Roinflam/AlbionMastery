@@ -1,6 +1,5 @@
 package com.flameforge.albionmastery.client.weapon;
 
-import com.flameforge.albionmastery.client.ReloadAnimSync;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.compat.ArsNouveauSupport;
@@ -17,20 +16,6 @@ import java.util.List;
 public final class ClientSourceFactories {
 
     private ClientSourceFactories() {
-    }
-
-    public static ClientSourceAdapter tacz() {
-        return new ClientSources.Simple(WeaponKeys.PROVIDER_TACZ_GUN, 100, TaczGunProvider.INSTANCE) {
-            @Override
-            public void clientTick() {
-                ReloadAnimSync.tick();
-            }
-
-            @Override
-            public void clientClear() {
-                ReloadAnimSync.clear();
-            }
-        };
     }
 
     public static ClientSourceAdapter ironsArtifice() {

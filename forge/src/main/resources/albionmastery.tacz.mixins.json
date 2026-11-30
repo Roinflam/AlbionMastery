@@ -6,34 +6,15 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "albionmastery.refmap.json",
   "mixins": [
-    "GunAimMixin",
-    "GunAmmoAndReloadMixin",
-    "GunBulletSpeedMixin",
-    "GunCanReloadMixin",
-    "GunDrawTimeMixin",
-    "GunFireRateMixin",
-    "GunHandlingMixin",
-    "GunSpreadMixin",
     "GunShootMixin114",
     "GunShootMixin115",
-    "GunPierceMixin",
-    "GunServerSoundMixin",
-    "GunBurstRateMixin",
-    "GunScriptBurstMixin"
+    "GunFireRateMixin114"
   ],
   "client": [
-    "ClientGunTooltipMixin",
-    "GunHudAmmoMixin",
-    "GunRecoilMixin",
     "GunSoundMixin",
-    "GunSoundMixin120",
-    "GunSoundDataMixin",
-    "LocalAimMixin",
-    "ObjectAnimationRunnerMixin",
-    "LocalBurstRateMixin",
-    "GunAnimationContextMixin",
-    "AnimationTriggerMixin",
-    "GunThirdPersonAnimMixin"
+    "GunHudAmmoMixin115",
+    "LocalBurstRateMixin114",
+    "ObjectAnimationRunnerMixin11x"
   ],
   "server": [],
   "injectors": {

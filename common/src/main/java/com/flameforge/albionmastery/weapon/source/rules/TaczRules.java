@@ -22,6 +22,8 @@ public final class TaczRules {
         return SourceRule.of(SourceGateRules.TACZ, "TACZ")
                 .format(SourceVersion.Format.EMBEDDED_UPSTREAM_OR_LEADING)
                 .supports("1.1.4", null)
+                // Fabric 上是 TaCZ: Refabricated，版本串里嵌着上游版本；shared/tacz 只对着 1.2 写，更早的移植线不接
+                .supportsOn("fabric", "1.2", null)
                 .tier(TIER_114, "1.1.4", "1.1.5")
                 .tier(TIER_115, "1.1.5", "1.1.7")
                 .tier(TIER_117, "1.1.7", "1.1.8")
@@ -29,12 +31,17 @@ public final class TaczRules {
                 .tier(TIER_120, "1.2", null)
                 .mixinTargets("com.tacz.guns.compat.playeranimator.", SourceGateRules.PLAYER_ANIMATOR)
                 .mixinTargets("com.tacz.guns.")
+                // 1.1.x 的变体在 forge 模块，与版本无关的和 1.2 档的在 shared/tacz（Mixin 名带 tacz. 前缀）
                 .mixinOnlyIn("GunShootMixin114", TIER_114)
                 .mixinOnlyIn("GunShootMixin115", TIER_115)
-                .mixinOnlyIn("GunSpreadMixin", TIER_117, TIER_118, TIER_120)
-                .mixinOnlyIn("GunBulletSpeedMixin", TIER_117, TIER_118, TIER_120)
+                .mixinOnlyIn("GunFireRateMixin114", TIER_114)
+                .mixinOnlyIn("GunHudAmmoMixin115", TIER_115, TIER_117, TIER_118)
+                .mixinOnlyIn("LocalBurstRateMixin114", TIER_114, TIER_115, TIER_117)
+                .mixinOnlyIn("ObjectAnimationRunnerMixin11x", TIER_114, TIER_115, TIER_117, TIER_118)
                 .mixinOnlyIn("GunSoundMixin", TIER_114, TIER_115, TIER_117, TIER_118)
-                .mixinOnlyIn("GunSoundMixin120", TIER_120)
-                .mixinOnlyIn("GunSoundDataMixin", TIER_120);
+                .mixinOnlyIn("tacz.GunSpreadMixin", TIER_117, TIER_118, TIER_120)
+                .mixinOnlyIn("tacz.GunBulletSpeedMixin", TIER_117, TIER_118, TIER_120)
+                .mixinOnlyIn("tacz.GunSoundMixin120", TIER_120)
+                .mixinOnlyIn("tacz.GunSoundDataMixin", TIER_120);
     }
 }

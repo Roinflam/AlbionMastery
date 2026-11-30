@@ -69,6 +69,10 @@ dependencies {
     modCompileOnly("dev.architectury:architectury-fabric:9.2.14") { transitive = false }
     // 保留所有权利，只编译用、不内嵌
     modCompileOnly("maven.modrinth:better-combat:1.9.0+1.20.1-fabric") { transitive = false }
+    // TaCZ: Refabricated 跟的是上游 1.2.0-hotfix，shared/tacz 只对着这一版写
+    modCompileOnly("maven.modrinth:tacz-refabricated:1.0.1-forge1.2.0-hotfix+mc1.20.1") { transitive = false }
+    // TACZ 第三人称动画跟射速（PlayerAnimSpeed）
+    modCompileOnly("maven.modrinth:playeranimator:1.0.2-rc1+1.20-fabric") { transitive = false }
 
     // Spell Engine、Spell Power 的 Fabric 版是 Loom 1.17 出的，Loom 1.10 不肯重映射，所以不走 Modrinth Maven：
     // libs-fabric/ 里放的是去掉清单里 Fabric-Loom-Version 一行的副本

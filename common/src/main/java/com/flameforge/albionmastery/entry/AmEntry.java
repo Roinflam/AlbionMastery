@@ -19,6 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 两端和服务端的事件入口。各平台只负责订阅、取参数、转调、把返回值写回事件；
@@ -43,7 +45,27 @@ public final class AmEntry {
     /** 攻击方各来源的加伤和命中经验（Forge 上是受伤事件 HIGH 那一层）。 */
     public static float onHurtDealt(LivingEntity victim, DamageSource source, float amount) {
         float result = BowCombatHandler.onArrowHit(victim, source, amount);
-        return MeleeCombatHandler.onLivingHurt(victim, source, result);
+        result = MeleeCombatHandler.onLivingHurt(victim, source, result);
+        for (HurtModifier modifier : DEALT_MODIFIERS) {
+            result = modifier.apply(victim, source, result);
+        }
+        return result;
+    }
+
+    /** 改受伤数值的处理器，返回要写回的伤害。 */
+    @FunctionalInterface
+    public interface HurtModifier {
+        float apply(LivingEntity victim, DamageSource source, float amount);
+    }
+
+    private static final List<HurtModifier> DEALT_MODIFIERS = new CopyOnWriteArrayList<>();
+
+    /**
+     * shared 里的来源往攻击方那一层追加处理器，排在弓弩、近战之后，按登记先后。
+     * 它们的事件类型两个平台不一样，自己订阅不了原版受伤，借这一层两边一起接上。
+     */
+    public static void addDealtModifier(HurtModifier modifier) {
+        DEALT_MODIFIERS.add(modifier);
     }
 
     /** 受击方的特化（Forge 上是受伤事件 LOW 那一层）。 */

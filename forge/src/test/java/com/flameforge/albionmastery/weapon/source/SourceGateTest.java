@@ -78,7 +78,7 @@ class SourceGateTest {
         env.versions.put("tacz", "1.0.3");
         env.versions.put("irons_spellbooks", "1.20.1-3.16.2");
         assertFalse(SourceGateMixins.shouldApply("com.tacz.guns.resource.pojo.data.gun.GunData",
-                "com.flameforge.albionmastery.mixin.GunFireRateMixin"));
+                "com.flameforge.albionmastery.mixin.tacz.GunFireRateMixin"));
         assertTrue(SourceGateMixins.shouldApply("io.redspace.ironsspellbooks.api.spells.AbstractSpell",
                 "com.flameforge.albionmastery.mixin.AbstractSpellPowerMixin"));
         // Geomancy Plus 要铁魔法启用且自己也装着
@@ -94,7 +94,7 @@ class SourceGateTest {
         FakeEnvironment env = install();
         env.versions.put("tacz", "1.1.7-hotfix2");
         String target = "com.tacz.guns.compat.playeranimator.animation.AnimationManager";
-        String mixin = "com.flameforge.albionmastery.mixin.GunThirdPersonAnimMixin";
+        String mixin = "com.flameforge.albionmastery.mixin.tacz.GunThirdPersonAnimMixin";
         assertFalse(SourceGateMixins.shouldApply(target, mixin));
         env.versions.put("playeranimator", "1.0.2-rc1+1.20");
         assertTrue(SourceGateMixins.shouldApply(target, mixin));
@@ -118,6 +118,25 @@ class SourceGateTest {
         env.versions.put("pointblank", "1.11.1");
         env.classes.add("com.vicmatskiv.pointblank.item.HurtingItem");
         assertTrue(SourceGate.isEnabled(SourceGateRules.POINT_BLANK));
+    }
+
+    @Test
+    void taczOnFabricNeedsUpstream120() {
+        FakeEnvironment env = install();
+        env.platform = "fabric";
+        env.versions.put("tacz", "1.0.1-forge1.2.0-hotfix+mc1.20.1");
+        assertTrue(SourceGate.isEnabled(SourceGateRules.TACZ));
+        assertEquals("t120", SourceGate.tier(SourceGateRules.TACZ));
+        assertTrue(SourceGateMixins.shouldApply("com.tacz.guns.client.resource.pojo.display.SoundData",
+                "com.flameforge.albionmastery.mixin.tacz.GunSoundDataMixin"));
+
+        // 跟 1.1.8 的旧移植线
+        env = install();
+        env.platform = "fabric";
+        env.versions.put("tacz", "1.20.1-0.7.1-forge1.1.8-hotfix2");
+        assertEquals(SourceStatus.Reason.OUT_OF_RANGE, SourceGate.status(SourceGateRules.TACZ).reason());
+        assertFalse(SourceGateMixins.shouldApply("com.tacz.guns.resource.pojo.data.gun.GunData",
+                "com.flameforge.albionmastery.mixin.tacz.GunFireRateMixin"));
     }
 
     @Test
