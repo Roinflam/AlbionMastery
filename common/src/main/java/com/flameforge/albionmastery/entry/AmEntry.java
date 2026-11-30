@@ -100,6 +100,24 @@ public final class AmEntry {
     /** 实体进世界；{@code loadedFromDisk} 为真的是区块读回来的旧实体。 */
     public static void onEntityJoin(Entity entity, Level level, boolean loadedFromDisk) {
         BowCombatHandler.onArrowSpawn(entity, level, loadedFromDisk);
+        for (EntityJoinListener listener : JOIN_LISTENERS) {
+            listener.onJoin(entity, level, loadedFromDisk);
+        }
+    }
+
+    @FunctionalInterface
+    public interface EntityJoinListener {
+        void onJoin(Entity entity, Level level, boolean loadedFromDisk);
+    }
+
+    private static final List<EntityJoinListener> JOIN_LISTENERS = new CopyOnWriteArrayList<>();
+
+    /**
+     * shared 里的来源接实体进世界，排在弓弩之后，按登记先后。Fabric API 的 ENTITY_LOAD
+     * 分不出区块读回来的实体，平台那边的入口分得出，走这里就能拿到 {@code loadedFromDisk}。
+     */
+    public static void addEntityJoinListener(EntityJoinListener listener) {
+        JOIN_LISTENERS.add(listener);
     }
 
     public static void onArrowLoose(Player player, ItemStack bow) {

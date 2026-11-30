@@ -45,6 +45,11 @@ public final class BowSupport {
     /** Forge 约定的弩标签。 */
     private static final TagKey<Item> FORGE_CROSSBOWS = tag("forge", "tools/crossbows");
 
+    // 匠魂的长弓、弩不继承原版弓弩类；Forge 上它另打了 forge:tools 标签，Fabric 版（Hephaestus）没打，
+    // 只认得到它自己这两张表。上一级 ranged/bows 把弩也包进去了，不能用
+    private static final TagKey<Item> TINKERS_CROSSBOWS = tag("tconstruct", "modifiable/ranged/crossbows");
+    private static final TagKey<Item> TINKERS_LONGBOWS = tag("tconstruct", "modifiable/ranged/longbows");
+
     private BowSupport() {
     }
 
@@ -62,7 +67,7 @@ public final class BowSupport {
      * 物品 → 大类。
      *
      * <p>和近战一样：灾变的诅咒之弓继承的是 {@code ProjectileWeaponItem}，按类判定收不到。
-     * 顺序是补录表（{@link WeaponOverrides}，内置 + 配置）→ 原版类 → {@code forge:tools/bows|crossbows}。
+     * 顺序是补录表（{@link WeaponOverrides}，内置 + 配置）→ 原版类 → {@code forge:tools/bows|crossbows} → 匠魂的远程表。
      *
      * @param stack 物品
      * @return 弓 / 弩；都不是返回 null
@@ -95,6 +100,12 @@ public final class BowSupport {
             return TYPE_CROSSBOW;
         }
         if (stack.is(FORGE_BOWS)) {
+            return TYPE_BOW;
+        }
+        if (stack.is(TINKERS_CROSSBOWS)) {
+            return TYPE_CROSSBOW;
+        }
+        if (stack.is(TINKERS_LONGBOWS)) {
             return TYPE_BOW;
         }
         return null;
