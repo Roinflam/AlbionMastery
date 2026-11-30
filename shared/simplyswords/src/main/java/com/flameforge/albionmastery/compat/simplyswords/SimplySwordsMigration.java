@@ -334,6 +334,6 @@ public final class SimplySwordsMigration {
             sources.append(SpecTerms.of(result.refundedSources().get(i), "page"));
         }
         return Component.translatableWithFallback("msg.albionmastery.simply_swords_moved.sources",
-                "简易刀剑的武器记录合并后段位下降，「%s」的改装点已全部退回，请重新分配", sources);
+                "简易刀剑的武器记录合并后段位下降，「%s」的改装点和各类型的突破已全部退回，请重新分配", sources);
     }
 }

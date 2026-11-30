@@ -110,8 +110,9 @@ public final class CommonEventHandler {
         for (Consumer<ServerPlayer> task : LOGIN_TASKS) {
             try {
                 task.accept(player);
-            } catch (Exception exception) {
-                // 一条整理失败不能挡住后面的特化迁移和同步；数据是最后整份读回的，抛在读回之前就等于没动
+            } catch (RuntimeException | LinkageError exception) {
+                // 一条整理失败不能挡住后面的特化迁移和同步。抛在读回之前等于没动；读回之后才抛的，
+                // 花超的部分由随后的特化迁移照常退。第三方模组换了版本时这里多半是 NoClassDefFoundError 一类
                 AmMod.LOGGER.error("玩家 {} 登录时的存档整理失败，已跳过", player.getGameProfile().getName(), exception);
             }
         }
