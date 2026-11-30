@@ -60,11 +60,11 @@ public final class HitContext {
         return source.getDirectEntity() == attacker && source.is(DamageTypes.PLAYER_ATTACK);
     }
 
-    /** 攻击者主手解析出来的武器（服务端配置的近战拆分口径）。 */
+    /** 攻击者这一下用的武器，一般是主手（见 {@link MeleeAttackStack}），按服务端配置的近战拆分口径解析。 */
     @Nullable
     public ResolvedWeapon held() {
         if (!heldResolved) {
-            held = WeaponResolver.resolve(attacker.getMainHandItem());
+            held = WeaponResolver.resolve(MeleeAttackStack.of(attacker));
             heldResolved = true;
         }
         return held;

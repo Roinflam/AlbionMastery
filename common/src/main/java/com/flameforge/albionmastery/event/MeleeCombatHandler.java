@@ -1,6 +1,7 @@
 package com.flameforge.albionmastery.event;
 
 import com.flameforge.albionmastery.weapon.source.DamageVerdict;
+import com.flameforge.albionmastery.weapon.source.MeleeAttackStack;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.config.SpecializationValues;
@@ -72,7 +73,7 @@ public final class MeleeCombatHandler {
         // 关掉「打玩家给经验」只是不给经验，伤害加成和特化照常生效，和枪械那边一致
         boolean giveXp = !(target instanceof Player) || MasteryConfig.COMMON.xpFromPlayerDamage.get();
 
-        ItemStack stack = player.getMainHandItem();
+        ItemStack stack = MeleeAttackStack.of(player);
         ResolvedWeapon weapon = WeaponResolver.resolve(stack);
         if (weapon == null) {
             return result;
