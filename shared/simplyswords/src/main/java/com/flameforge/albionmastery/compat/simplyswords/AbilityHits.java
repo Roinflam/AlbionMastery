@@ -10,6 +10,9 @@ import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
@@ -27,6 +30,10 @@ import java.util.Iterator;
 public final class AbilityHits {
 
     private static final ThreadLocal<ArrayDeque<Frame>> FRAMES = ThreadLocal.withInitial(ArrayDeque::new);
+    private static final ThreadLocal<ArrayDeque<Pending>> PENDING = ThreadLocal.withInitial(ArrayDeque::new);
+
+    private record Pending(Frame frame, int tick) {
+    }
 
     private AbilityHits() {
     }
@@ -63,20 +70,55 @@ public final class AbilityHits {
         }
     }
 
+    /**
+     * 不经 SimplySwordsAPI、自己 {@code target.hurt(playerAttack)} 的技能（余烬之刃、余烬鞭刃、星之刃……）：
+     * 打之前都会先过 {@code HelperMethods.applyAbilityDamageEnchantments}，在那里按技能伤害缩放并记一条只在本 tick 有效的记录，
+     * 随后那次 hurt 由 {@link #find} 认出来。已经在 API 调用里的（API 内部也调它）不再乘。
+     */
+    public static float onAbilityDamage(@Nullable ItemStack stack, @Nullable Entity target, DamageSource source,
+                                        float damage) {
+        if (!(source.getDirectEntity() instanceof ServerPlayer player) || source.getEntity() != player
+                || !(target instanceof LivingEntity victim)
+                || !(source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK))) {
+            return damage;
+        }
+        for (Frame frame : FRAMES.get()) {
+            if (frame.player == player && frame.target == victim) {
+                return damage;
+            }
+        }
+        Frame frame = begin(player, stack, victim, damage);
+        if (frame == null) {
+            return damage;
+        }
+        FRAMES.get().remove(frame);
+        ArrayDeque<Pending> pending = PENDING.get();
+        int tick = player.server.getTickCount();
+        pending.removeIf(p -> p.tick != tick || p.frame.player == player && p.frame.target == victim);
+        pending.push(new Pending(frame, tick));
+        return frame.damage();
+    }
+
     /** 这一下是不是正在打的某次技能：攻击者、受击方都对得上，从最里层的调用往外找。 */
     @Nullable
     public static Frame find(ServerPlayer attacker, @Nullable LivingEntity victim) {
         if (victim == null) {
             return null;
         }
-        ArrayDeque<Frame> frames = FRAMES.get();
-        if (frames.isEmpty()) {
-            return null;
-        }
-        for (Iterator<Frame> it = frames.iterator(); it.hasNext(); ) {
+        for (Iterator<Frame> it = FRAMES.get().iterator(); it.hasNext(); ) {
             Frame frame = it.next();
             if (frame.player == attacker && frame.target == victim) {
                 return frame;
+            }
+        }
+        ArrayDeque<Pending> pending = PENDING.get();
+        if (pending.isEmpty()) {
+            return null;
+        }
+        int tick = attacker.server.getTickCount();
+        for (Pending p : pending) {
+            if (p.tick == tick && p.frame.player == attacker && p.frame.target == victim) {
+                return p.frame;
             }
         }
         return null;

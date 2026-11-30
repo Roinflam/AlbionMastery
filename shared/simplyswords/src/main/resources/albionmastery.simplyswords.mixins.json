@@ -5,6 +5,8 @@
   "plugin": "com.flameforge.albionmastery.mixin.AlbionMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbilityDamageEnchantmentsMixin",
+    "ShadowDanceStrikeMixin",
     "SimplySwordsApiMixin"
   ],
   "client": [],
