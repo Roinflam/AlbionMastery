@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  * 服务端不按射速限流，只看弹药、换弹、拉栓、过热。只在 0.8.9.2 档应用：0.8.9 还没有 {@code handleGunShoot}。
  *
  * <p>ReFabricated 把 {@code handleGunShoot} 并进了静态的 {@code handleWeaponFire()}，方法体一样（读的属性、两次 lerp 的位置都相同），
- * 两个名字一起写，各平台只对上自己那个；目标有静态的，处理方法也得是静态的。
+ * 两个名字一起写，各平台只对上自己那个。ModifyArg 要求处理方法和目标同为静态或同为实例（WrapOperation 不要求），
+ * Forge 的 {@code handleGunShoot} 是实例方法，散布只能拆成两个处理方法。
  */
 @Mixin(ClientEventHandler.class)
 public abstract class SwClientGunMixin {
@@ -37,11 +38,24 @@ public abstract class SwClientGunMixin {
     // 第二个 lerp 是 gunSpread = lerp(0.14 * times, gunSpread, spread)，第一个是开火键蓄力的插值。
     // 改的是目标值，不改 gunSpread 本身：它每帧往目标值靠，直接乘会逐帧累积
     @ModifyArg(
-            method = {"handleGunShoot()V", "handleWeaponFire()V"},
+            method = "handleGunShoot()V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;lerp(DDD)D", ordinal = 1),
             index = 2,
             require = 0)
-    private static double albionmastery$spread(double spread) {
+    private double albionmastery$spread(double spread) {
+        return albionmastery$spreadFor(spread);
+    }
+
+    @ModifyArg(
+            method = "handleWeaponFire()V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;lerp(DDD)D", ordinal = 1),
+            index = 2,
+            require = 0)
+    private static double albionmastery$spreadStatic(double spread) {
+        return albionmastery$spreadFor(spread);
+    }
+
+    private static double albionmastery$spreadFor(double spread) {
         Player player = Minecraft.getInstance().player;
         if (player == null) {
             return spread;
