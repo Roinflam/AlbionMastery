@@ -9,7 +9,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import javax.annotation.Nullable;
 
 /**
  * 客户端请求排行榜（C2S）。
@@ -87,11 +88,11 @@ public class C2SRequestLeaderboardPacket implements CustomPacketPayload {
     /**
      * 服务端处理：限流、建榜、回包。
      *
-     * @param packet  网络包
-     * @param context 网络上下文
+     * @param packet 网络包
+     * @param player 发包的玩家，取不到时为 null
      */
-    public static void handle(C2SRequestLeaderboardPacket packet, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) {
+    public static void handle(C2SRequestLeaderboardPacket packet, @Nullable ServerPlayer player) {
+        if (player == null) {
             return;
         }
         MinecraftServer server = player.serverLevel().getServer();

@@ -1,12 +1,12 @@
 package com.flameforge.albionmastery.network;
 
 import com.flameforge.albionmastery.AMIds;
-import com.flameforge.albionmastery.AlbionMastery;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -30,6 +30,8 @@ import javax.annotation.Nullable;
  * <p>客户端收到后走和读档同一个 {@code deserializeNBT}，键校验、特化校验完全是同一套。
  */
 public class S2CPlayerMasteryPacket implements CustomPacketPayload {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("AlbionMastery");
 
     /** 负载 ID。 */
     public static final CustomPacketPayload.Type<S2CPlayerMasteryPacket> TYPE =
@@ -90,13 +92,13 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
             NbtIo.writeCompressed(data, out);
             bytes = out.toByteArray();
         } catch (IOException exception) {
-            AlbionMastery.LOGGER.error("压缩玩家专精数据失败: {}", name, exception);
+            LOGGER.error("压缩玩家专精数据失败: {}", name, exception);
             return List.of(notFound(uuid));
         }
         int count = Math.max(1, (bytes.length + CHUNK_SIZE - 1) / CHUNK_SIZE);
         if (count > MAX_CHUNKS) {
             // 压缩后还有几十 MB 只可能是数据坏了，不发，免得把客户端撑爆
-            AlbionMastery.LOGGER.error("玩家 {} 的专精数据压缩后仍有 {} 字节，超出上限，不发送", name, bytes.length);
+            LOGGER.error("玩家 {} 的专精数据压缩后仍有 {} 字节，超出上限，不发送", name, bytes.length);
             return List.of(notFound(uuid));
         }
         int transferId = transferCounter++;
@@ -181,10 +183,9 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
     /**
      * 主线程处理：交给客户端拼片。只会在客户端被调用。
      *
-     * @param packet  网络包
-     * @param context 网络上下文
+     * @param packet 网络包
      */
-    public static void handle(S2CPlayerMasteryPacket packet, IPayloadContext context) {
+    public static void handle(S2CPlayerMasteryPacket packet) {
         Receiver target = receiver;
         if (target != null) {
             target.accept(packet.uuid, packet.name, packet.found, packet.transferId, packet.chunkIndex, packet.chunkCount, packet.chunk);

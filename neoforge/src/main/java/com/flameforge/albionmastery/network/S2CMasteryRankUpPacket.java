@@ -4,7 +4,6 @@ import com.flameforge.albionmastery.AMIds;
 import com.flameforge.albionmastery.mastery.rank.MasteryRank;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import javax.annotation.Nullable;
 
@@ -76,10 +75,9 @@ public class S2CMasteryRankUpPacket implements CustomPacketPayload {
     /**
      * 主线程处理：交给客户端排队播放。只会在客户端被调用。
      *
-     * @param packet  网络包
-     * @param context 网络上下文
+     * @param packet 网络包
      */
-    public static void handle(S2CMasteryRankUpPacket packet, IPayloadContext context) {
+    public static void handle(S2CMasteryRankUpPacket packet) {
         Receiver target = receiver;
         if (target != null) {
             target.accept(packet.oldRank, packet.newRank, packet.initial);

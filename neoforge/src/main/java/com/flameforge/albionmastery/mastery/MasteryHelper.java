@@ -2,6 +2,7 @@ package com.flameforge.albionmastery.mastery;
 
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
+import com.flameforge.albionmastery.platform.PlatformData;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import net.minecraft.world.entity.player.Player;
 
@@ -30,7 +31,7 @@ public final class MasteryHelper {
         if (player == null) {
             return null;
         }
-        return player.getData(MasteryCapability.MASTERY);
+        return PlatformData.get().mastery(player);
     }
 
     /**

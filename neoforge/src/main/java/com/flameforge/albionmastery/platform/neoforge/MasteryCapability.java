@@ -1,6 +1,7 @@
-package com.flameforge.albionmastery.mastery;
+package com.flameforge.albionmastery.platform.neoforge;
 
 import com.flameforge.albionmastery.AlbionMastery;
+import com.flameforge.albionmastery.mastery.MasteryData;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.bus.api.IEventBus;

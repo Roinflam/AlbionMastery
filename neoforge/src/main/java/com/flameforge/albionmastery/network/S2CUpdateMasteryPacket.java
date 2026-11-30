@@ -4,7 +4,6 @@ import com.flameforge.albionmastery.AMIds;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -98,10 +97,9 @@ public class S2CUpdateMasteryPacket implements CustomPacketPayload {
     /**
      * 主线程处理：写入客户端缓存。只会在客户端被调用。
      *
-     * @param packet  网络包
-     * @param context 网络上下文
+     * @param packet 网络包
      */
-    public static void handle(S2CUpdateMasteryPacket packet, IPayloadContext context) {
+    public static void handle(S2CUpdateMasteryPacket packet) {
         Receiver target = receiver;
         if (target != null) {
             target.accept(packet.weapons, packet.types, packet.overalls);

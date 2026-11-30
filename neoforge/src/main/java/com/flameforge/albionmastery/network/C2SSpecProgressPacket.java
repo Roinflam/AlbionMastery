@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import javax.annotation.Nullable;
 
@@ -69,8 +68,8 @@ public class C2SSpecProgressPacket implements CustomPacketPayload {
         return new C2SSpecProgressPacket(buf.readEnum(Action.class), buf.readUtf(256), buf.readUtf(128));
     }
 
-    public static void handle(C2SSpecProgressPacket packet, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) {
+    public static void handle(C2SSpecProgressPacket packet, @Nullable ServerPlayer player) {
+        if (player == null) {
             return;
         }
         Specialization spec = Specialization.byKey(packet.specKey);

@@ -15,7 +15,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import javax.annotation.Nullable;
 
 /**
  * 罗盘里管理按钮发来的操作（C2S），只作用于发包的人自己。
@@ -99,11 +100,11 @@ public class C2SAdminActionPacket implements CustomPacketPayload {
     /**
      * 服务端处理（主线程）。
      *
-     * @param packet  网络包
-     * @param context 网络上下文
+     * @param packet 网络包
+     * @param player 发包的玩家，取不到时为 null
      */
-    public static void handle(C2SAdminActionPacket packet, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) {
+    public static void handle(C2SAdminActionPacket packet, @Nullable ServerPlayer player) {
+        if (player == null) {
             return;
         }
         if (!player.hasPermissions(PERMISSION_LEVEL)) {

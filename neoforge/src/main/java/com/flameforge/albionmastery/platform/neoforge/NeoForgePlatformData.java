@@ -1,6 +1,5 @@
 package com.flameforge.albionmastery.platform.neoforge;
 
-import com.flameforge.albionmastery.mastery.MasteryCapability;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.platform.PlatformData;
 import net.minecraft.nbt.CompoundTag;

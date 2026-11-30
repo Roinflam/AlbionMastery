@@ -3,7 +3,6 @@ package com.flameforge.albionmastery.network;
 import com.flameforge.albionmastery.AMIds;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -89,10 +88,9 @@ public class S2CRankChangePacket implements CustomPacketPayload {
     /**
      * 主线程处理：交给客户端弹横幅。只会在客户端被调用。
      *
-     * @param packet  网络包
-     * @param context 网络上下文
+     * @param packet 网络包
      */
-    public static void handle(S2CRankChangePacket packet, IPayloadContext context) {
+    public static void handle(S2CRankChangePacket packet) {
         Receiver target = receiver;
         if (target != null) {
             target.accept(packet.newcomer, packet.newcomerName, packet.displacedName, packet.rank);
