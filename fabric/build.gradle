@@ -21,6 +21,10 @@ repositories {
     maven { url 'https://maven.terraformersmc.com/releases/' } // Mod Menu
     maven { url 'https://maven.ftb.dev/releases/' } // FTB 任务、FTB Library、FTB Teams
     maven { url 'https://maven.architectury.dev/' }
+    maven {
+        url 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
 }
 
 configurations {
@@ -63,6 +67,8 @@ dependencies {
     modCompileOnly("dev.ftb.mods:ftb-library-fabric:2001.2.13") { transitive = false }
     modCompileOnly("dev.ftb.mods:ftb-teams-fabric:2001.3.2") { transitive = false }
     modCompileOnly("dev.architectury:architectury-fabric:9.2.14") { transitive = false }
+    // 保留所有权利，只编译用、不内嵌
+    modCompileOnly("maven.modrinth:better-combat:1.9.0+1.20.1-fabric") { transitive = false }
 
     // Spell Engine、Spell Power 的 Fabric 版是 Loom 1.17 出的，Loom 1.10 不肯重映射，所以不走 Modrinth Maven：
     // libs-fabric/ 里放的是去掉清单里 Fabric-Loom-Version 一行的副本
