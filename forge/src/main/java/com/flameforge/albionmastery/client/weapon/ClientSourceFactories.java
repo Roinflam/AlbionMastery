@@ -26,10 +26,6 @@ public final class ClientSourceFactories {
         return ClientSources.simple(WeaponKeys.PROVIDER_LRTACTICAL_MELEE, 300, LrTacticalMeleeProvider.INSTANCE);
     }
 
-    public static ClientSourceAdapter slashBlade() {
-        return ClientSources.simple(WeaponKeys.PROVIDER_SLASHBLADE, 400, SlashBladeProvider.INSTANCE);
-    }
-
     public static ClientSourceAdapter ironsSpells() {
         return new ClientSources.Simple(WeaponKeys.PROVIDER_IRONS_SPELLS, 500, IronsSpellsProvider.INSTANCE) {
             @Nullable

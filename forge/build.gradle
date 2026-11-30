@@ -3,7 +3,7 @@ apply plugin: 'org.spongepowered.mixin'
 apply plugin: 'eclipse'
 apply plugin: 'idea'
 // 编进本模块的跨平台来源（shared/<来源>/），见 gradle/loader.gradle
-ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank', 'superbwarfare', 'tinkers']
+ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank', 'superbwarfare', 'tinkers', 'slashblade']
 apply from: rootProject.file('gradle/loader.gradle')
 
 base {

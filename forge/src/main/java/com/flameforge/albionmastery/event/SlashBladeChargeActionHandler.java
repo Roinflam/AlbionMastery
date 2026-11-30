@@ -1,6 +1,7 @@
 package com.flameforge.albionmastery.event;
 
 import com.flameforge.albionmastery.AmMod;
+import com.flameforge.albionmastery.compat.slashblade.SlashBladeCombat;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import mods.flammpfeil.slashblade.slasharts.SlashArts;
 import net.minecraft.resources.ResourceLocation;
@@ -42,7 +43,7 @@ public final class SlashBladeChargeActionHandler {
         } catch (Throwable throwable) {
             return;
         }
-        SlashBladeCombatHandler.recordSlashArt(event.isCanceled(), event.getEntityLiving(), type, combo);
+        SlashBladeCombat.recordSlashArt(event.isCanceled(), event.getEntityLiving(), type, combo);
     }
 
     @Nullable

@@ -4,7 +4,6 @@ import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import mods.flammpfeil.slashblade.SlashBlade;
-import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
 import net.minecraft.core.Registry;
@@ -34,7 +33,8 @@ public final class SlashBladeSupport {
     /**
      * 取出物品堆对应的刀 ID。
      *
-     * <p>拔刀剑把「是哪一把刀」记在物品的 {@code BLADESTATE} Capability 里。取法照拔刀剑 1.9 的
+     * <p>拔刀剑把「是哪一把刀」记在物品的刀状态里（Forge 上是 Capability，Refabricated 是 Cardinal Components，
+     * 由 {@link SlashBladeStates} 各平台取）。取法照拔刀剑 1.9 的
      * {@code ItemSlashBlade.getBladeId} 写：先看刀状态的翻译键，再看物品标签 {@code bladeState}，
      * 都没有就用物品注册名。不直接调它，是因为 1.8.57 以前没有这个方法。
      *
@@ -49,9 +49,7 @@ public final class SlashBladeSupport {
         if (stack.isEmpty() || !(stack.getItem() instanceof ItemSlashBlade)) {
             return null;
         }
-        String key = stack.getCapability(ItemSlashBlade.BLADESTATE).resolve()
-                .map(ISlashBladeState::getTranslationKey)
-                .orElse("");
+        String key = SlashBladeStates.translationKey(stack);
         if (key.isBlank()) {
             key = tagTranslationKey(stack);
         }

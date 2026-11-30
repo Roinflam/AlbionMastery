@@ -5,12 +5,14 @@ import com.flameforge.albionmastery.compat.bettercombat.BetterCombatRegistration
 import com.flameforge.albionmastery.compat.ftbquests.FtbQuestsCompat;
 import com.flameforge.albionmastery.compat.pointblank.PointBlankRegistration;
 import com.flameforge.albionmastery.compat.simplyswords.SimplySwordsRegistration;
+import com.flameforge.albionmastery.compat.slashblade.SlashBladeRegistration;
 import com.flameforge.albionmastery.compat.spellengine.SpellEngineRegistration;
 import com.flameforge.albionmastery.compat.tacz.TaczRegistration;
 import com.flameforge.albionmastery.compat.tinkers.TinkersRegistration;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.MasteryConfigEvents;
 import com.flameforge.albionmastery.fabric.compat.TaczFabricRegistration;
+import com.flameforge.albionmastery.fabric.compat.SlashBladeFabricRegistration;
 import com.flameforge.albionmastery.mastery.rank.MasteryRankTracker;
 import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.platform.fabric.FabricConfigBackups;
@@ -63,6 +65,8 @@ public final class AlbionMasteryFabric implements ModInitializer {
         TaczFabricRegistration.register();
         PointBlankRegistration.register();
         TinkersRegistration.register();
+        SlashBladeRegistration.register();
+        SlashBladeFabricRegistration.register();
 
         FabricEvents.register();
     }

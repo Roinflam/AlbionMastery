@@ -3,12 +3,12 @@ package com.flameforge.albionmastery.client.weapon;
 import com.flameforge.albionmastery.platform.Platform;
 import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.client.ClientMasteryCache;
+import com.flameforge.albionmastery.weapon.compat.SlashBladeStates;
 import com.flameforge.albionmastery.weapon.compat.SlashBladeSupport;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.weapon.source.SourceGate;
 import mods.flammpfeil.slashblade.SlashBlade;
-import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -240,7 +240,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
             ItemStack icon = createIcon(base);
             if (!icon.isEmpty()) {
                 String langKey = translationKeyOf(id);
-                icon.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> state.setTranslationKey(langKey));
+                SlashBladeStates.setTranslationKey(icon, langKey);
             }
             return icon;
         }
