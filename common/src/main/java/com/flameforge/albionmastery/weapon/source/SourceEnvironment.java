@@ -18,4 +18,11 @@ public interface SourceEnvironment {
      * 这个模组的 jar 里有没有这个类的类文件。只查文件，不定义类。
      */
     boolean hasClassFile(String modId, String className);
+
+    /**
+     * 规则里按平台分的版本区间用这个名字取，见 {@link SourceRule#supportsOn}。
+     */
+    default String platform() {
+        return "forge";
+    }
 }

@@ -25,7 +25,7 @@ public final class SourceGateFabric implements SourceEnvironment {
         SourceGate.install(INSTANCE);
     }
 
-    /** 给闸门按平台分版本下限用。 */
+    @Override
     public String platform() {
         return "fabric";
     }

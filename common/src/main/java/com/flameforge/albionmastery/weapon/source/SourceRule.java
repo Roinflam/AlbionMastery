@@ -29,6 +29,7 @@ public final class SourceRule {
     private SourceVersion min;
     @Nullable
     private SourceVersion maxExclusive;
+    private final Map<String, Range> platformRanges = new LinkedHashMap<>();
     private final List<Tier> tiers = new ArrayList<>();
     private final List<String> probes = new ArrayList<>();
     private final List<TargetPrefix> targetPrefixes = new ArrayList<>();
@@ -59,6 +60,16 @@ public final class SourceRule {
     public SourceRule supports(@Nullable String min, @Nullable String maxExclusive) {
         this.min = min == null ? null : SourceVersion.of(min);
         this.maxExclusive = maxExclusive == null ? null : SourceVersion.of(maxExclusive);
+        return this;
+    }
+
+    /**
+     * 某个平台单独的支持区间，盖过 {@link #supports} 的通用区间；没写的平台用通用区间。
+     * 平台名是 {@link SourceEnvironment#platform()} 的返回值。
+     */
+    public SourceRule supportsOn(String platform, @Nullable String min, @Nullable String maxExclusive) {
+        platformRanges.put(platform, new Range(min == null ? null : SourceVersion.of(min),
+                maxExclusive == null ? null : SourceVersion.of(maxExclusive)));
         return this;
     }
 
@@ -125,6 +136,19 @@ public final class SourceRule {
         return maxExclusive;
     }
 
+    /** 这个平台上的下限：有单独区间用单独的，没有用通用的。 */
+    @Nullable
+    public SourceVersion min(String platform) {
+        Range range = platformRanges.get(platform);
+        return range == null ? min : range.min;
+    }
+
+    @Nullable
+    public SourceVersion maxExclusive(String platform) {
+        Range range = platformRanges.get(platform);
+        return range == null ? maxExclusive : range.maxExclusive;
+    }
+
     public List<String> probes() {
         return Collections.unmodifiableList(probes);
     }
@@ -157,6 +181,14 @@ public final class SourceRule {
      * 支持范围的写法，日志用：{@code >= 1.1}、{@code >= 1.1.4, < 1.3}、{@code any}。
      */
     public String rangeText() {
+        return rangeText(min, maxExclusive);
+    }
+
+    public String rangeText(String platform) {
+        return rangeText(min(platform), maxExclusive(platform));
+    }
+
+    private static String rangeText(@Nullable SourceVersion min, @Nullable SourceVersion maxExclusive) {
         if (min == null && maxExclusive == null) {
             return "any";
         }
@@ -167,6 +199,9 @@ public final class SourceRule {
             return "< " + maxExclusive;
         }
         return ">= " + min + ", < " + maxExclusive;
+    }
+
+    private record Range(@Nullable SourceVersion min, @Nullable SourceVersion maxExclusive) {
     }
 
     private record Tier(String name, @Nullable SourceVersion min, @Nullable SourceVersion maxExclusive) {

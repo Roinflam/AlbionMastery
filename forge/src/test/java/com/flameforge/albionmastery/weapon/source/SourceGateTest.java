@@ -16,6 +16,7 @@ class SourceGateTest {
     private static final class FakeEnvironment implements SourceEnvironment {
         final Map<String, String> versions = new HashMap<>();
         final Set<String> classes = new HashSet<>();
+        String platform = "forge";
 
         @Override
         public String modVersion(String modId) {
@@ -25,6 +26,11 @@ class SourceGateTest {
         @Override
         public boolean hasClassFile(String modId, String className) {
             return classes.contains(className);
+        }
+
+        @Override
+        public String platform() {
+            return platform;
         }
     }
 
@@ -92,6 +98,26 @@ class SourceGateTest {
         assertFalse(SourceGateMixins.shouldApply(target, mixin));
         env.versions.put("playeranimator", "1.0.2-rc1+1.20");
         assertTrue(SourceGateMixins.shouldApply(target, mixin));
+    }
+
+    @Test
+    void pointBlankFloorDependsOnPlatform() {
+        FakeEnvironment env = install();
+        env.versions.put("pointblank", "1.9.6");
+        env.classes.add("com.vicmatskiv.pointblank.item.HurtingItem");
+        assertTrue(SourceGate.isEnabled(SourceGateRules.POINT_BLANK));
+
+        env = install();
+        env.platform = "fabric";
+        env.versions.put("pointblank", "1.9.6");
+        env.classes.add("com.vicmatskiv.pointblank.item.HurtingItem");
+        assertEquals(SourceStatus.Reason.OUT_OF_RANGE, SourceGate.status(SourceGateRules.POINT_BLANK).reason());
+
+        env = install();
+        env.platform = "fabric";
+        env.versions.put("pointblank", "1.11.1");
+        env.classes.add("com.vicmatskiv.pointblank.item.HurtingItem");
+        assertTrue(SourceGate.isEnabled(SourceGateRules.POINT_BLANK));
     }
 
     @Test

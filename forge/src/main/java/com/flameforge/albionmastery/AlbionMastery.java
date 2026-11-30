@@ -17,7 +17,7 @@ import com.flameforge.albionmastery.event.registration.SweetMagicRegistration;
 import com.flameforge.albionmastery.event.registration.TaczRegistration;
 import com.flameforge.albionmastery.event.registration.TinkersRegistration;
 import com.flameforge.albionmastery.weapon.source.SourceGateForge;
-import com.flameforge.albionmastery.weapon.source.SourceGateNotice;
+import com.flameforge.albionmastery.weapon.source.SourceGateNoticeForge;
 import com.flameforge.albionmastery.network.NetworkHandler;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -69,7 +69,7 @@ public class AlbionMastery {
         NetworkHandler.register();
         // 可选来源装没装、版本支不支持都问闸门；处理器的方法签名里有对应模组的事件类，
         // 没启用的来源不能让事件总线去反射它们
-        SourceGateNotice.register();
+        SourceGateNoticeForge.register();
         TaczRegistration.register();
         LrTacticalRegistration.register();
         SlashBladeRegistration.register();

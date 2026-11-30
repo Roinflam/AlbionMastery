@@ -12,6 +12,7 @@ public final class PointBlankRules {
     public static SourceRule rule() {
         return SourceRule.of(SourceGateRules.POINT_BLANK, "Point Blank")
                 .supports("1.9.6", null)
+                .supportsOn("fabric", "1.11.1", null)
                 .probe("com.vicmatskiv.pointblank.item.HurtingItem")
                 .mixinTargets("com.vicmatskiv.pointblank.");
     }
