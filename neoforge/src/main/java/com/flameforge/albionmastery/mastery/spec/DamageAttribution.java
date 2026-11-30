@@ -152,7 +152,9 @@ public final class DamageAttribution {
      * @return 是余伤 / 溅射返回 true
      */
     public static boolean isSplashHit(ServerPlayer player, DamageSource source, LivingEntity target) {
-        return isMeleeSwing(player, source) && !MeleeSwingTracker.isDirectTarget(player, target);
+        // 有调用记录的（Point Blank 的子弹、简易刀剑的技能、法术）伤害源和挥砍一样，但不是挥砍，谈不上余伤
+        return isMeleeSwing(player, source) && !MeleeSwingTracker.isDirectTarget(player, target)
+                && !DamageVerdict.of(source, target, player).claimed();
     }
 
 }

@@ -21,7 +21,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import com.flameforge.albionmastery.platform.neoforge.NeoForgePlatformAttributes;
 
 /**
@@ -42,10 +41,10 @@ import com.flameforge.albionmastery.platform.neoforge.NeoForgePlatformAttributes
 public class AlbionMastery {
 
     /** 模组 ID。 */
-    public static final String MOD_ID = "albionmastery";
+    public static final String MOD_ID = AmMod.MOD_ID;
 
     /** 日志。 */
-    public static final Logger LOGGER = LoggerFactory.getLogger("AlbionMastery");
+    public static final Logger LOGGER = AmMod.LOGGER;
 
     /**
      * 模组构造：注册配置与网络通道。

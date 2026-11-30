@@ -1,6 +1,11 @@
 package com.flameforge.albionmastery.client.screen;
 
 import com.flameforge.albionmastery.config.SpecializationValues;
+import com.flameforge.albionmastery.weapon.WeaponKeys;
+import com.flameforge.albionmastery.weapon.source.SourceGate;
+import com.flameforge.albionmastery.weapon.source.SourceGateRules;
+import com.flameforge.albionmastery.weapon.source.rules.SuperbWarfareRules;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -65,6 +70,13 @@ public final class SpecDescriber {
     /** 浮点比较容差。 */
     private static final double EPSILON = 1.0E-6D;
 
+    // Superb Warfare 的手感类项靠 Mixin，只在 0.8.9.2 档应用；别的版本上照写数值，另标一句不生效
+    private static final Set<String> SW_HANDLING = Set.of(
+            "fireRate", "magazine", "reloadTime", "boltTime", "recoil", "hipSpread", "aimSpread", "gunVolume");
+
+    private static final String INACTIVE = STAT + "inactive_version";
+    private static final String INACTIVE_FALLBACK = "(not active in this version)";
+
     private SpecDescriber() {
     }
 
@@ -84,8 +96,12 @@ public final class SpecDescriber {
                 continue;
             }
             boolean better = LOWER_IS_BETTER.contains(key) ? value < 1.0D : value > 1.0D;
-            Component line = Component.translatable(localized(STAT, sourceId, key))
+            MutableComponent line = Component.translatable(localized(STAT, sourceId, key))
                     .append(" " + formatMultiplier(value));
+            if (inactiveHere(sourceId, key)) {
+                line.append(" ").append(Component.translatableWithFallback(INACTIVE, INACTIVE_FALLBACK)
+                        .withStyle(ChatFormatting.GRAY));
+            }
             (better ? gains : costs).add(line);
         }
 
@@ -183,8 +199,14 @@ public final class SpecDescriber {
                 continue;
             }
             boolean better = LOWER_IS_BETTER.contains(key) ? value < 1.0D : value > 1.0D;
+            // 不生效的项在详情的整句区补一句，卡片上的名字和数值不变
+            Component full = inactiveHere(sourceId, key)
+                    ? Component.translatable(localized(STAT, sourceId, key))
+                            .append(" " + formatMultiplier(value) + " ")
+                            .append(Component.translatableWithFallback(INACTIVE, INACTIVE_FALLBACK))
+                    : null;
             (better ? gains : costs).add(new Entry(I18n.get(localized(STAT, sourceId, key)),
-                    formatMultiplier(value), null));
+                    formatMultiplier(value), full));
         }
         if (values.critChance() > EPSILON && values.critDamage() > 1.0D + EPSILON) {
             Component full = Component.translatable(localized(DESC, sourceId, "crit"),
@@ -282,6 +304,12 @@ public final class SpecDescriber {
             gains.add(new Entry(shortName(sourceId, key), formatPercent(ratio),
                     Component.translatable(localized(DESC, sourceId, key), formatPercent(ratio))));
         }
+    }
+
+    private static boolean inactiveHere(String sourceId, String key) {
+        return WeaponKeys.PROVIDER_SUPERBWARFARE_GUN.equals(sourceId) && SW_HANDLING.contains(key)
+                && SourceGate.isEnabled(SourceGateRules.SUPERB_WARFARE)
+                && !SuperbWarfareRules.TIER_08892.equals(SourceGate.tier(SourceGateRules.SUPERB_WARFARE));
     }
 
     private static String shortName(String sourceId, String key) {

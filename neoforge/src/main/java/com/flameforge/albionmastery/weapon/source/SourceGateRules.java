@@ -7,9 +7,11 @@ import com.flameforge.albionmastery.weapon.source.rules.FtbQuestsRules;
 import com.flameforge.albionmastery.weapon.source.rules.IronsArtificeRules;
 import com.flameforge.albionmastery.weapon.source.rules.IronsRules;
 import com.flameforge.albionmastery.weapon.source.rules.LrTacticalRules;
+import com.flameforge.albionmastery.weapon.source.rules.PointBlankRules;
 import com.flameforge.albionmastery.weapon.source.rules.SimplySwordsRules;
 import com.flameforge.albionmastery.weapon.source.rules.SlashBladeRules;
 import com.flameforge.albionmastery.weapon.source.rules.SpellEngineRules;
+import com.flameforge.albionmastery.weapon.source.rules.SuperbWarfareRules;
 import com.flameforge.albionmastery.weapon.source.rules.SweetMagicRules;
 import com.flameforge.albionmastery.weapon.source.rules.TaczRules;
 import com.flameforge.albionmastery.weapon.source.rules.TinkersRules;
@@ -34,6 +36,8 @@ public final class SourceGateRules {
     public static final String SPELL_ENGINE = "spell_engine";
     public static final String SIMPLY_SWORDS = "simplyswords";
     public static final String BETTER_COMBAT = "bettercombat";
+    public static final String SUPERB_WARFARE = "superbwarfare";
+    public static final String POINT_BLANK = "pointblank";
 
     /** 不是来源、只作 Mixin 前置判断的模组。 */
     public static final String PLAYER_ANIMATOR = "playeranimator";
@@ -55,6 +59,8 @@ public final class SourceGateRules {
                 CustomNpcsRules.rule(),
                 SpellEngineRules.rule(),
                 SimplySwordsRules.rule(),
-                BetterCombatRules.rule());
+                BetterCombatRules.rule(),
+                PointBlankRules.rule(),
+                SuperbWarfareRules.rule());
     }
 }

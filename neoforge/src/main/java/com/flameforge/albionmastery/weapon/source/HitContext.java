@@ -29,6 +29,9 @@ public final class HitContext {
     private boolean attributed;
     @Nullable
     private Attribution attribution;
+    private boolean claimResolved;
+    @Nullable
+    private String claimant;
     private final Map<String, Boolean> handled = new HashMap<>(4);
 
     HitContext(DamageSource source, @Nullable LivingEntity victim, ServerPlayer attacker) {
@@ -60,11 +63,11 @@ public final class HitContext {
         return source.getDirectEntity() == attacker && source.is(DamageTypes.PLAYER_ATTACK);
     }
 
-    /** 攻击者主手解析出来的武器（服务端配置的近战拆分口径）。 */
+    /** 攻击者这一下用的武器，一般是主手（见 {@link MeleeAttackStack}），按服务端配置的近战拆分口径解析。 */
     @Nullable
     public ResolvedWeapon held() {
         if (!heldResolved) {
-            held = WeaponResolver.resolve(attacker.getMainHandItem());
+            held = WeaponResolver.resolve(MeleeAttackStack.of(attacker));
             heldResolved = true;
         }
         return held;
@@ -88,9 +91,29 @@ public final class HitContext {
         Boolean known = handled.get(providerId);
         if (known == null) {
             SourceAdapter adapter = SourceRegistry.get(providerId);
-            known = adapter != null && adapter.handles(this);
+            String owner = claimant();
+            known = adapter != null && (owner == null || owner.equals(providerId)) && adapter.handles(this);
             handled.put(providerId, known);
         }
         return known;
+    }
+
+    /** 有来源声明这一下整个归它（见 {@link SourceAdapter#claimsExclusively}）。 */
+    public boolean claimed() {
+        return claimant() != null;
+    }
+
+    @Nullable
+    private String claimant() {
+        if (!claimResolved) {
+            for (SourceAdapter adapter : SourceRegistry.adapters()) {
+                if (adapter.claimsExclusively(this)) {
+                    claimant = adapter.providerId();
+                    break;
+                }
+            }
+            claimResolved = true;
+        }
+        return claimant;
     }
 }
