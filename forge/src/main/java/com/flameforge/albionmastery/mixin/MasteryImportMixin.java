@@ -51,9 +51,9 @@ public abstract class MasteryImportMixin {
         ServerPlayer self = (ServerPlayer) (Object) this;
         MasteryData data = PlatformData.get().mastery(self);
         if (data == null) {
-            AmMod.LOGGER.warn("Found {} mastery data for {} but the capability is missing; not imported",
-                    from, self.getGameProfile().getName());
-            return;
+            // 放行的话第一次存盘就把旧数据覆盖掉，宁可让这名玩家进不来
+            throw new IllegalStateException("Found " + from + " mastery data for "
+                    + self.getGameProfile().getName() + " but the capability is missing");
         }
         data.deserializeNBT(found.copy());
         AmMod.LOGGER.info("Imported mastery data from {} for {}: {} weapons, {} specializations",

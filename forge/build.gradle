@@ -315,6 +315,9 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
     // 增量编译时注解处理器不跑，上次的 refmap 却被当旧产物删掉，jar 里就没有 refmap
     options.incremental = false
+    // shared 的 Mixin 不写 remap = false（Fabric 要靠重映射改描述符里的原版类名），目标是第三方模组自己的方法、
+    // 注入点又全在模组类上时，注解处理器找不到映射默认报错；降成警告，运行期按原字符串匹配
+    options.compilerArgs << '-AMSG_NO_OBFDATA_FOR_TARGET=warning'
 }
 
 // MixinGradle 的这个任务只在注解处理器的 tsrg 已经生成时才交给 reobf，自己又不依赖编译；
