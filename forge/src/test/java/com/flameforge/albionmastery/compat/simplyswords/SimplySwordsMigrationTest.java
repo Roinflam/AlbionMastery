@@ -4,6 +4,7 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.LevelCurve;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
+import com.flameforge.albionmastery.mastery.rank.MasteryRank;
 import com.flameforge.albionmastery.mastery.spec.SpecPoints;
 import com.flameforge.albionmastery.mastery.spec.Specialization;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
@@ -304,6 +305,97 @@ class SimplySwordsMigrationTest {
         CompoundTag before = data.serializeNBT();
         assertFalse(SimplySwordsMigration.migrate(data, snapshot, TYPE_OF, "empty").changed());
         assertEquals(before, data.serializeNBT());
+    }
+
+    @Test
+    void keepsOverCapXpAndClearsOverridesWithoutRecord() {
+        long max = weaponMax();
+        CompoundTag root = new CompoundTag();
+        ListTag weapons = new ListTag();
+        // 服务端调低过上限：旧记录比现在的单件上限高，新键上还没有记录
+        weapons.add(entry(vm("simplyswords:iron_katana"), max * 2, SWORD));
+        root.put("Weapons", weapons);
+        ListTag specs = new ListTag();
+        // 长矛只剩独立特化、没有经验记录
+        specs.add(spec(WeaponKeys.specSlotKey(vm("simplyswords:iron_spear"), 1), TEMPERED));
+        specs.add(spec(WeaponKeys.specSlotKey(vm("minecraft:iron_sword"), 1), TEMPERED));
+        root.put("Specs", specs);
+        root.putInt("SpecVer", MasteryData.SPEC_DATA_VERSION);
+        MasteryData data = new MasteryData();
+        data.deserializeNBT(root);
+
+        SimplySwordsMigration.Result result = SimplySwordsMigration.migrate(data, snapshot, TYPE_OF, "cap");
+        assertEquals(max * 2, data.getWeaponXp(ss("simplyswords:iron_katana")));
+        assertEquals(java.util.Set.of(vm("simplyswords:iron_spear")), result.clearedOverrides());
+        assertFalse(data.hasWeaponOverride(vm("simplyswords:iron_spear")));
+        assertTrue(data.hasWeaponOverride(vm("minecraft:iron_sword")));
+        assertTrue(result.refundedSources().isEmpty());
+
+        SimplySwordsMigration.Result again = SimplySwordsMigration.migrate(data, snapshot, TYPE_OF, "cap");
+        assertFalse(again.changed());
+        assertFalse(again.needsNotice());
+    }
+
+    @Test
+    void refundsOtherSourceWhenMergeDropsRank() {
+        long max = weaponMax();
+        int maxLevel = snapshot.weaponCurve().getMaxLevel();
+        int half = snapshot.weaponCurve().levelFor(max / 2);
+        // 找一个满级武器数，让「细剑两条各半」合并后等级之和刚好掉过一档段位改装点
+        int fillers = -1;
+        for (int k = 0; k < 400 && fillers < 0; k++) {
+            if (rankPoints((long) k * maxLevel + 2L * half) > rankPoints((long) k * maxLevel + maxLevel)) {
+                fillers = k;
+            }
+        }
+        assertTrue(fillers >= 0, "找不到跨档的样例");
+
+        CompoundTag root = new CompoundTag();
+        ListTag weapons = new ListTag();
+        for (int i = 0; i < fillers; i++) {
+            weapons.add(entry(vm("minecraft:filler_" + i), max, SWORD));
+        }
+        weapons.add(entry(vm("simplyswords:iron_rapier"), max / 2, SWORD));
+        weapons.add(entry(ss("simplyswords:iron_rapier"), max / 2, WeaponKeys.typeKey(SS, "rapier")));
+        root.put("Weapons", weapons);
+        root.putInt("SpecVer", MasteryData.SPEC_DATA_VERSION);
+        MasteryData data = new MasteryData();
+        data.deserializeNBT(root);
+        data.recomputeLevels(snapshot.weaponCurve(), snapshot.typeCurve(), snapshot.overallCurve());
+
+        // 枪械来源把段位给的改装点全部花掉
+        String tacz = WeaponKeys.PROVIDER_TACZ_GUN;
+        int budget = SpecPoints.modPointsTotal(data, tacz, snapshot);
+        assertTrue(budget > 0);
+        for (Specialization spec : Specialization.forSource(tacz)) {
+            if (budget <= 0) {
+                break;
+            }
+            if (spec.isStandard()) {
+                continue;
+            }
+            int level = 0;
+            while (level < 5 && snapshot.specRules.normalSpent(level + 1) <= budget) {
+                level++;
+            }
+            budget -= snapshot.specRules.normalSpent(level);
+            data.setSpecLevel(spec.key(), level);
+        }
+        assertEquals(0, SpecPoints.modPointsAvailable(data, tacz, snapshot));
+
+        SimplySwordsMigration.Result result = SimplySwordsMigration.migrate(data, snapshot, TYPE_OF, "rank");
+        assertEquals(List.of(tacz), result.refundedSources());
+        assertTrue(result.needsNotice());
+        assertTrue(SpecPoints.modPointsAvailable(data, tacz, snapshot) >= 0);
+        for (Specialization spec : Specialization.forSource(tacz)) {
+            assertEquals(0, data.getSpecLevel(spec.key()), spec.key());
+        }
+        assertNotNull(SimplySwordsMigration.sourcesNotice(result));
+    }
+
+    private int rankPoints(long levelSum) {
+        return snapshot.specRules.modPointsFromRank(MasteryRank.rankFor(
+                MasteryRank.rankXpForLevelSum(levelSum, snapshot.rankXpPerWeaponLevel)));
     }
 
     @Test

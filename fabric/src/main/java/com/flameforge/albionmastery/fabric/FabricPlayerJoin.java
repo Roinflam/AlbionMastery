@@ -2,6 +2,7 @@ package com.flameforge.albionmastery.fabric;
 
 import com.flameforge.albionmastery.AmMod;
 import com.flameforge.albionmastery.entry.AmEntry;
+import com.flameforge.albionmastery.event.CommonEventHandler;
 import com.flameforge.albionmastery.network.NetworkHandler;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +35,8 @@ final class FabricPlayerJoin {
             AmEntry.onPlayerLogin(player);
             return;
         }
+        // 存档整理只改数据，不等频道：等待期间每刻的增量冲刷会先按整理前的数据做全量同步
+        CommonEventHandler.runLoginTasks(player);
         PENDING.put(player.getUUID(), tick + TIMEOUT_TICKS);
     }
 

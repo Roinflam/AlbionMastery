@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import com.flameforge.albionmastery.weapon.compat.BowSupport;
 import com.flameforge.albionmastery.mastery.spec.MeleeSwingTracker;
 import net.minecraft.world.item.ItemStack;
@@ -50,6 +51,7 @@ public final class CommonEventHandler {
     private static int leaderboardTickCounter = 0;
 
     private static final List<Runnable> TICK_END_TASKS = new ArrayList<>();
+    private static final List<Consumer<ServerPlayer>> LOGIN_TASKS = new ArrayList<>();
 
     private CommonEventHandler() {
     }
@@ -96,6 +98,26 @@ public final class CommonEventHandler {
     }
 
     /**
+     * 登记一条登录时的存档整理，在特化迁移和退点之前跑。只在模组构造阶段、来源判定启用之后调。
+     * 任务要能重复跑：Fabric 上加入当刻跑一次，频道登记完的登录处理里还会再跑一次。
+     */
+    public static void addLoginTask(Consumer<ServerPlayer> task) {
+        LOGIN_TASKS.add(task);
+    }
+
+    /** 只改数据的登录整理。Fabric 加入当刻先调一次，免得推迟登录处理那几秒里先按旧数据同步出去。 */
+    public static void runLoginTasks(ServerPlayer player) {
+        for (Consumer<ServerPlayer> task : LOGIN_TASKS) {
+            try {
+                task.accept(player);
+            } catch (Exception exception) {
+                // 一条整理失败不能挡住后面的特化迁移和同步；数据是最后整份读回的，抛在读回之前就等于没动
+                AmMod.LOGGER.error("玩家 {} 登录时的存档整理失败，已跳过", player.getGameProfile().getName(), exception);
+            }
+        }
+    }
+
+    /**
      * 注册调试 / 管理指令。
      */
     public static void onRegisterCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -136,6 +158,7 @@ public final class CommonEventHandler {
     public static void onPlayerLoggedIn(Player entity) {
         if (entity instanceof ServerPlayer player) {
             // 改版前的特化存档迁移到分级特化、花超的点数退掉，都要赶在第一次全量同步之前
+            runLoginTasks(player);
             SpecMigration.onLogin(player);
             syncFull(player);
             // 移速修饰符不存盘，登录后按当前主手重挂一次
