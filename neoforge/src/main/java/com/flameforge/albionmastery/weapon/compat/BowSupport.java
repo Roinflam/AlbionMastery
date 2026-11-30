@@ -12,11 +12,11 @@ import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 import com.flameforge.albionmastery.AlbionMastery;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import com.flameforge.albionmastery.AMIds;
 /**
  * 通用弓弩：所有继承原版 {@code BowItem} / {@code CrossbowItem} 的物品，不管来自哪个模组。
@@ -108,7 +108,7 @@ public final class BowSupport {
      * @return 标签键
      */
     private static TagKey<Item> tag(String namespace, String path) {
-        return ItemTags.create(AMIds.of(namespace, path));
+        return TagKey.create(Registries.ITEM, AMIds.of(namespace, path));
     }
 
     /**

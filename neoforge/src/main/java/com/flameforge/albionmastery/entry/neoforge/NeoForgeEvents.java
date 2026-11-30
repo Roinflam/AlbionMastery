@@ -2,9 +2,9 @@ package com.flameforge.albionmastery.entry.neoforge;
 
 import com.flameforge.albionmastery.AlbionMastery;
 import com.flameforge.albionmastery.entry.AmEntry;
-import com.flameforge.albionmastery.event.CommonEventHandler;
 import com.flameforge.albionmastery.event.damage.LivingDamageEvent;
 import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
+import com.flameforge.albionmastery.platform.neoforge.NeoForgePlatformAttributes;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -169,7 +169,7 @@ public final class NeoForgeEvents {
 
         @SubscribeEvent
         public static void onAttributeModification(EntityAttributeModificationEvent event) {
-            CommonEventHandler.ModBus.onAttributeModification(event);
+            NeoForgePlatformAttributes.onAttributeModification(event);
         }
     }
 }

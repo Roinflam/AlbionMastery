@@ -1,17 +1,15 @@
 package com.flameforge.albionmastery.mastery.spec;
 
 import com.flameforge.albionmastery.AlbionMastery;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
-import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
-import net.minecraft.core.registries.Registries;
+import java.util.List;
+import java.util.function.Supplier;
+
 /**
  * 「这个玩家的动作该放多快」——做成几个会自动同步的玩家属性。
  *
@@ -29,50 +27,22 @@ import net.minecraft.core.registries.Registries;
  */
 public final class SpecVisualAttributes {
 
-    /** 属性注册表。 */
-    private static final DeferredRegister<Attribute> REGISTRY =
-            DeferredRegister.create(Registries.ATTRIBUTE, AlbionMastery.MOD_ID);
-
     /** 拉弓 / 上弦的倍速（弓弩）。 */
-    public static final DeferredHolder<Attribute, Attribute> DRAW_SPEED =
-            REGISTRY.register("visual_draw_speed", () -> speed("albionmastery.visual_draw_speed"));
+    public static final Entry DRAW_SPEED = new Entry("visual_draw_speed");
 
     /** 近战出手的倍速（近战附属）。 */
-    public static final DeferredHolder<Attribute, Attribute> MELEE_SPEED =
-            REGISTRY.register("visual_melee_speed", () -> speed("albionmastery.visual_melee_speed"));
+    public static final Entry MELEE_SPEED = new Entry("visual_melee_speed");
 
     /** 换弹的倍速（枪械）。 */
-    public static final DeferredHolder<Attribute, Attribute> RELOAD_SPEED =
-            REGISTRY.register("visual_reload_speed", () -> speed("albionmastery.visual_reload_speed"));
+    public static final Entry RELOAD_SPEED = new Entry("visual_reload_speed");
 
     /** 施法前摇的倍速（铁魔法）。这条是开始施法的那一刻按当前法术算的，不看主手。 */
-    public static final DeferredHolder<Attribute, Attribute> CAST_SPEED =
-            REGISTRY.register("visual_cast_speed", () -> speed("albionmastery.visual_cast_speed"));
+    public static final Entry CAST_SPEED = new Entry("visual_cast_speed");
+
+    /** 注册顺序就是这个顺序，平台各自把它们登记进属性注册表、加到玩家身上。 */
+    public static final List<Entry> ALL = List.of(DRAW_SPEED, MELEE_SPEED, RELOAD_SPEED, CAST_SPEED);
 
     private SpecVisualAttributes() {
-    }
-
-    /**
-     * 注册到 MOD 总线。
-     *
-     * @param modBus MOD 总线
-     */
-    public static void register(IEventBus modBus) {
-        REGISTRY.register(modBus);
-    }
-
-    /**
-     * 把这几个属性加到玩家身上。
-     *
-     * <p>不加到别的生物上：只有玩家会有特化。
-     *
-     * @param event 属性补充事件
-     */
-    public static void onAttributeModification(EntityAttributeModificationEvent event) {
-        event.add(EntityType.PLAYER, DRAW_SPEED);
-        event.add(EntityType.PLAYER, MELEE_SPEED);
-        event.add(EntityType.PLAYER, RELOAD_SPEED);
-        event.add(EntityType.PLAYER, CAST_SPEED);
     }
 
     /**
@@ -82,16 +52,62 @@ public final class SpecVisualAttributes {
      * @param attribute 属性
      * @return 倍速；没有这个属性、或者值不合理时返回 1.0
      */
-    public static double of(LivingEntity entity, DeferredHolder<Attribute, Attribute> attribute) {
+    public static double of(LivingEntity entity, Entry attribute) {
         if (!attribute.isBound()) {
             return 1.0D;
         }
-        AttributeInstance instance = entity.getAttribute(attribute);
+        AttributeInstance instance = entity.getAttribute(attribute.get());
         if (instance == null) {
             return 1.0D;
         }
         double value = instance.getValue();
         return Double.isFinite(value) && value > 0.0D ? value : 1.0D;
+    }
+
+    /**
+     * 一个倍速属性：注册名（命名空间是本模组）、属性对象，以及平台登记后拿到的 {@link Holder}。
+     *
+     * <p>对象在这里就建好，平台登记的就是这一个实例。实体身上的属性表按 Holder 查，
+     * 所以 {@link #get()} 返回的必须是平台登记时拿到的那一个（NeoForge 上是 {@code DeferredHolder}），
+     * 不能自己再包一个。
+     */
+    public static final class Entry implements Supplier<Holder<Attribute>> {
+
+        private final String path;
+        private final Attribute attribute;
+        private volatile Holder<Attribute> holder;
+
+        private Entry(String path) {
+            this.path = path;
+            this.attribute = speed(AlbionMastery.MOD_ID + "." + path);
+        }
+
+        public String path() {
+            return this.path;
+        }
+
+        public Attribute attribute() {
+            return this.attribute;
+        }
+
+        /** 平台登记属性时调一次。 */
+        public void bind(Holder<Attribute> registered) {
+            this.holder = registered;
+        }
+
+        public boolean isBound() {
+            Holder<Attribute> current = this.holder;
+            return current != null && current.isBound();
+        }
+
+        @Override
+        public Holder<Attribute> get() {
+            Holder<Attribute> current = this.holder;
+            if (current == null) {
+                throw new IllegalStateException("Attribute not registered yet: " + this.path);
+            }
+            return current;
+        }
     }
 
     /**

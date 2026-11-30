@@ -2,8 +2,8 @@ package com.flameforge.albionmastery.command;
 
 import com.flameforge.albionmastery.api.MasteryRankApi;
 import com.flameforge.albionmastery.mastery.rank.MasteryRank;
-import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.network.S2CMasteryRankUpPacket;
+import com.flameforge.albionmastery.platform.AmNet;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -90,7 +90,7 @@ public final class MasteryRankCommand {
     private static int executePreview(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         int rank = IntegerArgumentType.getInteger(context, "rank");
-        NetworkHandler.sendTo(player, new S2CMasteryRankUpPacket(Math.max(0, rank - 1), rank, false));
+        AmNet.get().sendTo(player, new S2CMasteryRankUpPacket(Math.max(0, rank - 1), rank, false));
         return rank;
     }
 

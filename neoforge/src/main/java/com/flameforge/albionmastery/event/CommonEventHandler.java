@@ -11,10 +11,9 @@ import com.flameforge.albionmastery.mastery.rank.MasteryRankTracker;
 import com.flameforge.albionmastery.mastery.spec.MeleeSwingTracker;
 import com.flameforge.albionmastery.mastery.spec.SpecMigration;
 import com.flameforge.albionmastery.mastery.spec.SpecMoveSpeed;
-import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
-import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.network.S2CSyncMasteryPacket;
 import com.flameforge.albionmastery.network.S2CUpdateMasteryPacket;
+import com.flameforge.albionmastery.platform.AmNet;
 import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import com.flameforge.albionmastery.weapon.compat.BowSupport;
 import com.mojang.brigadier.CommandDispatcher;
@@ -25,7 +24,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -50,25 +48,6 @@ public final class CommonEventHandler {
     private static int leaderboardTickCounter = 0;
 
     private CommonEventHandler() {
-    }
-
-    /**
-     * MOD 总线上的事件处理。
-     *
-     * <p>{@code EntityAttributeModificationEvent} 是在 MOD 总线上触发的，与本类其余
-     * 游戏总线事件不同，所以单独放一个类。
-     */
-    public static final class ModBus {
-
-        private ModBus() {
-        }
-
-        /**
-         * 给玩家加上「动作该放多快」的几个属性。
-         */
-        public static void onAttributeModification(EntityAttributeModificationEvent event) {
-            SpecVisualAttributes.onAttributeModification(event);
-        }
     }
 
     /**
@@ -266,7 +245,7 @@ public final class CommonEventHandler {
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
         data.recomputeLevels(snapshot.weaponCurve(), snapshot.typeCurve(), snapshot.overallCurve());
         data.clearDirty();
-        NetworkHandler.sendTo(player, S2CSyncMasteryPacket.of(data, snapshot));
+        AmNet.get().sendTo(player, S2CSyncMasteryPacket.of(data, snapshot));
         AlbionMastery.LOGGER.debug("向 {} 发出专精全量同步（{}）", player.getGameProfile().getName(), reason);
         MasteryRankTracker.evaluate(player, data);
         markLeaderboardChanged(player);
@@ -332,7 +311,7 @@ public final class CommonEventHandler {
         }
 
         if (!weapons.isEmpty() || !types.isEmpty() || !overalls.isEmpty()) {
-            NetworkHandler.sendTo(player, new S2CUpdateMasteryPacket(weapons, types, overalls));
+            AmNet.get().sendTo(player, new S2CUpdateMasteryPacket(weapons, types, overalls));
             // 段位只看武器等级，只有武器经验变了才需要重算
             if (!weapons.isEmpty()) {
                 MasteryRankTracker.evaluate(player, data);

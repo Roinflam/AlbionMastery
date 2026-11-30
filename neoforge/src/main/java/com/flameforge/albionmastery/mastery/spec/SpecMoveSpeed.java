@@ -99,12 +99,12 @@ public final class SpecMoveSpeed {
 
         // 下面三个是「画面该放多快」，会同步给所有看得见这个玩家的客户端（见 SpecVisualAttributes）。
         // 拉弓那条同时也是拉弦计时本身的倍速，所以两端读的是同一个数
-        apply(player, SpecVisualAttributes.DRAW_SPEED, DRAW_SPEED_ID,
+        apply(player, SpecVisualAttributes.DRAW_SPEED.get(), DRAW_SPEED_ID,
                 BowSupport.isBowOrCrossbow(main) ? positive(values.drawSpeed()) : 1.0D);
-        apply(player, SpecVisualAttributes.MELEE_SPEED, MELEE_SPEED_ID,
+        apply(player, SpecVisualAttributes.MELEE_SPEED.get(), MELEE_SPEED_ID,
                 WeaponKeys.PROVIDER_LRTACTICAL_MELEE.equals(provider)
                         ? speedOf(values.attackInterval()) : 1.0D);
-        apply(player, SpecVisualAttributes.RELOAD_SPEED, RELOAD_SPEED_ID,
+        apply(player, SpecVisualAttributes.RELOAD_SPEED.get(), RELOAD_SPEED_ID,
                 WeaponKeys.PROVIDER_TACZ_GUN.equals(provider) ? speedOf(values.reloadTime()) : 1.0D);
         // 正在拉的那把弓说了算：主手是剑、副手在拉弓时，上面那条会把倍速按主手写成 1.0，
         // 而刷新随时可能被别的事（涨经验、物品耐久变化）触发，拉到一半就变回原速
@@ -127,7 +127,7 @@ public final class SpecMoveSpeed {
             return;
         }
         SpecializationValues values = currentValues(player, currentWeapon(player, using));
-        apply(player, SpecVisualAttributes.DRAW_SPEED, DRAW_SPEED_ID,
+        apply(player, SpecVisualAttributes.DRAW_SPEED.get(), DRAW_SPEED_ID,
                 positive(values.drawSpeed()));
     }
 
@@ -141,7 +141,7 @@ public final class SpecMoveSpeed {
      * @param timeFactor 施法时间倍率；1.0 表示不变
      */
     public static void refreshCastSpeed(ServerPlayer player, double timeFactor) {
-        apply(player, SpecVisualAttributes.CAST_SPEED, CAST_SPEED_ID, speedOf(timeFactor));
+        apply(player, SpecVisualAttributes.CAST_SPEED.get(), CAST_SPEED_ID, speedOf(timeFactor));
     }
 
     /**
@@ -218,10 +218,10 @@ public final class SpecMoveSpeed {
         if (reach != null && reach.getModifier(REACH_ID) != null) {
             reach.removeModifier(REACH_ID);
         }
-        removeOne(player, SpecVisualAttributes.DRAW_SPEED, DRAW_SPEED_ID);
-        removeOne(player, SpecVisualAttributes.MELEE_SPEED, MELEE_SPEED_ID);
-        removeOne(player, SpecVisualAttributes.RELOAD_SPEED, RELOAD_SPEED_ID);
-        removeOne(player, SpecVisualAttributes.CAST_SPEED, CAST_SPEED_ID);
+        removeOne(player, SpecVisualAttributes.DRAW_SPEED.get(), DRAW_SPEED_ID);
+        removeOne(player, SpecVisualAttributes.MELEE_SPEED.get(), MELEE_SPEED_ID);
+        removeOne(player, SpecVisualAttributes.RELOAD_SPEED.get(), RELOAD_SPEED_ID);
+        removeOne(player, SpecVisualAttributes.CAST_SPEED.get(), CAST_SPEED_ID);
     }
 
     /**

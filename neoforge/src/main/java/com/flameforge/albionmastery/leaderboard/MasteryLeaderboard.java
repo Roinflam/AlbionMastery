@@ -5,8 +5,8 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.Specialization;
-import com.flameforge.albionmastery.network.NetworkHandler;
 import com.flameforge.albionmastery.network.S2CRankChangePacket;
+import com.flameforge.albionmastery.platform.AmNet;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -130,7 +130,9 @@ public final class MasteryLeaderboard extends SavedData {
      */
     public static MasteryLeaderboard get(MinecraftServer server) {
         return server.overworld().getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(MasteryLeaderboard::new, MasteryLeaderboard::load), DATA_NAME);
+                // 两参数的构造是 NeoForge 补的，原版要写全第三个参数；不做数据升级，填 null
+                .computeIfAbsent(new SavedData.Factory<>(MasteryLeaderboard::new, MasteryLeaderboard::load, null),
+                        DATA_NAME);
     }
 
     // 写入
@@ -473,7 +475,7 @@ public final class MasteryLeaderboard extends SavedData {
                                   @Nullable String displaced, int rank) {
         S2CRankChangePacket packet = new S2CRankChangePacket(newcomer.uuid(), newcomer.name(), displaced, rank);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            NetworkHandler.sendTo(player, packet);
+            AmNet.get().sendTo(player, packet);
         }
         AlbionMastery.LOGGER.info("排行榜前三变动：{} 成为第 {} 名{}", newcomer.name(), rank,
                 displaced == null ? "" : "（原为 " + displaced + "）");

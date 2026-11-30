@@ -30,7 +30,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.flameforge.albionmastery.mastery.spec.SpecVisualAttributes;
+import com.flameforge.albionmastery.platform.neoforge.NeoForgePlatformAttributes;
 
 /**
  * 武器专精系统主类。
@@ -80,7 +80,7 @@ public class AlbionMastery {
         // 玩家专精数据（数据附件）
         MasteryCapability.register(modBus);
 
-        SpecVisualAttributes.register(modBus);
+        NeoForgePlatformAttributes.register(modBus);
         NetworkHandler.register(modBus);
         // 可选来源装没装、版本支不支持都问闸门；处理器的方法签名里有对应模组的事件类，
         // 没启用的来源不能让事件总线去反射它们

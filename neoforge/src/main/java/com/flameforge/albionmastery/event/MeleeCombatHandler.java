@@ -2,7 +2,6 @@ package com.flameforge.albionmastery.event;
 
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
-import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
@@ -27,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
  * 后者附加附魔与暴击加成后调用 {@code entity.hurt(source, amount)}。
  *
  * <p>它没有暴露任何服务端伤害事件（{@code MeleePreAttackEvent} 是纯客户端的，
- * 只带 {@code AbstractClientPlayer}），所以这里挂本模组重发的受伤阶段事件 {@link LivingHurtEvent}，
+ * 只带 {@code AbstractClientPlayer}），所以这里挂本模组重发的受伤阶段事件 {@code LivingHurtEvent}，
  * 靠「伤害的直接来源就是玩家本人」来锁定近战命中——弹丸、投掷物、爆炸的
  * {@code getDirectEntity()} 都不是玩家，因此枪械弹丸伤害不会被这里重复放大
  * （那部分由 {@link GunCombatHandler} 负责）。

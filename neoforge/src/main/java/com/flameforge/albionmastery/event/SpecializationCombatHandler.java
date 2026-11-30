@@ -2,8 +2,6 @@ package com.flameforge.albionmastery.event;
 
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
-import com.flameforge.albionmastery.event.damage.LivingDamageEvent;
-import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.mastery.spec.ComboTracker;
@@ -26,9 +24,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -36,11 +31,11 @@ import javax.annotation.Nullable;
 /**
  * 特化里那些<b>不是「乘在伤害上」</b>的效果，集中放在这里：
  * <ul>
- *     <li>吸血：按最终造成的伤害回血（{@link LivingDamageEvent}）；</li>
- *     <li>持有移速：主手换武器时重算移速修饰符（{@link LivingEquipmentChangeEvent}）；</li>
+ *     <li>吸血：按最终造成的伤害回血（{@code LivingDamageEvent}）；</li>
+ *     <li>持有移速：主手换武器时重算移速修饰符（{@code LivingEquipmentChangeEvent}）；</li>
  *     <li>连击计数的定期清理与玩家下线清理；</li>
- *     <li>击退倍率（{@link LivingKnockBackEvent}）和手持武器时自己受到的伤害倍率；</li>
- *     <li>命中效果（点燃、缓慢、虚弱）；击杀回血、嗜战叠层（{@link LivingDeathEvent}）。</li>
+ *     <li>击退倍率（{@code LivingKnockBackEvent}）和手持武器时自己受到的伤害倍率；</li>
+ *     <li>命中效果（点燃、缓慢、虚弱）；击杀回血、嗜战叠层（{@code LivingDeathEvent}）。</li>
  * </ul>
  *
  * <p>伤害倍率类的效果（暴击、连击、各种条件倍率）留在各来源自己的战斗处理器里，

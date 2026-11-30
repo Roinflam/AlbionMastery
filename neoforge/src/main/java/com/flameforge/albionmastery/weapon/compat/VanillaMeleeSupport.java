@@ -10,11 +10,11 @@ import net.minecraft.world.item.TridentItem;
 
 import javax.annotation.Nullable;
 import com.flameforge.albionmastery.AlbionMastery;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import com.flameforge.albionmastery.AMIds;
 /**
  * 通用近战武器：所有继承原版 {@code SwordItem} / {@code AxeItem} / {@code TridentItem} 的物品，
@@ -144,7 +144,7 @@ public final class VanillaMeleeSupport {
      * @return 标签键
      */
     private static TagKey<Item> tag(String namespace, String path) {
-        return ItemTags.create(AMIds.of(namespace, path));
+        return TagKey.create(Registries.ITEM, AMIds.of(namespace, path));
     }
 
     /**
