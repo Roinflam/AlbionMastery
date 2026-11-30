@@ -2,9 +2,9 @@ plugins {
     id 'fabric-loom'
 }
 
-// FTB 任务、Spell Engine、Simply Swords、Better Combat、TACZ（经 TaCZ: Refabricated）、Point Blank；
+// FTB 任务、Spell Engine、Simply Swords、Better Combat、TACZ（经 TaCZ: Refabricated）、Point Blank、匠魂（经 Hephaestus）；
 // Superb Warfare 没有 1.20.1 的 Fabric 版，不编
-ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank']
+ext.amShared = ['ftbquests', 'spellengine', 'simplyswords', 'bettercombat', 'tacz', 'pointblank', 'tinkers']
 
 apply from: rootProject.file('gradle/loader.gradle')
 

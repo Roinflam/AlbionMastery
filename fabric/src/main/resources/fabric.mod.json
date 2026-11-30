@@ -45,6 +45,7 @@
     "simplyswords": "*",
     "bettercombat": "*",
     "tacz": "*",
-    "pointblank": "*"
+    "pointblank": "*",
+    "tconstruct": "*"
   }
 }

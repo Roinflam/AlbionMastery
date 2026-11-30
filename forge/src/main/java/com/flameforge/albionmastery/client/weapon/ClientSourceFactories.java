@@ -58,8 +58,4 @@ public final class ClientSourceFactories {
     public static ClientSourceAdapter sweetMagic() {
         return ClientSources.simple(WeaponKeys.PROVIDER_SWEETMAGIC, 700, SweetMagicProvider.INSTANCE);
     }
-
-    public static ClientSourceAdapter tinkers() {
-        return ClientSources.simple(WeaponKeys.PROVIDER_TCONSTRUCT, 800, TinkersProvider.INSTANCE);
-    }
 }

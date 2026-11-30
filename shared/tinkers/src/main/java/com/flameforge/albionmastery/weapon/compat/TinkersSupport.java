@@ -3,8 +3,8 @@ package com.flameforge.albionmastery.weapon.compat;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +33,10 @@ import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
  *
  * <p>弓弩不归这里：匠魂的长弓短弩已经打了 {@code forge:tools/bows|crossbows}，
  * 现成的弓弩来源就认得，拉弓速度那些特化也直接生效，没必要搬家。
+ * Fabric 上的 Hephaestus 没打这两个标签，长弓短弩也不继承原版弓弩类，那边目前认不到。
+ *
+ * <p>Hephaestus 3.6.4 还没有 {@code modifiable/broad}、{@code modifiable/small} 两张表，
+ * 兜底时查不到就当没打，它自带的七件近战武器都在内置表里。
  */
 public final class TinkersSupport {
 
@@ -238,6 +242,6 @@ public final class TinkersSupport {
      * @return 标签键
      */
     private static TagKey<Item> tag(String path) {
-        return ItemTags.create(new ResourceLocation("tconstruct", path));
+        return TagKey.create(Registries.ITEM, new ResourceLocation("tconstruct", path));
     }
 }
