@@ -458,7 +458,202 @@ public enum Specialization {
     /** 枪术 · 线列射击：远距离齐射，走得慢。 */
     IA_LINE_VOLLEY(WeaponKeys.PROVIDER_IRONS_ARTIFICE, "line_volley", "gunplay"),
     /** 枪术 · 赏金猎人：击杀补弹、嗜战，自己更脆。 */
-    IA_BOUNTY_HUNTER(WeaponKeys.PROVIDER_IRONS_ARTIFICE, "bounty_hunter", "gunplay");
+    IA_BOUNTY_HUNTER(WeaponKeys.PROVIDER_IRONS_ARTIFICE, "bounty_hunter", "gunplay"),
+
+    // Spell Engine 法术：法器 / 符文 / 法典 / 印记
+
+    /** 法术引擎 · 制式：什么都不改。 */
+    SE_STANDARD(WeaponKeys.PROVIDER_SPELL_ENGINE, "standard", ""),
+
+    /** 法器 · 奥秘聚能器：法术伤害提高，附带暴击；施法时间和冷却变长。 */
+    SE_ARCANE_FOCUS(WeaponKeys.PROVIDER_SPELL_ENGINE, "arcane_focus", "implement"),
+    /** 法器 · 轻灵法杖：施法更快、手持时移动加快；法术伤害降低。 */
+    SE_LIGHT_STAFF(WeaponKeys.PROVIDER_SPELL_ENGINE, "light_staff", "implement"),
+
+    /** 符文 · 时序符文：法术冷却缩短；法术伤害降低。 */
+    SE_CHRONO_RUNE(WeaponKeys.PROVIDER_SPELL_ENGINE, "chrono_rune", "rune"),
+    /** 符文 · 疾行符文：投射物飞行更快、施法略快；法术伤害略降。 */
+    SE_SWIFT_RUNE(WeaponKeys.PROVIDER_SPELL_ENGINE, "swift_rune", "rune"),
+    /** 符文 · 连环符文：连续命中同一目标逐层加伤、施法略快；基础伤害降低。 */
+    SE_CHAIN_RUNE(WeaponKeys.PROVIDER_SPELL_ENGINE, "chain_rune", "rune"),
+
+    /** 法典 · 猎魔法典：对怪物伤害提高、经验略增；对玩家伤害降低。 */
+    SE_HUNTER_TOME(WeaponKeys.PROVIDER_SPELL_ENGINE, "hunter_tome", "tome"),
+    /** 法典 · 决斗法典：对玩家伤害提高、施法略快；对怪物伤害降低。 */
+    SE_DUEL_TOME(WeaponKeys.PROVIDER_SPELL_ENGINE, "duel_tome", "tome"),
+    /** 法典 · 研习手札：专精经验大幅增加、冷却略短；法术伤害降低。 */
+    SE_SCHOLAR_NOTES(WeaponKeys.PROVIDER_SPELL_ENGINE, "scholar_notes", "tome"),
+    /** 法典 · 远咏法典：远处目标伤害提高、投射物略快；近处目标伤害降低。 */
+    SE_FAR_TOME(WeaponKeys.PROVIDER_SPELL_ENGINE, "far_tome", "tome"),
+
+    /** 印记 · 处决印记：残血目标伤害大幅提高、冷却略短；接近满血的目标伤害降低。 */
+    SE_EXECUTION_MARK(WeaponKeys.PROVIDER_SPELL_ENGINE, "execution_mark", "mark"),
+    /** 印记 · 破甲印记：披甲目标伤害提高；无甲目标伤害降低、施法略慢。 */
+    SE_SUNDER_MARK(WeaponKeys.PROVIDER_SPELL_ENGINE, "sunder_mark", "mark"),
+    /** 印记 · 汲魂印记：按伤害回复生命；法术伤害降低、冷却略长。 */
+    SE_SOUL_MARK(WeaponKeys.PROVIDER_SPELL_ENGINE, "soul_mark", "mark"),
+    /** 印记 · 收割印记：击杀回血并叠嗜战；冷却变长。 */
+    SE_HARVEST_MARK(WeaponKeys.PROVIDER_SPELL_ENGINE, "harvest_mark", "mark"),
+    /** 印记 · 血契印记：自身生命越低伤害越高、施法略快；基础伤害降低。 */
+    SE_BLOOD_MARK(WeaponKeys.PROVIDER_SPELL_ENGINE, "blood_mark", "mark"),
+
+    // 简易刀剑：锻造 / 刃口 / 宝石 / 握柄 / 流派
+
+    /** 简易刀剑 · 制式：什么都不改。 */
+    SS_STANDARD(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "standard", ""),
+
+    /** 锻造 · 重锻：挥砍伤害和击退提高；出手变慢、技能冷却变长。 */
+    SS_HEAVY_FORGING(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "heavy_forging", "forging"),
+    /** 锻造 · 轻锻：出手更快、手持时移动加快；挥砍伤害降低。 */
+    SS_LIGHT_FORGING(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "light_forging", "forging"),
+
+    /** 刃口 · 处刑刃：残血目标伤害大幅提高；接近满血的目标伤害降低。 */
+    SS_EXECUTIONER_EDGE(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "executioner_edge", "edge"),
+    /** 刃口 · 碎甲刃：披甲目标伤害提高、技能伤害略增；无甲目标伤害降低。 */
+    SS_SUNDERING_EDGE(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "sundering_edge", "edge"),
+    /** 刃口 · 流刃：连续命中同一目标逐层加伤、出手略快；基础伤害降低。 */
+    SS_FLOWING_EDGE(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "flowing_edge", "edge"),
+    /** 刃口 · 饮血刃：按伤害回复生命；挥砍伤害降低、技能冷却略长。 */
+    SS_BLOODLETTER(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "bloodletter", "edge"),
+
+    /** 宝石 · 共鸣宝石：独特武器技能伤害大幅提高；技能冷却变长、挥砍伤害略降。 */
+    SS_RESONANT_GEM(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "resonant_gem", "gem"),
+    /** 宝石 · 迅流宝石：独特武器技能冷却缩短；技能伤害降低。 */
+    SS_QUICKENING_GEM(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "quickening_gem", "gem"),
+    /** 宝石 · 锐芒宝石：攻击附带暴击；挥砍伤害降低。 */
+    SS_KEEN_GEM(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "keen_gem", "gem"),
+
+    /** 握柄 · 配重柄首：出手更快、挥砍伤害略增；耐久消耗增加。 */
+    SS_WEIGHTED_POMMEL(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "weighted_pommel", "grip"),
+    /** 握柄 · 加长握柄：攻击距离和击退提高；出手略慢。 */
+    SS_LONG_HAFT(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "long_haft", "grip"),
+
+    /** 流派 · 对决流派：对玩家伤害提高、受到的伤害降低；对怪物伤害降低。 */
+    SS_DUELIST(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "duelist", "style"),
+    /** 流派 · 狩猎流派：对怪物伤害提高、技能伤害略增；对玩家伤害降低。 */
+    SS_HUNTER(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "hunter", "style"),
+    /** 流派 · 剑谱：专精经验大幅增加、技能冷却略短；挥砍伤害降低。 */
+    SS_SWORD_MANUAL(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "sword_manual", "style"),
+    /** 流派 · 凯旋：击杀回血并叠嗜战；出手略慢。 */
+    SS_TRIUMPH(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "triumph", "style"),
+
+    // 卓越前线：弹匣 / 弹药 / 枪口 / 枪机 / 枪身 / 训练 / 装具，部位照 TACZ
+
+    /** 卓越前线 · 制式：什么都不改。 */
+    SW_STANDARD(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "standard", ""),
+
+    /** 弹匣 · 扩容弹匣：弹匣更大、击杀补弹；换弹变慢、移动略慢。 */
+    SW_EXTENDED_MAG(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "extended_mag", "magazine"),
+    /** 弹匣 · 便携弹匣：换弹更快、移动略快；弹匣变小。 */
+    SW_COMPACT_MAG(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "compact_mag", "magazine"),
+    /** 弹匣 · 弹鼓：弹匣大幅扩容；换弹很慢、移动变慢。 */
+    SW_DRUM_MAGAZINE(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "drum_magazine", "magazine"),
+    /** 弹匣 · 压底重弹：弹匣最后三成伤害提高；弹匣略小。 */
+    SW_BOTTOM_LOAD(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "bottom_load", "magazine"),
+
+    /** 弹药 · 重型弹药：单发伤害翻倍；弹匣减半，换弹、后坐、射速变差。 */
+    SW_HEAVY_AMMO(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "heavy_ammo", "ammo"),
+    /** 弹药 · 空尖弹：残血目标伤害大幅提高；满血和披甲目标伤害降低。 */
+    SW_HOLLOW_POINT(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "hollow_point", "ammo"),
+    /** 弹药 · 穿甲弹：披甲目标伤害提高；无甲目标伤害降低。 */
+    SW_ARMOR_PIERCING(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "armor_piercing", "ammo"),
+    /** 弹药 · 软尖弹：无甲目标和身体命中伤害提高；披甲目标伤害降低。 */
+    SW_SOFT_POINT(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "soft_point", "ammo"),
+    /** 弹药 · 汲血弹：按伤害回复生命；伤害和弹匣降低。 */
+    SW_SIPHON_ROUNDS(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "siphon_rounds", "ammo"),
+    /** 弹药 · 燃烧弹：命中有几率点燃；伤害略降。 */
+    SW_INCENDIARY(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "incendiary", "ammo"),
+
+    /** 枪口 · 精密枪管：爆头伤害翻倍、开镜更准；身体命中伤害降低。 */
+    SW_MATCH_BARREL(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "match_barrel", "muzzle"),
+    /** 枪口 · 消音器：枪声大幅减小、附带暴击；伤害降低。 */
+    SW_SUPPRESSOR(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "suppressor", "muzzle"),
+    /** 枪口 · 枪口制退器：后坐大幅降低、腰射更准；枪声变大、伤害略降。 */
+    SW_MUZZLE_BRAKE(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "muzzle_brake", "muzzle"),
+
+    /** 枪机 · 高速枪机：射速提高；后坐和散布变大。 */
+    SW_RAPID_CYCLE(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "rapid_cycle", "action"),
+    /** 枪机 · 重型缓冲器：单发伤害提高、后坐降低；射速降低。 */
+    SW_HEAVY_BUFFER(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "heavy_buffer", "action"),
+    /** 枪机 · 直拉枪机：栓动、泵动枪拉栓快一倍，换弹略快；后坐略大。 */
+    SW_STRAIGHT_PULL(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "straight_pull", "action"),
+
+    /** 枪身 · 战术握把：后坐降低、腰射更准；移动略慢。 */
+    SW_TACTICAL_GRIP(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "tactical_grip", "furniture"),
+    /** 枪身 · 精确射手枪托：开镜散布大幅收窄、后坐略降；腰射散布变大、移动略慢。 */
+    SW_MARKSMAN_STOCK(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "marksman_stock", "furniture"),
+
+    /** 训练 · 腰射训练：腰射散布大幅收窄、移动略快；开镜散布变大。 */
+    SW_POINT_SHOOTING(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "point_shooting", "training"),
+    /** 训练 · 老兵手册：专精经验大幅增加、换弹略快；伤害略降。 */
+    SW_VETERAN_MANUAL(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "veteran_manual", "training"),
+    /** 训练 · 破门战术：近处目标伤害提高、移动略快；远处目标伤害降低。 */
+    SW_BREACHER(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "breacher", "training"),
+    /** 训练 · 远距射术：远处目标伤害提高、开镜略准；近处目标伤害降低。 */
+    SW_LONGSHOT(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "longshot", "training"),
+
+    /** 装具 · 弹药带：击杀补回大量弹药、换弹略快；移动略慢。 */
+    SW_BANDOLIER(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "bandolier", "kit"),
+    /** 装具 · 防弹插板：受到的伤害降低；移动变慢。 */
+    SW_BALLISTIC_PLATE(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "ballistic_plate", "kit"),
+    /** 装具 · 肾上腺素：击杀回血并叠嗜战；受到的伤害增加。 */
+    SW_ADRENALINE(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "adrenaline", "kit"),
+
+    // Point Blank：弹匣 / 弹药 / 枪口 / 枪机 / 枪身 / 训练 / 装具，部位照 TACZ
+
+    /** Point Blank 枪械 · 制式：什么都不改。 */
+    PB_STANDARD(WeaponKeys.PROVIDER_POINTBLANK_GUN, "standard", ""),
+
+    /** 弹匣 · 扩容弹匣：弹匣更大；换弹变慢、掏枪略慢。 */
+    PB_EXTENDED_MAG(WeaponKeys.PROVIDER_POINTBLANK_GUN, "extended_mag", "magazine"),
+    /** 弹匣 · 便携弹匣：换弹和掏枪更快、移动略快；弹匣变小。 */
+    PB_COMPACT_MAG(WeaponKeys.PROVIDER_POINTBLANK_GUN, "compact_mag", "magazine"),
+    /** 弹匣 · 弹鼓：弹匣大幅扩容；换弹很慢、掏枪和移动变慢。 */
+    PB_DRUM_MAGAZINE(WeaponKeys.PROVIDER_POINTBLANK_GUN, "drum_magazine", "magazine"),
+
+    /** 弹药 · 重型弹药：单发伤害翻倍；弹匣减半，换弹和射速变差。 */
+    PB_HEAVY_AMMO(WeaponKeys.PROVIDER_POINTBLANK_GUN, "heavy_ammo", "ammo"),
+    /** 弹药 · 空尖弹：残血目标伤害大幅提高；满血和披甲目标伤害降低。 */
+    PB_HOLLOW_POINT(WeaponKeys.PROVIDER_POINTBLANK_GUN, "hollow_point", "ammo"),
+    /** 弹药 · 穿甲弹：披甲目标伤害提高；无甲目标伤害降低。 */
+    PB_ARMOR_PIERCING(WeaponKeys.PROVIDER_POINTBLANK_GUN, "armor_piercing", "ammo"),
+    /** 弹药 · 软尖弹：无甲目标和身体命中伤害提高；披甲目标伤害降低。 */
+    PB_SOFT_POINT(WeaponKeys.PROVIDER_POINTBLANK_GUN, "soft_point", "ammo"),
+    /** 弹药 · 汲血弹：按伤害回复生命；伤害和弹匣降低。 */
+    PB_SIPHON_ROUNDS(WeaponKeys.PROVIDER_POINTBLANK_GUN, "siphon_rounds", "ammo"),
+    /** 弹药 · 燃烧弹：命中有几率点燃；伤害略降。 */
+    PB_INCENDIARY(WeaponKeys.PROVIDER_POINTBLANK_GUN, "incendiary", "ammo"),
+
+    /** 枪口 · 精密枪管：爆头伤害翻倍、开镜更准；身体命中伤害降低。 */
+    PB_MATCH_BARREL(WeaponKeys.PROVIDER_POINTBLANK_GUN, "match_barrel", "muzzle"),
+    /** 枪口 · 加长枪管：开镜更准、伤害略增；腰射散布变大、掏枪变慢。 */
+    PB_EXTENDED_BARREL(WeaponKeys.PROVIDER_POINTBLANK_GUN, "extended_barrel", "muzzle"),
+
+    /** 枪机 · 高速枪机：射速提高；散布变大。 */
+    PB_RAPID_CYCLE(WeaponKeys.PROVIDER_POINTBLANK_GUN, "rapid_cycle", "action"),
+    /** 枪机 · 重型缓冲器：单发伤害提高、开镜略准；射速降低。 */
+    PB_HEAVY_BUFFER(WeaponKeys.PROVIDER_POINTBLANK_GUN, "heavy_buffer", "action"),
+
+    /** 枪身 · 战术握把：腰射更准、开镜略准；掏枪变慢。 */
+    PB_TACTICAL_GRIP(WeaponKeys.PROVIDER_POINTBLANK_GUN, "tactical_grip", "furniture"),
+    /** 枪身 · 精确射手枪托：开镜散布大幅收窄；腰射散布变大、移动略慢。 */
+    PB_MARKSMAN_STOCK(WeaponKeys.PROVIDER_POINTBLANK_GUN, "marksman_stock", "furniture"),
+
+    /** 训练 · 腰射训练：腰射散布大幅收窄、移动略快；开镜散布变大。 */
+    PB_POINT_SHOOTING(WeaponKeys.PROVIDER_POINTBLANK_GUN, "point_shooting", "training"),
+    /** 训练 · 老兵手册：专精经验大幅增加、换弹略快；伤害略降。 */
+    PB_VETERAN_MANUAL(WeaponKeys.PROVIDER_POINTBLANK_GUN, "veteran_manual", "training"),
+    /** 训练 · 破门战术：近处目标伤害提高、移动略快；远处目标伤害降低。 */
+    PB_BREACHER(WeaponKeys.PROVIDER_POINTBLANK_GUN, "breacher", "training"),
+    /** 训练 · 远距射术：远处目标伤害提高、开镜略准；近处目标伤害降低。 */
+    PB_LONGSHOT(WeaponKeys.PROVIDER_POINTBLANK_GUN, "longshot", "training"),
+
+    /** 装具 · 快拔枪套：掏枪大幅加快、移动略快；伤害略降。 */
+    PB_QUICKDRAW(WeaponKeys.PROVIDER_POINTBLANK_GUN, "quickdraw", "kit"),
+    /** 装具 · 防弹插板：受到的伤害降低；移动变慢。 */
+    PB_BALLISTIC_PLATE(WeaponKeys.PROVIDER_POINTBLANK_GUN, "ballistic_plate", "kit"),
+    /** 装具 · 肾上腺素：击杀回血并叠嗜战；受到的伤害增加。 */
+    PB_ADRENALINE(WeaponKeys.PROVIDER_POINTBLANK_GUN, "adrenaline", "kit");
 
     /** 所属来源 ID，同时也是该来源的总体专精键。 */
     private final String sourceId;

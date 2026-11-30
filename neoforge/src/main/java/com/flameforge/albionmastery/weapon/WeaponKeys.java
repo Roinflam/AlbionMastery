@@ -57,6 +57,18 @@ public final class WeaponKeys {
     /** 铁枪（Iron's Arms 'n Artifice）的火器：大类按它自己的持枪姿势分手枪 / 长枪。 */
     public static final String PROVIDER_IRONS_ARTIFICE = "irons_artifice";
 
+    /** Spell Engine 的法术：单件是法术，大类是学派。 */
+    public static final String PROVIDER_SPELL_ENGINE = "spell_engine";
+
+    /** 简易刀剑（Simply Swords）：大类照它的 implicit 物品标签分。 */
+    public static final String PROVIDER_SIMPLY_SWORDS = "simply_swords";
+
+    /** 卓越前线（Superb Warfare）的手持枪械：大类是枪自己的 GunType，载具武器不算。 */
+    public static final String PROVIDER_SUPERBWARFARE_GUN = "superbwarfare_gun";
+
+    /** Vic's Point Blank 的枪械：它没有枪种字段，大类按弹药、弹丸数、姿势、射速推出来。 */
+    public static final String PROVIDER_POINTBLANK_GUN = "pointblank_gun";
+
     /**
      * 全部来源，按界面上的展示顺序。
      *
@@ -67,7 +79,8 @@ public final class WeaponKeys {
     public static final List<String> ALL_PROVIDERS = List.of(
             PROVIDER_TACZ_GUN, PROVIDER_LRTACTICAL_MELEE, PROVIDER_SLASHBLADE,
             PROVIDER_IRONS_SPELLS, PROVIDER_ARS_NOUVEAU, PROVIDER_VANILLA_MELEE,
-            PROVIDER_TCONSTRUCT, PROVIDER_SWEETMAGIC, PROVIDER_BOW, PROVIDER_IRONS_ARTIFICE);
+            PROVIDER_TCONSTRUCT, PROVIDER_SWEETMAGIC, PROVIDER_BOW, PROVIDER_IRONS_ARTIFICE,
+            PROVIDER_SPELL_ENGINE, PROVIDER_SIMPLY_SWORDS, PROVIDER_SUPERBWARFARE_GUN, PROVIDER_POINTBLANK_GUN);
 
     /**
      * 哪些来源算「拿在手里左键抡」的近战武器。
@@ -80,7 +93,7 @@ public final class WeaponKeys {
      */
     public static final Set<String> MELEE_PROVIDERS = Set.of(
             PROVIDER_VANILLA_MELEE, PROVIDER_LRTACTICAL_MELEE,
-            PROVIDER_TCONSTRUCT, PROVIDER_SLASHBLADE);
+            PROVIDER_TCONSTRUCT, PROVIDER_SLASHBLADE, PROVIDER_SIMPLY_SWORDS);
 
     /**
      * 哪些近战来源的特化直接挂在原版的攻速 / 交互距离属性上。
@@ -93,7 +106,7 @@ public final class WeaponKeys {
      * 拔刀剑有自己的斩击范围，这两个不吃原版属性，所以不在表里。
      */
     public static final Set<String> VANILLA_ATTRIBUTE_MELEE_PROVIDERS = Set.of(
-            PROVIDER_VANILLA_MELEE, PROVIDER_TCONSTRUCT);
+            PROVIDER_VANILLA_MELEE, PROVIDER_TCONSTRUCT, PROVIDER_SIMPLY_SWORDS);
 
     /**
      * 这个来源的武器吃不吃原版的攻速 / 交互距离属性。
