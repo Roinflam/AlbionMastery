@@ -4,7 +4,6 @@ import com.flameforge.albionmastery.compat.slashblade.SlashBladeCombat;
 import com.flameforge.albionmastery.entry.AmEntry;
 import com.flameforge.albionmastery.platform.Platform;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,9 +25,7 @@ final class SlashBladeFabricEvents {
         SlashBladeEvent.PERFORM_SLASH_ART.register(event -> SlashBladeCombat.recordSlashArt(event.isCanceled(),
                 event.getEntityLiving(), event.getType(), event.getComboState()));
         SlashBladeEvent.ADD_PROUD_SOUL.register(SlashBladeFabricEvents::onAddProudSoul);
-        // ENTITY_LOAD 分不出区块读回来的实体；读回来的召唤剑多半已经没有射手，偶尔误标一次只影响倍率取哪一项
-        ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
-                SlashBladeCombat.onSummonedSwordSpawn(entity, level, false));
+        AmEntry.addEntityJoinListener(SlashBladeCombat::onSummonedSwordSpawn);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 SlashBladeCombat.onLoggedOut(handler.getPlayer()));
     }
