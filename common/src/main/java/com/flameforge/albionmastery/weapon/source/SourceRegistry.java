@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.weapon.source;
 
+import com.flameforge.albionmastery.weapon.compat.ArmorSourceAdapter;
 import com.flameforge.albionmastery.weapon.compat.BowSourceAdapter;
 import com.flameforge.albionmastery.weapon.compat.VanillaMeleeSourceAdapter;
 
@@ -25,6 +26,7 @@ public final class SourceRegistry {
     static {
         add(new VanillaMeleeSourceAdapter());
         add(new BowSourceAdapter());
+        add(new ArmorSourceAdapter());
     }
 
     private SourceRegistry() {

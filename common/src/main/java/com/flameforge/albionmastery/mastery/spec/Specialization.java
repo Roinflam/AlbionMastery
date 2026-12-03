@@ -653,7 +653,40 @@ public enum Specialization {
     /** 装具 · 防弹插板：受到的伤害降低；移动变慢。 */
     PB_BALLISTIC_PLATE(WeaponKeys.PROVIDER_POINTBLANK_GUN, "ballistic_plate", "kit"),
     /** 装具 · 肾上腺素：击杀回血并叠嗜战；受到的伤害增加。 */
-    PB_ADRENALINE(WeaponKeys.PROVIDER_POINTBLANK_GUN, "adrenaline", "kit");
+    PB_ADRENALINE(WeaponKeys.PROVIDER_POINTBLANK_GUN, "adrenaline", "kit"),
+
+    // 防具：按部位各配各的，身上穿着的几件合起来生效，同系只算等级最高的那件
+
+    /** 防具 · 制式：什么都不改。 */
+    ARMOR_STANDARD(WeaponKeys.PROVIDER_ARMOR, "standard", ""),
+
+    /** 守势 · 战痕：受击叠层，每层总护甲提高，一段时间没挨打清空。 */
+    ARMOR_BATTLE_SCARS(WeaponKeys.PROVIDER_ARMOR, "battle_scars", "guard"),
+    /** 守势 · 磐石：潜行或举盾时减伤、少吃击退。 */
+    ARMOR_BULWARK(WeaponKeys.PROVIDER_ARMOR, "bulwark", "guard"),
+    /** 守势 · 轻装：全身护甲低于阈值时有几率闪避攻击，被打中更疼。 */
+    ARMOR_LIGHT_STEP(WeaponKeys.PROVIDER_ARMOR, "light_step", "guard"),
+
+    /** 生存 · 不屈：致命伤害时保留 1 点生命并获得短暂抗性，有冷却。 */
+    ARMOR_UNDYING(WeaponKeys.PROVIDER_ARMOR, "undying", "survival"),
+    /** 生存 · 余烬护盾：脱战后生成伤害吸收。 */
+    ARMOR_EMBER_SHIELD(WeaponKeys.PROVIDER_ARMOR, "ember_shield", "survival"),
+    /** 生存 · 血战：击杀回血。 */
+    ARMOR_BLOODLUST(WeaponKeys.PROVIDER_ARMOR, "bloodlust", "survival"),
+
+    /** 反制 · 荆棘回响：近战受击时反弹部分伤害。 */
+    ARMOR_THORN_ECHO(WeaponKeys.PROVIDER_ARMOR, "thorn_echo", "counter"),
+    /** 反制 · 震荡：生命跌破一半时震退周围敌人，有冷却。 */
+    ARMOR_SHOCKWAVE(WeaponKeys.PROVIDER_ARMOR, "shockwave", "counter"),
+    /** 反制 · 复仇：受击后短时间内下一次攻击加伤。 */
+    ARMOR_VENGEANCE(WeaponKeys.PROVIDER_ARMOR, "vengeance", "counter"),
+
+    /** 工艺 · 套装共鸣：四件同一模组时基础加成更高，否则略低。 */
+    ARMOR_RESONANCE(WeaponKeys.PROVIDER_ARMOR, "resonance", "craft"),
+    /** 工艺 · 匠心：防具耐久消耗大减。 */
+    ARMOR_CRAFTSMANSHIP(WeaponKeys.PROVIDER_ARMOR, "craftsmanship", "craft"),
+    /** 工艺 · 元素护体：火焰、魔法、爆炸伤害降低。 */
+    ARMOR_ELEMENTAL_WARD(WeaponKeys.PROVIDER_ARMOR, "elemental_ward", "craft");
 
     /** 所属来源 ID，同时也是该来源的总体专精键。 */
     private final String sourceId;

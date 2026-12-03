@@ -160,7 +160,21 @@ public record SpecializationValues(double magazine,
                                    double ricochetDamage,
                                    double effectDamage,
                                    double abilityDamage,
-                                   double abilityCooldown) {
+                                   double abilityCooldown,
+                                   double armorBase,
+                                   double resonance,
+                                   double elementalTaken,
+                                   double revengeDamage,
+                                   double scarArmor,
+                                   double scarMax,
+                                   double guardReduction,
+                                   double guardKnockback,
+                                   double dodgeChance,
+                                   double dodgeArmorLimit,
+                                   double lastStandCooldown,
+                                   double emberShield,
+                                   double thornsReflect,
+                                   double quakeForce) {
 
     /** 全部维度的项名，同时也是网络传输的顺序。改动顺序会破坏兼容性，新项只能追加在末尾。 */
     public static final List<String> KEYS = List.of(
@@ -181,7 +195,10 @@ public record SpecializationValues(double magazine,
             "killHeal", "frenzyStep", "frenzyMax", "nearDamage", "farDamage",
             "igniteChance", "slowChance", "weakenChance", "lastRoundDamage",
             "ricochet", "seeking", "blowback", "firstShotDamage", "ricochetDamage", "effectDamage",
-            "abilityDamage", "abilityCooldown");
+            "abilityDamage", "abilityCooldown",
+            "armorBase", "resonance", "elementalTaken", "revengeDamage",
+            "scarArmor", "scarMax", "guardReduction", "guardKnockback", "dodgeChance", "dodgeArmorLimit",
+            "lastStandCooldown", "emberShield", "thornsReflect", "quakeForce");
 
     /** 什么都不改的中性值，用于「制式」以及查不到数值时的兜底。 */
     public static final SpecializationValues NEUTRAL = of(SpecializationValues::defaultOf);
@@ -203,7 +220,9 @@ public record SpecializationValues(double magazine,
             case "critChance", "lifeSteal", "killRefill", "comboStep", "comboMax", "spellLevel", "doubleCast",
                     "ammoSave", "pierce", "killHeal", "frenzyStep", "frenzyMax",
                     "igniteChance", "slowChance", "weakenChance",
-                    "ricochet", "seeking", "blowback" -> 0.0D;
+                    "ricochet", "seeking", "blowback",
+                    "scarArmor", "scarMax", "guardReduction", "guardKnockback", "dodgeChance", "dodgeArmorLimit",
+                    "lastStandCooldown", "emberShield", "thornsReflect", "quakeForce" -> 0.0D;
             case "critDamage" -> 1.5D;
             default -> 1.0D;
         };
@@ -285,6 +304,20 @@ public record SpecializationValues(double magazine,
             case "effectDamage" -> this.effectDamage;
             case "abilityDamage" -> this.abilityDamage;
             case "abilityCooldown" -> this.abilityCooldown;
+            case "armorBase" -> this.armorBase;
+            case "resonance" -> this.resonance;
+            case "elementalTaken" -> this.elementalTaken;
+            case "revengeDamage" -> this.revengeDamage;
+            case "scarArmor" -> this.scarArmor;
+            case "scarMax" -> this.scarMax;
+            case "guardReduction" -> this.guardReduction;
+            case "guardKnockback" -> this.guardKnockback;
+            case "dodgeChance" -> this.dodgeChance;
+            case "dodgeArmorLimit" -> this.dodgeArmorLimit;
+            case "lastStandCooldown" -> this.lastStandCooldown;
+            case "emberShield" -> this.emberShield;
+            case "thornsReflect" -> this.thornsReflect;
+            case "quakeForce" -> this.quakeForce;
             default -> defaultOf(key);
         };
     }
@@ -364,7 +397,21 @@ public record SpecializationValues(double magazine,
                 lookup.applyAsDouble("ricochetDamage"),
                 lookup.applyAsDouble("effectDamage"),
                 lookup.applyAsDouble("abilityDamage"),
-                lookup.applyAsDouble("abilityCooldown"));
+                lookup.applyAsDouble("abilityCooldown"),
+                lookup.applyAsDouble("armorBase"),
+                lookup.applyAsDouble("resonance"),
+                lookup.applyAsDouble("elementalTaken"),
+                lookup.applyAsDouble("revengeDamage"),
+                lookup.applyAsDouble("scarArmor"),
+                lookup.applyAsDouble("scarMax"),
+                lookup.applyAsDouble("guardReduction"),
+                lookup.applyAsDouble("guardKnockback"),
+                lookup.applyAsDouble("dodgeChance"),
+                lookup.applyAsDouble("dodgeArmorLimit"),
+                lookup.applyAsDouble("lastStandCooldown"),
+                lookup.applyAsDouble("emberShield"),
+                lookup.applyAsDouble("thornsReflect"),
+                lookup.applyAsDouble("quakeForce"));
     }
 
     /**
@@ -417,7 +464,7 @@ public record SpecializationValues(double magazine,
             // 攻击距离砍到一半已经很难用了，再低就摸不到人
             case "reach" -> 0.5D;
             // 受到伤害至少一成：不能做成无敌
-            case "damageTaken" -> 0.1D;
+            case "damageTaken", "elementalTaken" -> 0.1D;
             // 铁枪的人物反冲是加法，软垫枪托要往下减；减到 0 以下铁枪自己按 0 算
             case "blowback" -> -5.0D;
             // 追踪力度也是加法，留出负数给服主做「子弹更难拐弯」的特化
@@ -438,7 +485,16 @@ public record SpecializationValues(double magazine,
             case "executeThreshold", "desperationThreshold", "desperationFloor",
                     "critChance", "lifeSteal", "killRefill", "doubleCast",
                     "killHeal", "frenzyStep", "igniteChance", "slowChance", "weakenChance" -> 1.0D;
-            case "frenzyMax" -> 20.0D;
+            case "frenzyMax", "scarMax" -> 20.0D;
+            case "scarArmor", "guardKnockback", "emberShield" -> 1.0D;
+            // 减伤、闪避都留口子：到 100% 就是无敌
+            case "guardReduction" -> 0.9D;
+            case "dodgeChance" -> 0.75D;
+            case "dodgeArmorLimit" -> 100.0D;
+            case "lastStandCooldown" -> 3600.0D;
+            case "thornsReflect" -> 2.0D;
+            case "quakeForce" -> 5.0D;
+            case "armorBase", "resonance", "elementalTaken", "revengeDamage" -> 5.0D;
             case "reloadTime", "attackInterval", "magazine", "durability", "critDamage",
                     "manaCost", "spellCooldown", "abilityCooldown" -> 20.0D;
             case "spellLevel" -> 10.0D;
@@ -496,10 +552,14 @@ public record SpecializationValues(double magazine,
                 case "critChance", "lifeSteal", "killRefill", "comboStep", "spellLevel", "doubleCast",
                         "ammoSave", "pierce", "killHeal", "frenzyStep",
                         "igniteChance", "slowChance", "weakenChance",
-                        "ricochet", "seeking", "blowback" ->
+                        "ricochet", "seeking", "blowback",
+                        "scarArmor", "guardReduction", "guardKnockback", "dodgeChance",
+                        "emberShield", "thornsReflect", "quakeForce" ->
                         clampOf(key, a + b);
                 // 上限、暴击倍率：取大
-                case "comboMax", "frenzyMax", "critDamage" -> Math.max(a, b);
+                case "comboMax", "frenzyMax", "critDamage", "scarMax", "dodgeArmorLimit" -> Math.max(a, b);
+                // 冷却：0 是没有这个机制，两边都有时取短的
+                case "lastStandCooldown" -> a <= 0.0D ? b : b <= 0.0D ? a : Math.min(a, b);
                 // 阈值：这几项的默认值不是中性的（背水下限默认 0.3、斩杀阈值默认 0.3），
                 // 无脑取大的话，另一个槽随便装个和背水 / 斩杀毫无关系的特化，
                 // 也会拿默认值去和真正带机制那一侧比大小，把人家的过渡区间改掉。
@@ -558,7 +618,10 @@ public record SpecializationValues(double magazine,
             double ref = reference.value(key);
             return switch (key) {
                 case "comboMax", "frenzyMax", "critDamage",
-                        "executeThreshold", "desperationThreshold", "desperationFloor" -> ref;
+                        "executeThreshold", "desperationThreshold", "desperationFloor",
+                        "scarMax", "dodgeArmorLimit" -> ref;
+                // 等级越高冷却越短：系数 0.2 时是参考值的 5 倍
+                case "lastStandCooldown" -> ref <= 0.0D || scale <= 0.0D ? 0.0D : clampOf(key, ref / scale);
                 case "pierce", "ricochet" -> {
                     double value = Math.round(ref * scale);
                     yield clampOf(key, ref >= 1.0D && scale > 0.0D ? Math.max(1.0D, value) : value);
@@ -566,7 +629,9 @@ public record SpecializationValues(double magazine,
                 case "critChance", "lifeSteal", "killRefill", "comboStep", "spellLevel", "doubleCast",
                         "ammoSave", "killHeal", "frenzyStep",
                         "igniteChance", "slowChance", "weakenChance",
-                        "seeking", "blowback" -> clampOf(key, ref * scale);
+                        "seeking", "blowback",
+                        "scarArmor", "guardReduction", "guardKnockback", "dodgeChance",
+                        "emberShield", "thornsReflect", "quakeForce" -> clampOf(key, ref * scale);
                 default -> clampOf(key, 1.0D + (ref - 1.0D) * scale);
             };
         });

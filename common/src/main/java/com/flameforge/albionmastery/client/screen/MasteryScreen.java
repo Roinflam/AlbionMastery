@@ -3199,7 +3199,7 @@ public class MasteryScreen extends Screen {
 
         cursor = drawSection(guiGraphics, Component.translatable("gui.albionmastery.panel.section_effect"),
                 x, cursor, width);
-        cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_grants_all"),
+        cursor = drawRow(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.row_grants_all", source.id())),
                 Component.literal(formatPercent(level * snapshot.overallDamagePerLevel * sourceMultiplier))
                         .withStyle(ChatFormatting.GOLD), x, cursor, width) + 6;
 
@@ -3209,7 +3209,7 @@ public class MasteryScreen extends Screen {
             int typeLevel = data.getTypeLevel(only.key());
             cursor = drawRow(guiGraphics, only.displayName(),
                     Component.literal("Lv." + typeLevel), x, cursor, width);
-            cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_grants_type"),
+            cursor = drawRow(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.row_grants_type", source.id())),
                     Component.literal(formatPercent(typeLevel * snapshot.typeDamagePerLevel
                                     * sourceMultiplier))
                             .withStyle(ChatFormatting.GOLD), x, cursor, width);
@@ -3218,19 +3218,25 @@ public class MasteryScreen extends Screen {
 
         cursor = drawSection(guiGraphics, Component.translatable("gui.albionmastery.panel.section_progress"),
                 x, cursor, width);
-        cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_type_count"),
+        cursor = drawRow(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.row_type_count", source.id())),
                 Component.literal(String.valueOf(source.types().size())), x, cursor, width);
-        cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_weapon_count"),
+        cursor = drawRow(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.row_weapon_count", source.id())),
                 Component.literal(String.valueOf(source.weaponCount())), x, cursor, width);
 
         if (ClientMasteryCache.snapshot().enableSpecialization) {
             cursor = drawSection(guiGraphics, SpecTerms.of(source.id(), "page"), x, cursor + 6, width);
             cursor = drawWrapped(guiGraphics,
-                    Component.translatable("gui.albionmastery.panel.spec_in_type",
+                    Component.translatable(bySource("gui.albionmastery.panel.spec_in_type", source.id()),
                             SpecTerms.of(source.id(), "page")),
                     x, cursor, width, MasteryPalette.TEXT_DIM);
         }
         return cursor;
+    }
+
+    // 防具不是武器，有 <键>.<来源> 的就用来源自己的说法
+    private static String bySource(String key, String sourceId) {
+        String specific = key + "." + sourceId;
+        return I18n.exists(specific) ? specific : key;
     }
 
     /**
@@ -3643,13 +3649,13 @@ public class MasteryScreen extends Screen {
         double sourceMultiplier = snapshot.masteryDamageMultiplier(WeaponKeys.providerOf(group.key()));
 
         int cursor = drawTitle(guiGraphics, group.displayName(),
-                Component.translatable("gui.albionmastery.panel.type_tag"), x, y, width);
+                Component.translatable(bySource("gui.albionmastery.panel.type_tag", WeaponKeys.providerOf(group.key()))), x, y, width);
         cursor = drawLevelBlock(guiGraphics, x, cursor, width, level,
                 data.getTypeXp(group.key()), snapshot.typeCurve(), snapshot.maxLevel) + 8;
 
         cursor = drawSection(guiGraphics, Component.translatable("gui.albionmastery.panel.section_effect"),
                 x, cursor, width);
-        cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_grants_type"),
+        cursor = drawRow(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.row_grants_type", WeaponKeys.providerOf(group.key()))),
                 Component.literal(formatPercent(level * snapshot.typeDamagePerLevel * sourceMultiplier))
                         .withStyle(ChatFormatting.GOLD), x, cursor, width);
 
@@ -3665,7 +3671,7 @@ public class MasteryScreen extends Screen {
         cursor += 6;
         cursor = drawSection(guiGraphics, Component.translatable("gui.albionmastery.panel.section_progress"),
                 x, cursor, width);
-        cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_unlocked"),
+        cursor = drawRow(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.row_unlocked", WeaponKeys.providerOf(group.key()))),
                 Component.literal(unlocked + " / " + group.weapons().size()), x, cursor, width);
         cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_pool"),
                 Component.literal(totalLevels + "  "
@@ -3717,7 +3723,7 @@ public class MasteryScreen extends Screen {
         cursor = drawLevelBlock(guiGraphics, x, cursor, width, level,
                 data.getWeaponXp(weapon.key()), snapshot.weaponCurve(), snapshot.maxLevel) + 10;
 
-        cursor = drawSection(guiGraphics, Component.translatable("gui.albionmastery.panel.section_bonus"),
+        cursor = drawSection(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.section_bonus", WeaponKeys.providerOf(weapon.typeKey()))),
                 x, cursor, width);
         cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_total"),
                 Component.literal(formatPercent(bonus.total())).withStyle(ChatFormatting.GOLD),
@@ -3748,13 +3754,13 @@ public class MasteryScreen extends Screen {
                 Component.translatable("gui.albionmastery.panel.row_from_type", bonus.typeLevel()),
                 Component.literal(formatPercent(bonus.fromType())), x, cursor, width);
         cursor = drawRow(guiGraphics,
-                Component.translatable("gui.albionmastery.panel.row_from_self", bonus.weaponLevel()),
+                Component.translatable(bySource("gui.albionmastery.panel.row_from_self", WeaponKeys.providerOf(weapon.typeKey())), bonus.weaponLevel()),
                 Component.literal(formatPercent(bonus.fromSelf())), x, cursor, width);
         cursor = drawRow(guiGraphics,
                 Component.translatable("gui.albionmastery.panel.row_from_others", bonus.typeLevelSum()),
                 Component.literal(formatPercent(bonus.fromOthers())), x, cursor, width) + 8;
 
-        cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_contribution"),
+        cursor = drawRow(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.row_contribution", WeaponKeys.providerOf(weapon.typeKey()))),
                 Component.literal(formatPercent(level * snapshot.weaponCrossDamagePerLevel
                         * snapshot.masteryDamageMultiplier(WeaponKeys.providerOf(weapon.typeKey())))),
                 x, cursor, width);
@@ -3799,7 +3805,7 @@ public class MasteryScreen extends Screen {
                 own ? MasteryPalette.GOLD : MasteryPalette.TEXT_DIM) + 2;
         // 这把武器没到槽 1 的门槛时一个槽都不生效，说清楚差几级
         if (weaponKey != null && !SpecializationEffects.weaponPassesGate(data, typeKey, weaponKey, snapshot)) {
-            return drawWrapped(guiGraphics, Component.translatable("gui.albionmastery.panel.spec_weapon_gate",
+            return drawWrapped(guiGraphics, Component.translatable(bySource("gui.albionmastery.panel.spec_weapon_gate", provider),
                     data.getWeaponLevel(weaponKey), SpecializationEffects.weaponGate(data, typeKey, snapshot)),
                     x, cursor, width, MasteryPalette.WARN);
         }

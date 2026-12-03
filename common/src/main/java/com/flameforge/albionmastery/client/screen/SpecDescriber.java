@@ -49,7 +49,7 @@ public final class SpecDescriber {
     private static final Set<String> LOWER_IS_BETTER = Set.of(
             "reloadTime", "attackInterval", "durability", "manaCost", "spellCooldown", "castTime",
             "gunVolume", "recoil", "adsTime", "hipSpread", "aimSpread", "drawTime", "boltTime", "sprintTime",
-            "damageTaken", "abilityCooldown");
+            "damageTaken", "abilityCooldown", "elementalTaken");
 
     /**
      * 按显示顺序排的纯倍率项。
@@ -65,7 +65,7 @@ public final class SpecDescriber {
             "fireRate", "magazine", "reloadTime", "bulletSpeed",
             "recoil", "adsTime", "hipSpread", "aimSpread", "drawTime", "boltTime", "sprintTime",
             "attackInterval", "reach", "knockback", "drawSpeed", "castTime", "spellCooldown", "abilityCooldown", "manaCost",
-            "damageTaken", "moveSpeed", "gunVolume", "durability", "soulGain", "xpGain");
+            "damageTaken", "elementalTaken", "armorBase", "moveSpeed", "gunVolume", "durability", "soulGain", "xpGain");
 
     /** 浮点比较容差。 */
     private static final double EPSILON = 1.0E-6D;
@@ -176,6 +176,11 @@ public final class SpecDescriber {
         if (values.doubleCast() > EPSILON) {
             gains.add(Component.translatable(DESC + "double_cast", formatPercent(values.doubleCast())));
         }
+        for (Entry entry : armorEntries(values)) {
+            if (entry.full() != null && !gains.contains(entry.full())) {
+                gains.add(entry.full());
+            }
+        }
         return new Lines(gains, costs);
     }
 
@@ -284,7 +289,58 @@ public final class SpecDescriber {
             gains.add(new Entry(shortName(sourceId, "spell_level"), "+" + spellLevel, null));
         }
         addRatioEntry(gains, sourceId, "double_cast", values.doubleCast());
+        gains.addAll(armorEntries(values));
         return new Entries(gains, costs);
+    }
+
+    // 防具特化的机制项，都是好处；代价走上面的倍率表（受到伤害、耐久消耗、基础加成）
+    private static List<Entry> armorEntries(SpecializationValues values) {
+        List<Entry> out = new ArrayList<>();
+        int scarMax = (int) Math.round(values.scarMax());
+        if (values.scarArmor() > EPSILON && scarMax > 0) {
+            Component full = Component.translatable(DESC + "scars", formatPercent(values.scarArmor()), scarMax);
+            out.add(new Entry(I18n.get(SHORT + "scar_step"), "+" + formatPercent(values.scarArmor()), full));
+            out.add(new Entry(I18n.get(SHORT + "scar_max"), stacks(scarMax), full));
+        }
+        if (values.guardReduction() > EPSILON) {
+            out.add(new Entry(I18n.get(SHORT + "guard"), "−" + formatPercent(values.guardReduction()),
+                    Component.translatable(DESC + "guard", formatPercent(values.guardReduction()))));
+        }
+        if (values.guardKnockback() > EPSILON) {
+            out.add(new Entry(I18n.get(SHORT + "guard_knockback"), "−" + formatPercent(values.guardKnockback()),
+                    Component.translatable(DESC + "guard_knockback", formatPercent(values.guardKnockback()))));
+        }
+        if (values.dodgeChance() > EPSILON && values.dodgeArmorLimit() > EPSILON) {
+            out.add(new Entry(I18n.get(SHORT + "dodge"), formatPercent(values.dodgeChance()),
+                    Component.translatable(DESC + "dodge", formatNumber(values.dodgeArmorLimit()),
+                            formatPercent(values.dodgeChance()))));
+        }
+        if (values.lastStandCooldown() > EPSILON) {
+            String seconds = formatNumber(values.lastStandCooldown());
+            out.add(new Entry(I18n.get(SHORT + "last_stand"), I18n.get(SHORT + "seconds", seconds),
+                    Component.translatable(DESC + "last_stand", seconds)));
+        }
+        if (values.emberShield() > EPSILON) {
+            out.add(new Entry(I18n.get(SHORT + "ember_shield"), formatPercent(values.emberShield()),
+                    Component.translatable(DESC + "ember_shield", formatPercent(values.emberShield()))));
+        }
+        if (values.thornsReflect() > EPSILON) {
+            out.add(new Entry(I18n.get(SHORT + "thorns"), formatPercent(values.thornsReflect()),
+                    Component.translatable(DESC + "thorns", formatPercent(values.thornsReflect()))));
+        }
+        if (values.quakeForce() > EPSILON) {
+            out.add(new Entry(I18n.get(SHORT + "quake"), formatNumber(values.quakeForce()),
+                    Component.translatable(DESC + "quake", formatNumber(values.quakeForce()))));
+        }
+        if (!isNeutral(values.revengeDamage(), 1.0D) && values.revengeDamage() > 1.0D) {
+            out.add(new Entry(I18n.get(SHORT + "revenge"), formatMultiplier(values.revengeDamage()),
+                    Component.translatable(DESC + "revenge", formatMultiplier(values.revengeDamage()))));
+        }
+        if (!isNeutral(values.resonance(), 1.0D) && values.resonance() > 1.0D) {
+            out.add(new Entry(I18n.get(SHORT + "resonance"), formatMultiplier(values.resonance()),
+                    Component.translatable(DESC + "resonance", formatMultiplier(values.resonance()))));
+        }
+        return out;
     }
 
     private static void addConditionalEntry(List<Entry> gains, List<Entry> costs, String sourceId, String key,

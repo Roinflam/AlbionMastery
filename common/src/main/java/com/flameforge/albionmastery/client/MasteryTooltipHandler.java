@@ -9,7 +9,16 @@ import com.flameforge.albionmastery.client.weapon.ClientWeaponRegistry;
 import com.flameforge.albionmastery.client.weapon.WeaponEntry;
 import com.flameforge.albionmastery.client.weapon.ClientSources;
 import com.flameforge.albionmastery.weapon.source.ClientSourceAdapter;
+import com.flameforge.albionmastery.mastery.armor.ArmorSpecs;
+import com.flameforge.albionmastery.weapon.compat.ArmorSupport;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -129,6 +138,9 @@ public final class MasteryTooltipHandler {
         // 没练过的武器什么都不加，别挂一行全是 0 的字
         if (trained) {
             addWeaponLines(block, bonus, snapshot.maxLevel);
+            if (WeaponKeys.PROVIDER_ARMOR.equals(weapon.providerId())) {
+                addArmorLine(block, stack, weapon, snapshot);
+            }
         }
         // 奥术铁砧附过法术的剑、魔艺的附魔师之剑：击杀经验武器和法术两边都发，
         // 武器自己那几行在前、法术行接在后面。只显示法术的话，玩家会以为武器不涨经验
@@ -156,6 +168,45 @@ public final class MasteryTooltipHandler {
         if (bonus.capped()) {
             block.add(text("tooltip.albionmastery.capped", COLOR_WARN));
         }
+    }
+
+    // 原版属性行照物品自己的数显示，专精放大的那部分在这里单列一行
+    private static void addArmorLine(List<Component> block, ItemStack stack, ResolvedWeapon piece,
+                                     MasteryConfig.Snapshot snapshot) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        EquipmentSlot slot = ArmorSupport.slotOf(stack);
+        if (player == null || slot == null) {
+            return;
+        }
+        double ratio = ArmorSpecs.bonusRatio(player, ClientMasteryCache.data(), snapshot, piece,
+                ArmorSpecs.values(player));
+        if (ratio <= 0.0D) {
+            return;
+        }
+        Map<Attribute, double[]> sums = new LinkedHashMap<>();
+        for (Map.Entry<Attribute, AttributeModifier> entry : stack.getAttributeModifiers(slot).entries()) {
+            AttributeModifier modifier = entry.getValue();
+            if (ArmorSupport.isSpeed(entry.getKey()) || modifier.getAmount() <= 0.0D) {
+                continue;
+            }
+            double[] sum = sums.computeIfAbsent(entry.getKey(), key -> new double[2]);
+            sum[modifier.getOperation() == AttributeModifier.Operation.ADDITION ? 0 : 1] += modifier.getAmount() * ratio;
+        }
+        if (sums.isEmpty()) {
+            return;
+        }
+        MutableComponent line = Component.translatable("tooltip.albionmastery.armor_bonus").withStyle(color(COLOR_MUTED));
+        boolean first = true;
+        for (Map.Entry<Attribute, double[]> entry : sums.entrySet()) {
+            double[] sum = entry.getValue();
+            String amount = sum[0] > 0.0D ? "+" + ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(sum[0])
+                    : "+" + ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(sum[1] * 100.0D) + "%";
+            line.append(literal(first ? " " : SEPARATOR, COLOR_MUTED))
+                    .append(literal(amount + " ", COLOR_LABEL))
+                    .append(Component.translatable(entry.getKey().getDescriptionId()).withStyle(color(COLOR_LABEL)));
+            first = false;
+        }
+        block.add(line);
     }
 
     private static boolean isTrained(MasteryHelper.Bonus bonus) {
