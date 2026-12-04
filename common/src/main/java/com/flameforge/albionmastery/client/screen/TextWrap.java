@@ -28,6 +28,8 @@ public final class TextWrap {
     /** 为了避开标点最多往回退几个字，退太多会让一行短得难看。 */
     private static final int MAX_SHIFT = 4;
 
+    private static final int SOFT_SHIFT = 6;
+
     private TextWrap() {
     }
 
@@ -88,13 +90,62 @@ public final class TextWrap {
                 end = word > start ? word : beforePunct;
             }
             end = avoidOrphan(paragraph, start, end);
+            end = preferSoftBreak(paragraph, start, end);
 
-            out.add(stripTrailingSpaces(paragraph.substring(start, end)));
+            String line = stripTrailingSpaces(paragraph.substring(start, end));
+            // 「淬炼点 19 · / 突破点 15」：分隔点落在行尾没有意义，去掉
+            if (line.endsWith(" ·")) {
+                line = stripTrailingSpaces(line.substring(0, line.length() - 1));
+            }
+            out.add(line);
             start = end;
             while (start < paragraph.length() && paragraph.charAt(start) == ' ') {
                 start++;
             }
         }
+    }
+
+    // 中文没有词界，硬切常把一个词拆到两行（「专精属 / 性加成」）；往回几个字内有空格或逗号就改在那里断
+    private static int preferSoftBreak(String text, int start, int end) {
+        // 下一行会以「标签 数字」里的数字开头（「突破点 / 15」）：把标签一起带下去
+        int next = end;
+        while (next < text.length() && text.charAt(next) == ' ') {
+            next++;
+        }
+        if (next < text.length() && next > 0 && text.charAt(next - 1) == ' ' && Character.isDigit(text.charAt(next))) {
+            int label = Math.min(end, next - 1);
+            for (int i = label - 1; i > start + 1 && i >= label - SOFT_SHIFT; i--) {
+                if (text.charAt(i - 1) == ' ') {
+                    return i;
+                }
+            }
+            return end;
+        }
+        if (end <= start || end >= text.length() || !isHan(text.charAt(end - 1)) || !isHan(text.charAt(end))) {
+            return end;
+        }
+        for (int i = end - 1; i > start + 1 && i >= end - SOFT_SHIFT; i--) {
+            char c = text.charAt(i - 1);
+            if (c == '，' || c == '；' || c == '、' || c == '：') {
+                return i;
+            }
+            // 数字两边的空格连着单位或标签（「每 20 秒」「突破点 15」），不在这里断
+            if (c == ' ' && !nearNumber(text, i - 1)) {
+                return i;
+            }
+        }
+        return end;
+    }
+
+    private static boolean nearNumber(String text, int space) {
+        char before = space > 0 ? text.charAt(space - 1) : 'x';
+        char after = space + 1 < text.length() ? text.charAt(space + 1) : 'x';
+        return Character.isDigit(before) || before == '%' || before == '％'
+                || Character.isDigit(after) || after == '+' || after == '-' || after == '−';
+    }
+
+    private static boolean isHan(char c) {
+        return Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN;
     }
 
     /**

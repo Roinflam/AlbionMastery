@@ -117,7 +117,7 @@ public final class ArmorSpecs {
         return true;
     }
 
-    /** 这件防具属性加成的最终比例：专精等级加成 × 部位倍率 × 特化的基础加成倍率（× 套装共鸣）。 */
+    /** 这件防具属性加成的最终比例：专精等级加成 × 特化的基础加成倍率（× 套装共鸣）。 */
     public static double bonusRatio(Player player, @Nullable MasteryData data, MasteryConfig.Snapshot snapshot,
                                     ResolvedWeapon piece, SpecializationValues body) {
         if (data == null) {
@@ -127,7 +127,7 @@ public final class ArmorSpecs {
         if (ratio <= 0.0D) {
             return 0.0D;
         }
-        ratio *= snapshot.armorSlotScale(piece.type()) * body.armorBase();
+        ratio *= body.armorBase();
         if (body.resonance() != 1.0D && fullSetOfOneMod(player)) {
             ratio *= body.resonance();
         }

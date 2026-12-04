@@ -5,8 +5,8 @@ import com.flameforge.albionmastery.leaderboard.LeaderboardSort;
 import com.flameforge.albionmastery.mastery.LevelCurve;
 import com.flameforge.albionmastery.mastery.spec.Specialization;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
-import com.flameforge.albionmastery.weapon.compat.ArmorSupport;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -168,8 +168,6 @@ public final class MasteryConfig {
 
     /** 服务端当前生效的配置快照，配置加载 / 重载后刷新。 */
     private static volatile Snapshot serverSnapshot = Snapshot.createDefault();
-
-    static final String ARMOR_SCALE_PREFIX = "armor_slot/";
 
     private MasteryConfig() {
     }
@@ -421,6 +419,17 @@ public final class MasteryConfig {
             return key.toString();
         }
 
+        /** 这件防具击杀经验要乘的倍率：所需经验是武器的 N 倍，等价于拿到的经验除以 N。 */
+        public double armorXpGain(EquipmentSlot slot) {
+            double part = switch (slot) {
+                case HEAD -> this.armorHeadXpCost.get();
+                case CHEST -> this.armorChestXpCost.get();
+                case LEGS -> this.armorLegsXpCost.get();
+                default -> this.armorFeetXpCost.get();
+            };
+            return 1.0D / Math.max(0.0025D, this.armorXpCost.get() * part);
+        }
+
         /**
          * 把各来源的倍率读成一张普通的表，给快照和网络同步用。
          *
@@ -429,11 +438,6 @@ public final class MasteryConfig {
         public Map<String, Double> sourceMultiplierValues() {
             Map<String, Double> values = new LinkedHashMap<>();
             this.sourceMasteryMultipliers.forEach((providerId, value) -> values.put(providerId, value.get()));
-            // 部位倍率借这张表同步给客户端，键里带斜杠，不会和来源 ID 撞
-            values.put(ARMOR_SCALE_PREFIX + ArmorSupport.TYPE_HEAD, this.armorHeadScale.get());
-            values.put(ARMOR_SCALE_PREFIX + ArmorSupport.TYPE_CHEST, this.armorChestScale.get());
-            values.put(ARMOR_SCALE_PREFIX + ArmorSupport.TYPE_LEGS, this.armorLegsScale.get());
-            values.put(ARMOR_SCALE_PREFIX + ArmorSupport.TYPE_FEET, this.armorFeetScale.get());
             return values;
         }
 
@@ -469,10 +473,11 @@ public final class MasteryConfig {
         public final ModConfigSpec.DoubleValue offhandXpRatio;
         public final ModConfigSpec.DoubleValue multiWeaponXpRatio;
         public final ModConfigSpec.DoubleValue armorXpRatio;
-        public final ModConfigSpec.DoubleValue armorHeadScale;
-        public final ModConfigSpec.DoubleValue armorChestScale;
-        public final ModConfigSpec.DoubleValue armorLegsScale;
-        public final ModConfigSpec.DoubleValue armorFeetScale;
+        public final ModConfigSpec.DoubleValue armorXpCost;
+        public final ModConfigSpec.DoubleValue armorHeadXpCost;
+        public final ModConfigSpec.DoubleValue armorChestXpCost;
+        public final ModConfigSpec.DoubleValue armorLegsXpCost;
+        public final ModConfigSpec.DoubleValue armorFeetXpCost;
         public final ModConfigSpec.DoubleValue spellMasteryCooldownShare;
         public final ModConfigSpec.DoubleValue spellMasteryManaShare;
         public final ModConfigSpec.DoubleValue spellMasteryReductionCap;
@@ -668,19 +673,21 @@ public final class MasteryConfig {
                     .comment("击杀时身上每件防具各自获得的专精经验比例，与手持武器的经验分开计算、互不影响。",
                             "1.0 = 与主手武器相同，0 = 防具不获得击杀经验")
                     .defineInRange("armorXpRatio", 1.0D, 0.0D, 10.0D);
-            this.armorHeadScale = builder
-                    .comment("头盔吃到的专精属性加成倍率。",
-                            "胸甲、护腿自带的属性本来就高，默认按较低的倍率放大，四个部位练满后的实际增量相近")
-                    .defineInRange("armorHeadScale", 1.0D, 0.0D, 10.0D);
-            this.armorChestScale = builder
-                    .comment("胸甲吃到的专精属性加成倍率")
-                    .defineInRange("armorChestScale", 0.5D, 0.0D, 10.0D);
-            this.armorLegsScale = builder
-                    .comment("护腿吃到的专精属性加成倍率")
-                    .defineInRange("armorLegsScale", 0.75D, 0.0D, 10.0D);
-            this.armorFeetScale = builder
-                    .comment("靴子吃到的专精属性加成倍率")
-                    .defineInRange("armorFeetScale", 1.0D, 0.0D, 10.0D);
+            this.armorXpCost = builder
+                    .comment("防具每升一级所需经验，相对同等级武器的倍率。0.5 = 防具所需经验是武器的一半")
+                    .defineInRange("armorXpCost", 0.5D, 0.05D, 10.0D);
+            this.armorHeadXpCost = builder
+                    .comment("头盔所需经验在上一项基础上再乘的倍率")
+                    .defineInRange("armorHeadXpCost", 1.0D, 0.05D, 10.0D);
+            this.armorChestXpCost = builder
+                    .comment("胸甲所需经验在上一项基础上再乘的倍率。胸甲自带属性最高，默认 1.5 = 多要 50%")
+                    .defineInRange("armorChestXpCost", 1.5D, 0.05D, 10.0D);
+            this.armorLegsXpCost = builder
+                    .comment("护腿所需经验在上一项基础上再乘的倍率，默认 1.75 = 多要 75%")
+                    .defineInRange("armorLegsXpCost", 1.75D, 0.05D, 10.0D);
+            this.armorFeetXpCost = builder
+                    .comment("靴子所需经验在上一项基础上再乘的倍率")
+                    .defineInRange("armorFeetXpCost", 1.0D, 0.05D, 10.0D);
             this.spellMasteryCooldownShare = builder
                     .comment("铁魔法：专精加成按此比例同时折算为冷却缩减。",
                             "例：加成 +40%、比例 0.3 → 冷却缩短 12%。",
@@ -2805,12 +2812,6 @@ public final class MasteryConfig {
          * @param providerId 武器来源 ID
          * @return 该来源的专精伤害倍率
          */
-        /** 防具某个部位吃到的专精属性加成倍率，没同步到的按 1.0 算。 */
-        public double armorSlotScale(String type) {
-            Double scale = this.sourceMasteryMultipliers.get(ARMOR_SCALE_PREFIX + type);
-            return scale == null ? 1.0D : scale;
-        }
-
         public double masteryDamageMultiplier(String providerId) {
             if (providerId == null) {
                 return 1.0D;

@@ -51,7 +51,7 @@ public final class ArmorSourceAdapter implements SourceAdapter {
         for (EquipmentSlot slot : ArmorSupport.SLOTS) {
             ResolvedWeapon piece = ArmorSupport.worn(killer.getItemBySlot(slot), slot);
             if (piece != null) {
-                out.add(new KillXpGroup(List.of(piece), ratio));
+                out.add(new KillXpGroup(List.of(piece), ratio * MasteryConfig.COMMON.armorXpGain(slot)));
             }
         }
     }

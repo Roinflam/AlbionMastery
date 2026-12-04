@@ -20,6 +20,14 @@ import net.minecraft.world.entity.EquipmentSlot;
 import com.flameforge.albionmastery.platform.Platform;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import java.util.Map;
+import javax.annotation.Nullable;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -140,7 +148,7 @@ public final class MasteryTooltipHandler {
         if (trained) {
             addWeaponLines(block, bonus, snapshot.maxLevel, weapon.providerId());
             if (WeaponKeys.PROVIDER_ARMOR.equals(weapon.providerId())) {
-                addArmorLine(block, stack, weapon, snapshot);
+                addArmorLines(lines, block, stack, weapon, snapshot);
             }
         }
         // 奥术铁砧附过法术的剑、魔艺的附魔师之剑：击杀经验武器和法术两边都发，
@@ -172,9 +180,22 @@ public final class MasteryTooltipHandler {
         }
     }
 
-    // 除速度外的属性都按同一个比例放大，写一个百分比，比逐项列零点几的小数好读
-    private static void addArmorLine(List<Component> block, ItemStack stack, ResolvedWeapon piece,
-                                     MasteryConfig.Snapshot snapshot) {
+    // raw 是放大的原始量，显示成什么单位看并进去的那一行
+    private record ArmorExtra(Holder<Attribute> attribute, int operation, double raw) {
+
+        double shown(boolean percent) {
+            if (percent) {
+                return this.raw * 100.0D;
+            }
+            // 原版提示框里击退抗性按 ×10 显示
+            return this.raw * (this.attribute.is(Attributes.KNOCKBACK_RESISTANCE) ? 10.0D : 1.0D);
+        }
+    }
+
+    // 专精放大的量直接并进原版那行（「+6 护甲值」→「+10.1 护甲值（专精 +4.1）」）；
+    // 别的模组改过提示框、找不到原版那行时，单独补一行
+    private static void addArmorLines(List<Component> lines, List<Component> block, ItemStack stack,
+                                      ResolvedWeapon piece, MasteryConfig.Snapshot snapshot) {
         LocalPlayer player = Minecraft.getInstance().player;
         EquipmentSlot slot = ArmorSupport.slotOf(stack);
         if (player == null || slot == null) {
@@ -185,28 +206,118 @@ public final class MasteryTooltipHandler {
         if (ratio <= 0.0D) {
             return;
         }
-        boolean boosted = false;
+        Map<String, ArmorExtra> extras = new LinkedHashMap<>();
         for (ItemAttributeModifiers.Entry entry : Platform.get().attributeModifiers(stack).modifiers()) {
-            if (entry.slot().test(slot) && !ArmorSupport.isSpeed(entry.attribute()) && entry.modifier().amount() > 0.0D) {
-                boosted = true;
-                break;
+            AttributeModifier modifier = entry.modifier();
+            if (!entry.slot().test(slot) || ArmorSupport.isSpeed(entry.attribute()) || modifier.amount() <= 0.0D) {
+                continue;
+            }
+            int operation = modifier.operation().id();
+            extras.merge(entry.attribute().value().getDescriptionId() + "#" + operation,
+                    new ArmorExtra(entry.attribute(), operation, modifier.amount() * ratio),
+                    (x, y) -> new ArmorExtra(x.attribute(), x.operation(), x.raw() + y.raw()));
+        }
+        Set<Integer> used = new HashSet<>();
+        for (ArmorExtra extra : extras.values()) {
+            int index = findAttributeLine(lines, extra, used);
+            if (index >= 0) {
+                boolean percent = isPercentLine(lines.get(index), extra.operation());
+                String amount = ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(extra.shown(percent));
+                if ("0".equals(amount)) {
+                    continue;
+                }
+                Component merged = mergedLine(lines.get(index), extra.shown(percent), bonusTag(amount, percent));
+                if (merged != null) {
+                    used.add(index);
+                    lines.set(index, merged);
+                    continue;
+                }
+            }
+            boolean percent = extra.operation() != 0;
+            String amount = ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(extra.shown(percent));
+            if ("0".equals(amount)) {
+                continue;
+            }
+            Component tag = bonusTag(amount, percent);
+            block.add(Component.translatable("attribute.modifier.plus." + extra.operation(), amount,
+                    Component.translatable(extra.attribute().value().getDescriptionId()))
+                    .withStyle(ChatFormatting.BLUE).append(tag));
+        }
+    }
+
+    private static Component bonusTag(String amount, boolean percent) {
+        return Component.translatable("tooltip.albionmastery.armor_bonus_part", "+" + amount + (percent ? "%" : ""))
+                .withStyle(color(COLOR_MUTED));
+    }
+
+    // NeoForge 把击退抗性这类 0~1 的加法属性也写成百分比
+    private static boolean isPercentLine(Component line, int operation) {
+        if (line.getContents() instanceof TranslatableContents contents && "neoforge.modifier.plus".equals(contents.getKey())
+                && contents.getArgs()[0] instanceof Component value
+                && value.getContents() instanceof TranslatableContents valueKey) {
+            return "neoforge.value.percent".equals(valueKey.getKey());
+        }
+        return operation != 0;
+    }
+
+    // 原版写成 attribute.modifier.plus.N，NeoForge 改写成 neoforge.modifier.plus + neoforge.value.flat / percent
+    private static int findAttributeLine(List<Component> lines, ArmorExtra extra, Set<Integer> used) {
+        String vanilla = "attribute.modifier.plus." + extra.operation();
+        for (int i = 0; i < lines.size(); i++) {
+            if (used.contains(i) || !(lines.get(i).getContents() instanceof TranslatableContents contents)
+                    || contents.getArgs().length != 2) {
+                continue;
+            }
+            boolean match = vanilla.equals(contents.getKey())
+                    || ("neoforge.modifier.plus".equals(contents.getKey())
+                    && contents.getArgs()[0] instanceof Component value
+                    && value.getContents() instanceof TranslatableContents valueKey
+                    && (valueKey.getKey().equals("neoforge.value.percent")
+                    || extra.operation() == 0 && valueKey.getKey().equals("neoforge.value.flat")));
+            if (match && contents.getArgs()[1] instanceof Component name
+                    && name.getContents() instanceof TranslatableContents id
+                    && id.getKey().equals(extra.attribute().value().getDescriptionId())) {
+                return i;
             }
         }
-        if (!boosted) {
-            return;
-        }
-        Component percent = Component.literal(MasteryScreen.formatPercent(ratio))
-                .withStyle(ChatFormatting.BLUE);
-        double scale = snapshot.armorSlotScale(piece.type());
-        MutableComponent line;
-        if (Math.abs(scale - 1.0D) > 1.0E-6D) {
-            line = Component.translatable("tooltip.albionmastery.armor_bonus_scaled", percent,
-                    Component.translatable("albionmastery.type.armor." + piece.type()),
-                    ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(scale * 100.0D) + "%");
+        return -1;
+    }
+
+    @Nullable
+    private static Component mergedLine(Component line, double extra, Component tag) {
+        TranslatableContents contents = (TranslatableContents) line.getContents();
+        Object arg = contents.getArgs()[0];
+        Object newArg;
+        if (arg instanceof Component value && value.getContents() instanceof TranslatableContents valueKey
+                && valueKey.getArgs().length == 1) {
+            double base = parseAmount(valueKey.getArgs()[0]);
+            if (Double.isNaN(base)) {
+                return null;
+            }
+            newArg = Component.translatable(valueKey.getKey(), ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(base + extra))
+                    .withStyle(value.getStyle());
         } else {
-            line = Component.translatable("tooltip.albionmastery.armor_bonus", percent);
+            double base = parseAmount(arg);
+            if (Double.isNaN(base)) {
+                return null;
+            }
+            newArg = ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(base + extra);
         }
-        block.add(line.withStyle(color(COLOR_MUTED)));
+        MutableComponent merged = Component.translatable(contents.getKey(), newArg, contents.getArgs()[1])
+                .withStyle(line.getStyle());
+        for (Component sibling : line.getSiblings()) {
+            merged.append(sibling);
+        }
+        return merged.append(tag);
+    }
+
+    private static double parseAmount(Object arg) {
+        String text = arg instanceof Component component ? component.getString() : String.valueOf(arg);
+        try {
+            return ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.parse(text).doubleValue();
+        } catch (java.text.ParseException | RuntimeException e) {
+            return Double.NaN;
+        }
     }
 
     private static boolean isTrained(MasteryHelper.Bonus bonus) {
