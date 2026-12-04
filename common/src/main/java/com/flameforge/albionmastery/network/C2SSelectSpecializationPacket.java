@@ -134,7 +134,7 @@ public class C2SSelectSpecializationPacket implements CustomPacketPayload {
             // 只放一声拒绝音的话，玩家只会觉得按钮点了没反应
             String provider = WeaponKeys.providerOf(packet.typeKey);
             Component feedback = switch (result) {
-                case OK -> Component.translatable("msg.albionmastery.spec_follow_type",
+                case OK -> Component.translatable(SpecTerms.bySource("msg.albionmastery.spec_follow_type", provider),
                         SpecTerms.of(provider, "page")).withStyle(ChatFormatting.GOLD);
                 case COOLDOWN -> Component.translatable("msg.albionmastery.spec_cooldown",
                                 SpecTerms.of(provider, "spec"),

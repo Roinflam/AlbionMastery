@@ -3365,7 +3365,7 @@ public class MasteryScreen extends Screen {
         // 外圈的独立配置优先于这里：有几件单独配过的，提一句，免得玩家改了通用配置发现某把枪没变
         int overrides = SpecializationScreen.countOverrides(data, typeKey);
         if (overrides > 0) {
-            cursor = drawWrapped(guiGraphics, Plural.component("gui.albionmastery.panel.spec_overrides",
+            cursor = drawWrapped(guiGraphics, Plural.component(bySource("gui.albionmastery.panel.spec_overrides", WeaponKeys.providerOf(typeKey)),
                     overrides, overrides), x, cursor + 3, width, MasteryPalette.TEXT_DIM);
         }
         return drawSpecButton(guiGraphics, typeKey, null, x, cursor + 6, width);
@@ -3395,8 +3395,8 @@ public class MasteryScreen extends Screen {
         guiGraphics.fill(x + width - 1, y, x + width, y + height, border);
         Component label = Component.translatable(weapon == null
                         ? (this.viewOnly ? "gui.albionmastery.panel.spec_open_view" : "gui.albionmastery.panel.spec_open")
-                        : (this.viewOnly ? "gui.albionmastery.panel.spec_open_weapon_view"
-                                : "gui.albionmastery.panel.spec_open_weapon"),
+                        : bySource(this.viewOnly ? "gui.albionmastery.panel.spec_open_weapon_view"
+                                : "gui.albionmastery.panel.spec_open_weapon", WeaponKeys.providerOf(typeKey)),
                 SpecTerms.of(WeaponKeys.providerOf(typeKey), "page"));
         guiGraphics.drawCenteredString(this.font, label, x + width / 2, y + (height - 8) / 2,
                 hover ? MasteryPalette.GOLD_BRIGHT : MasteryPalette.TEXT);
@@ -3579,16 +3579,16 @@ public class MasteryScreen extends Screen {
             }
         }
         int cursor = drawWrapped(guiGraphics,
-                Component.translatable("gui.albionmastery.panel.spec_locked", SpecTerms.slot(providerId, 1)),
+                Component.translatable(bySource("gui.albionmastery.panel.spec_locked", providerId), SpecTerms.slot(providerId, 1)),
                 x, y, width, MasteryPalette.TEXT_DIM) + 2;
         // 槽 1 只看武器门槛：这个类型里练得最高的那把到没到；类型练满也行，另画一根条
-        cursor = drawSpecRequirement(guiGraphics, "gui.albionmastery.panel.spec_need_weapon",
+        cursor = drawSpecRequirement(guiGraphics, bySource("gui.albionmastery.panel.spec_need_weapon", providerId),
                 best, gate, x, cursor, width);
         int bypass = SpecRules.levelOf(snapshot.specRules.typeBypassPercent, snapshot.maxLevel);
         if (bypass <= 0) {
             return cursor;
         }
-        return drawSpecRequirement(guiGraphics, "gui.albionmastery.panel.spec_need_type_bypass",
+        return drawSpecRequirement(guiGraphics, bySource("gui.albionmastery.panel.spec_need_type_bypass", providerId),
                 data.getTypeLevel(typeKey), bypass, x, cursor, width);
     }
 

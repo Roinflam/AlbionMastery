@@ -951,7 +951,7 @@ public class SpecializationScreen extends Screen {
         if (!SpecializationEffects.slotConditionMet(this.data, this.typeKey, slot, snapshot)) {
             int level = SpecializationEffects.slotNeedLevel(slot, snapshot);
             return switch (SpecializationEffects.slotNeed(slot)) {
-                case TYPE -> new Need(I18n.get("gui.albionmastery.spec_page.need_type_short", level),
+                case TYPE -> new Need(I18n.get(gateKey("gui.albionmastery.spec_page.need_type_short"), level),
                         this.data.getTypeLevel(this.typeKey), level);
                 case SOURCE -> new Need(I18n.get("gui.albionmastery.spec_page.need_source_short", level),
                         this.data.getOverallLevel(WeaponKeys.overallKey(this.providerId)), level);
@@ -960,7 +960,7 @@ public class SpecializationScreen extends Screen {
         }
         int gate = SpecializationEffects.weaponGate(this.data, this.typeKey, snapshot);
         int now = this.weaponKey != null ? this.data.getWeaponLevel(this.weaponKey) : highestWeaponLevel();
-        return new Need(I18n.get("gui.albionmastery.spec_page.need_weapon_short", gate), now, gate);
+        return new Need(I18n.get(gateKey("gui.albionmastery.spec_page.need_weapon_short"), gate), now, gate);
     }
 
     // 左栏
@@ -1056,7 +1056,7 @@ public class SpecializationScreen extends Screen {
             color = MasteryPalette.GOLD;
             int overrides = countOverrides(this.data, this.typeKey);
             if (overrides > 0) {
-                detail = Plural.component("gui.albionmastery.spec_page.mode_type_overrides", overrides, overrides);
+                detail = Plural.component(gateKey("gui.albionmastery.spec_page.mode_type_overrides"), overrides, overrides);
             }
         } else if (this.data.hasWeaponOverride(this.weaponKey)) {
             headline = Component.translatable("gui.albionmastery.spec_page.mode_own", this.typeName);
@@ -1335,14 +1335,14 @@ public class SpecializationScreen extends Screen {
                     I18n.get("gui.albionmastery.spec_page.points_tip.value", fromLevel)});
             colors.add(MasteryPalette.TEXT);
             if (rules.maxedWeaponBreakthroughPointMax > 0) {
-                rows.add(new String[]{I18n.get("gui.albionmastery.spec_page.points_tip.maxed", maxed),
+                rows.add(new String[]{I18n.get(gateKey("gui.albionmastery.spec_page.points_tip.maxed"), maxed),
                         I18n.get("gui.albionmastery.spec_page.points_tip.plus", fromMaxed)});
                 colors.add(MasteryPalette.TEXT);
             }
             notes.add(levelRule(typeName, rules.breakthroughPointsAtMaxType, snapshot.maxLevel,
                     nextBreakLevel(snapshot)));
             if (rules.maxedWeaponBreakthroughPointMax > 0) {
-                notes.add(I18n.get("gui.albionmastery.spec_page.points_tip.maxed_rule",
+                notes.add(I18n.get(gateKey("gui.albionmastery.spec_page.points_tip.maxed_rule"),
                         rules.maxedWeaponBreakthroughPoint, rules.maxedWeaponBreakthroughPointMax));
             }
             notes.add(costRule(I18n.get("gui.albionmastery.spec_page.points_tip.break_range",
@@ -1514,7 +1514,7 @@ public class SpecializationScreen extends Screen {
             return cursor;
         }
         if (!gatePassed(snapshot)) {
-            for (String line : TextWrap.wrap(this.font, I18n.get("gui.albionmastery.spec_page.total_gated"), width)) {
+            for (String line : TextWrap.wrap(this.font, I18n.get(gateKey("gui.albionmastery.spec_page.total_gated")), width)) {
                 guiGraphics.drawString(this.font, line, x, cursor, TEXT_FAINT, false);
                 cursor += LINE;
             }
@@ -3436,7 +3436,7 @@ public class SpecializationScreen extends Screen {
                 out.add(new Seg(mod + I18n.get(K + "tour.3.mod_end", source), MasteryPalette.TEXT));
                 String brk = I18n.get(K + "tour.3.break", type, rules.breakthroughPointsAtMaxType);
                 if (rules.maxedWeaponBreakthroughPointMax > 0) {
-                    brk += I18n.get(K + "tour.3.break_maxed", rules.maxedWeaponBreakthroughPoint,
+                    brk += I18n.get(gateKey(K + "tour.3.break_maxed"), rules.maxedWeaponBreakthroughPoint,
                             rules.maxedWeaponBreakthroughPointMax);
                 }
                 out.add(new Seg(brk + I18n.get(K + "tour.3.break_end", type), MasteryPalette.TEXT));
@@ -3667,14 +3667,14 @@ public class SpecializationScreen extends Screen {
         if (!SpecializationEffects.slotConditionMet(this.data, this.typeKey, slot, snapshot)) {
             int need = SpecializationEffects.slotNeedLevel(slot, snapshot);
             return switch (SpecializationEffects.slotNeed(slot)) {
-                case TYPE -> I18n.get("gui.albionmastery.spec_page.need_type", need,
+                case TYPE -> I18n.get(gateKey("gui.albionmastery.spec_page.need_type"), need,
                         this.data.getTypeLevel(this.typeKey));
                 case SOURCE -> I18n.get("gui.albionmastery.spec_page.need_source", need,
                         this.data.getOverallLevel(WeaponKeys.overallKey(this.providerId)));
                 case NONE -> "";
             };
         }
-        return I18n.get("gui.albionmastery.spec_page.need_weapon",
+        return I18n.get(gateKey("gui.albionmastery.spec_page.need_weapon"),
                 SpecializationEffects.weaponGate(this.data, this.typeKey, snapshot), highestWeaponLevel());
     }
 

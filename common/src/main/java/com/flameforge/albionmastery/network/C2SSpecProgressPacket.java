@@ -112,7 +112,7 @@ public class C2SSpecProgressPacket implements CustomPacketPayload {
                         : Component.translatable("msg.albionmastery.spec_broke_through",
                                 Component.translatable(spec.nameKey()), data.getBreakthrough(this.key, spec.key()))
                         .withStyle(ChatFormatting.GOLD);
-                case RESPEC_SOURCE -> Component.translatable("msg.albionmastery.spec_respec_source",
+                case RESPEC_SOURCE -> Component.translatable(SpecTerms.bySource("msg.albionmastery.spec_respec_source", provider),
                         SpecTerms.of(provider, "point")).withStyle(ChatFormatting.GOLD);
                 case RESPEC_TYPE -> Component.translatable("msg.albionmastery.spec_respec_type")
                         .withStyle(ChatFormatting.GOLD);
