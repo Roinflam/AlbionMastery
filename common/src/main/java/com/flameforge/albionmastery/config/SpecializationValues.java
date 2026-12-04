@@ -174,7 +174,7 @@ public record SpecializationValues(double magazine,
                                    double lastStandCooldown,
                                    double emberShield,
                                    double thornsReflect,
-                                   double quakeForce) {
+                                   double quakeDamage) {
 
     /** 全部维度的项名，同时也是网络传输的顺序。改动顺序会破坏兼容性，新项只能追加在末尾。 */
     public static final List<String> KEYS = List.of(
@@ -198,7 +198,7 @@ public record SpecializationValues(double magazine,
             "abilityDamage", "abilityCooldown",
             "armorBase", "resonance", "elementalTaken", "revengeDamage",
             "scarArmor", "scarMax", "guardReduction", "guardKnockback", "dodgeChance", "dodgeArmorLimit",
-            "lastStandCooldown", "emberShield", "thornsReflect", "quakeForce");
+            "lastStandCooldown", "emberShield", "thornsReflect", "quakeDamage");
 
     /** 什么都不改的中性值，用于「制式」以及查不到数值时的兜底。 */
     public static final SpecializationValues NEUTRAL = of(SpecializationValues::defaultOf);
@@ -222,7 +222,7 @@ public record SpecializationValues(double magazine,
                     "igniteChance", "slowChance", "weakenChance",
                     "ricochet", "seeking", "blowback",
                     "scarArmor", "scarMax", "guardReduction", "guardKnockback", "dodgeChance", "dodgeArmorLimit",
-                    "lastStandCooldown", "emberShield", "thornsReflect", "quakeForce" -> 0.0D;
+                    "lastStandCooldown", "emberShield", "thornsReflect", "quakeDamage" -> 0.0D;
             case "critDamage" -> 1.5D;
             default -> 1.0D;
         };
@@ -317,7 +317,7 @@ public record SpecializationValues(double magazine,
             case "lastStandCooldown" -> this.lastStandCooldown;
             case "emberShield" -> this.emberShield;
             case "thornsReflect" -> this.thornsReflect;
-            case "quakeForce" -> this.quakeForce;
+            case "quakeDamage" -> this.quakeDamage;
             default -> defaultOf(key);
         };
     }
@@ -411,7 +411,7 @@ public record SpecializationValues(double magazine,
                 lookup.applyAsDouble("lastStandCooldown"),
                 lookup.applyAsDouble("emberShield"),
                 lookup.applyAsDouble("thornsReflect"),
-                lookup.applyAsDouble("quakeForce"));
+                lookup.applyAsDouble("quakeDamage"));
     }
 
     /**
@@ -493,7 +493,7 @@ public record SpecializationValues(double magazine,
             case "dodgeArmorLimit" -> 100.0D;
             case "lastStandCooldown" -> 3600.0D;
             case "thornsReflect" -> 2.0D;
-            case "quakeForce" -> 5.0D;
+            case "quakeDamage" -> 2.0D;
             case "armorBase", "resonance", "elementalTaken", "revengeDamage" -> 5.0D;
             case "reloadTime", "attackInterval", "magazine", "durability", "critDamage",
                     "manaCost", "spellCooldown", "abilityCooldown" -> 20.0D;
@@ -554,7 +554,7 @@ public record SpecializationValues(double magazine,
                         "igniteChance", "slowChance", "weakenChance",
                         "ricochet", "seeking", "blowback",
                         "scarArmor", "guardReduction", "guardKnockback", "dodgeChance",
-                        "emberShield", "thornsReflect", "quakeForce" ->
+                        "emberShield", "thornsReflect", "quakeDamage" ->
                         clampOf(key, a + b);
                 // 上限、暴击倍率：取大
                 case "comboMax", "frenzyMax", "critDamage", "scarMax", "dodgeArmorLimit" -> Math.max(a, b);
@@ -631,7 +631,7 @@ public record SpecializationValues(double magazine,
                         "igniteChance", "slowChance", "weakenChance",
                         "seeking", "blowback",
                         "scarArmor", "guardReduction", "guardKnockback", "dodgeChance",
-                        "emberShield", "thornsReflect", "quakeForce" -> clampOf(key, ref * scale);
+                        "emberShield", "thornsReflect", "quakeDamage" -> clampOf(key, ref * scale);
                 default -> clampOf(key, 1.0D + (ref - 1.0D) * scale);
             };
         });

@@ -310,10 +310,12 @@ public final class SpecDescriber {
             out.add(new Entry(I18n.get(SHORT + "guard_knockback"), "−" + formatPercent(values.guardKnockback()),
                     Component.translatable(DESC + "guard_knockback", formatPercent(values.guardKnockback()))));
         }
-        if (values.dodgeChance() > EPSILON && values.dodgeArmorLimit() > EPSILON) {
-            out.add(new Entry(I18n.get(SHORT + "dodge"), formatPercent(values.dodgeChance()),
-                    Component.translatable(DESC + "dodge", formatNumber(values.dodgeArmorLimit()),
-                            formatPercent(values.dodgeChance()))));
+        if (values.dodgeChance() > EPSILON) {
+            Component full = values.dodgeArmorLimit() > EPSILON
+                    ? Component.translatable(DESC + "dodge_limited", formatNumber(values.dodgeArmorLimit()),
+                            formatPercent(values.dodgeChance()))
+                    : Component.translatable(DESC + "dodge", formatPercent(values.dodgeChance()));
+            out.add(new Entry(I18n.get(SHORT + "dodge"), formatPercent(values.dodgeChance()), full));
         }
         if (values.lastStandCooldown() > EPSILON) {
             String seconds = formatNumber(values.lastStandCooldown());
@@ -321,16 +323,16 @@ public final class SpecDescriber {
                     Component.translatable(DESC + "last_stand", seconds)));
         }
         if (values.emberShield() > EPSILON) {
-            out.add(new Entry(I18n.get(SHORT + "ember_shield"), formatPercent(values.emberShield()),
+            out.add(new Entry(I18n.get(SHORT + "ember_shield"), I18n.get(SHORT + "of_health", formatPercent(values.emberShield())),
                     Component.translatable(DESC + "ember_shield", formatPercent(values.emberShield()))));
         }
         if (values.thornsReflect() > EPSILON) {
             out.add(new Entry(I18n.get(SHORT + "thorns"), formatPercent(values.thornsReflect()),
                     Component.translatable(DESC + "thorns", formatPercent(values.thornsReflect()))));
         }
-        if (values.quakeForce() > EPSILON) {
-            out.add(new Entry(I18n.get(SHORT + "quake"), formatNumber(values.quakeForce()),
-                    Component.translatable(DESC + "quake", formatNumber(values.quakeForce()))));
+        if (values.quakeDamage() > EPSILON) {
+            out.add(new Entry(I18n.get(SHORT + "quake"), I18n.get(SHORT + "of_health", formatPercent(values.quakeDamage())),
+                    Component.translatable(DESC + "quake", formatPercent(values.quakeDamage()))));
         }
         if (!isNeutral(values.revengeDamage(), 1.0D) && values.revengeDamage() > 1.0D) {
             out.add(new Entry(I18n.get(SHORT + "revenge"), formatMultiplier(values.revengeDamage()),
