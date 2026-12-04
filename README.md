@@ -32,17 +32,19 @@
   - Slot count, unlock thresholds, per-level scaling and costs, point income, rank reduction, per-weapon XP and damage multipliers are all configurable.
 - **Mastery Rank**: an account-wide rank that grows with the total level of all your weapons, with a promotion animation and a road view of every rank.
 - **Leaderboards**: overall, daily, weekly and monthly. Click a player to see their whole mastery map and specializations.
+- **Armor mastery**: every armor piece you wear gains XP from kills, grouped by slot (helmet, chestplate, leggings, boots). Mastery increases the attributes that come with the armor, such as armor, toughness and bonus max health, but not speed attributes, and the tooltip shows the bonus on the vanilla attribute line. Armor has its own specializations, called tempering: 12 options in four groups, and all worn pieces apply together.
 - **Automatic weapon detection**: installed gun packs and blade packs are read automatically; sources that aren't installed simply don't appear. Server owners can add or exclude items in the config.
 - **Server authoritative**: all bonuses are applied on the server; the client only displays synced data.
 - **In-game config screen**: Mods → Albion Mastery → Config (on Fabric, through Mod Menu). Every option of the config files is listed there with its range and description.
 
 ### Supported platforms and sources
 
-Version 1.2.0 is released as four builds: Forge 1.20.1, Fabric 1.20.1, NeoForge 1.21.1 and Fabric 1.21.1 (the 1.21.1 builds come from the `1.21.1` branch). All sources are optional and can be combined freely. The table lists the minimum supported version of each mod; "–" means the mod has no build for that platform.
+Version 1.3.0 is released as four builds: Forge 1.20.1, Fabric 1.20.1, NeoForge 1.21.1 and Fabric 1.21.1 (the 1.21.1 builds come from the `1.21.1` branch). All sources are optional and can be combined freely. The table lists the minimum supported version of each mod; "–" means the mod has no build for that platform.
 
 | Source | Forge 1.20.1 | Fabric 1.20.1 | NeoForge 1.21.1 | Fabric 1.21.1 |
 | --- | --- | --- | --- | --- |
 | Vanilla and modded melee weapons, bows, crossbows | Yes | Yes | Yes | Yes |
+| Vanilla and modded armor (helmets, chestplates, leggings, boots) | Yes | Yes | Yes | Yes |
 | TACZ (guns) | 1.1.4 | TaCZ: Refabricated, based on TACZ 1.2.0 | 1.1.6 | TaCZ: Refabricated, based on TACZ 1.2.0 |
 | LR Tactical (TACZ melee addon) | 0.2.4 | – | 0.4.3 | – |
 | SlashBlade Resharped and its addons | 1.4.44 | SlashBlade: Refabricated, based on Resharped 1.9.65 | 2.0.2 | SlashBlade: Refabricated, based on Resharped 2.0.5 |
@@ -173,17 +175,19 @@ More details for server owners and developers (config, commands, how each source
   - 槽数、开槽门槛、每级系数和价格、点数来源、段位减免、单件武器的经验 / 伤害倍率都能在配置里改。
 - **段位**：账号级的总进度，跟着全部武器的等级总和上涨，有晋升动画，还能看所有段位排成的段位之路。
 - **排行榜**：总榜、日榜、周榜、月榜，点进去能看别人的整张专精图和选的特化。
+- **防具专精**：穿着的每件防具都从击杀中获得经验，按头盔、胸甲、护腿、靴子分部位。专精按比例放大防具自带的属性（护甲值、韧性、附加的最大生命值等，速度类不放大），提示框在原版属性行后注明加成。防具有自己的特化，叫淬炼，四组共 12 种，全身穿着的防具合并生效。
 - **自动识别武器**：装了什么枪包、刀包就读什么，没装的来源不出现；服主可以在配置里补录或排除物品。
 - **服务端权威**：所有加成在服务端结算，客户端只显示同步下来的数据。
 - **游戏内配置界面**：模组列表 → 阿尔比恩专精 → 配置（Fabric 上经 Mod Menu 打开），配置文件里的每一项都列在里面，带取值范围和说明。
 
 ### 支持的平台和来源
 
-1.2.0 共有四个版本：Forge 1.20.1、Fabric 1.20.1、NeoForge 1.21.1、Fabric 1.21.1（1.21.1 的两个版本由 `1.21.1` 分支构建）。所有来源均为可选，可任意组合。下表列出各模组支持的最低版本，「–」表示该模组没有对应平台的版本。
+1.3.0 共有四个版本：Forge 1.20.1、Fabric 1.20.1、NeoForge 1.21.1、Fabric 1.21.1（1.21.1 的两个版本由 `1.21.1` 分支构建）。所有来源均为可选，可任意组合。下表列出各模组支持的最低版本，「–」表示该模组没有对应平台的版本。
 
 | 来源 | Forge 1.20.1 | Fabric 1.20.1 | NeoForge 1.21.1 | Fabric 1.21.1 |
 | --- | --- | --- | --- | --- |
 | 原版和其它模组的近战武器、弓弩 | 支持 | 支持 | 支持 | 支持 |
+| 原版和其它模组的防具（头盔、胸甲、护腿、靴子） | 支持 | 支持 | 支持 | 支持 |
 | TACZ（枪械） | 1.1.4 | TaCZ: Refabricated，对应 TACZ 1.2.0 | 1.1.6 | TaCZ: Refabricated，对应 TACZ 1.2.0 |
 | LR Tactical（TACZ 近战附属） | 0.2.4 | – | 0.4.3 | – |
 | 拔刀剑 SlashBlade Resharped 及其附属 | 1.4.44 | SlashBlade: Refabricated，对应 Resharped 1.9.65 | 2.0.2 | SlashBlade: Refabricated，对应 Resharped 2.0.5 |
