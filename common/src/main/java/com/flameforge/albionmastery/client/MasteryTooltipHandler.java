@@ -20,6 +20,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import java.util.Map;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -140,7 +144,7 @@ public final class MasteryTooltipHandler {
         if (trained) {
             addWeaponLines(block, bonus, snapshot.maxLevel, weapon.providerId());
             if (WeaponKeys.PROVIDER_ARMOR.equals(weapon.providerId())) {
-                addArmorLine(block, stack, weapon, snapshot);
+                addArmorLines(lines, block, stack, weapon, snapshot);
             }
         }
         // 奥术铁砧附过法术的剑、魔艺的附魔师之剑：击杀经验武器和法术两边都发，
@@ -172,9 +176,13 @@ public final class MasteryTooltipHandler {
         }
     }
 
-    // 除速度外的属性都按同一个比例放大，写一个百分比，比逐项列零点几的小数好读
-    private static void addArmorLine(List<Component> block, ItemStack stack, ResolvedWeapon piece,
-                                     MasteryConfig.Snapshot snapshot) {
+    private record ArmorExtra(Attribute attribute, int operation, double shown) {
+    }
+
+    // 专精放大的量直接并进原版那行（「+6 护甲值」→「+10.1 护甲值（专精 +4.1）」）；
+    // 别的模组改过提示框、找不到原版那行时，单独补一行
+    private static void addArmorLines(List<Component> lines, List<Component> block, ItemStack stack,
+                                      ResolvedWeapon piece, MasteryConfig.Snapshot snapshot) {
         LocalPlayer player = Minecraft.getInstance().player;
         EquipmentSlot slot = ArmorSupport.slotOf(stack);
         if (player == null || slot == null) {
@@ -185,28 +193,70 @@ public final class MasteryTooltipHandler {
         if (ratio <= 0.0D) {
             return;
         }
-        boolean boosted = false;
+        Map<String, ArmorExtra> extras = new LinkedHashMap<>();
         for (Map.Entry<Attribute, AttributeModifier> entry : stack.getAttributeModifiers(slot).entries()) {
-            if (!ArmorSupport.isSpeed(entry.getKey()) && entry.getValue().getAmount() > 0.0D) {
-                boosted = true;
-                break;
+            AttributeModifier modifier = entry.getValue();
+            if (ArmorSupport.isSpeed(entry.getKey()) || modifier.getAmount() <= 0.0D) {
+                continue;
+            }
+            int operation = modifier.getOperation().toValue();
+            // 原版提示框里击退抗性按 ×10 显示，百分比类按 ×100
+            double shown = modifier.getAmount() * ratio * (operation != 0 ? 100.0D
+                    : entry.getKey() == Attributes.KNOCKBACK_RESISTANCE ? 10.0D : 1.0D);
+            extras.merge(entry.getKey().getDescriptionId() + "#" + operation,
+                    new ArmorExtra(entry.getKey(), operation, shown),
+                    (x, y) -> new ArmorExtra(x.attribute(), x.operation(), x.shown() + y.shown()));
+        }
+        Set<Integer> used = new HashSet<>();
+        for (ArmorExtra extra : extras.values()) {
+            String amount = ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(extra.shown());
+            if ("0".equals(amount)) {
+                continue;
+            }
+            String suffix = extra.operation() == 0 ? "" : "%";
+            Component tag = Component.translatable("tooltip.albionmastery.armor_bonus_part", "+" + amount + suffix)
+                    .withStyle(color(COLOR_MUTED));
+            int index = findAttributeLine(lines, extra, used);
+            if (index >= 0) {
+                TranslatableContents old = (TranslatableContents) lines.get(index).getContents();
+                double base = parseAmount(old.getArgs()[0]);
+                if (!Double.isNaN(base)) {
+                    used.add(index);
+                    lines.set(index, Component.translatable(old.getKey(),
+                                    ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(base + extra.shown()), old.getArgs()[1])
+                            .withStyle(lines.get(index).getStyle()).append(tag));
+                    continue;
+                }
+            }
+            block.add(Component.translatable("attribute.modifier.plus." + extra.operation(), amount,
+                    Component.translatable(extra.attribute().getDescriptionId())).withStyle(ChatFormatting.BLUE).append(tag));
+        }
+    }
+
+    private static int findAttributeLine(List<Component> lines, ArmorExtra extra, Set<Integer> used) {
+        String key = "attribute.modifier.plus." + extra.operation();
+        for (int i = 0; i < lines.size(); i++) {
+            Component line = lines.get(i);
+            if (used.contains(i) || !line.getSiblings().isEmpty()
+                    || !(line.getContents() instanceof TranslatableContents contents)
+                    || !key.equals(contents.getKey()) || contents.getArgs().length != 2) {
+                continue;
+            }
+            if (contents.getArgs()[1] instanceof Component name && name.getContents() instanceof TranslatableContents id
+                    && id.getKey().equals(extra.attribute().getDescriptionId())) {
+                return i;
             }
         }
-        if (!boosted) {
-            return;
+        return -1;
+    }
+
+    private static double parseAmount(Object arg) {
+        String text = arg instanceof Component component ? component.getString() : String.valueOf(arg);
+        try {
+            return ItemStack.ATTRIBUTE_MODIFIER_FORMAT.parse(text).doubleValue();
+        } catch (java.text.ParseException | RuntimeException e) {
+            return Double.NaN;
         }
-        Component percent = Component.literal(MasteryScreen.formatPercent(ratio))
-                .withStyle(ChatFormatting.BLUE);
-        double scale = snapshot.armorSlotScale(piece.type());
-        MutableComponent line;
-        if (Math.abs(scale - 1.0D) > 1.0E-6D) {
-            line = Component.translatable("tooltip.albionmastery.armor_bonus_scaled", percent,
-                    Component.translatable("albionmastery.type.armor." + piece.type()),
-                    ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(scale * 100.0D) + "%");
-        } else {
-            line = Component.translatable("tooltip.albionmastery.armor_bonus", percent);
-        }
-        block.add(line.withStyle(color(COLOR_MUTED)));
     }
 
     private static boolean isTrained(MasteryHelper.Bonus bonus) {

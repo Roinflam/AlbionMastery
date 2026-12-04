@@ -491,6 +491,8 @@ public class SpecializationScreen extends Screen {
         applyPendingFocus();
         super.render(guiGraphics, mx, my, partialTick);
         if (this.pendingTooltip != null) {
+            // 卡片上的字攒在批里还没画；不先画掉，会在悬停面板画完之后才落下来，透到面板上
+            guiGraphics.flush();
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(0.0F, 0.0F, 400.0F);
             this.pendingTooltip.run();
@@ -1877,13 +1879,14 @@ public class SpecializationScreen extends Screen {
                                  int cardX, int cardY, int cardWidth, int cardHeight) {
         int maxWidth = Math.max(160, Math.min(320, this.width - 16));
         TableLayout table = tableLayout(snapshot, card.spec(), maxWidth);
-        List<String> fulls = fullSentences(card.entries(), table.width());
+        List<String> fulls = fullSentences(card.entries(), Math.max(table.width(), Math.min(maxWidth, 240)));
         String title = I18n.get(card.spec().nameKey());
         int width = Math.max(table.width(), this.font.width(title));
         for (String line : fulls) {
             width = Math.max(width, this.font.width(line));
         }
         int height = LINE + 3 + table.height() + (fulls.isEmpty() ? 0 : 4 + fulls.size() * LINE);
+        table = stretch(table, width);
         int boxWidth = width + 12;
         int boxHeight = height + 10;
         int x = cardX + cardWidth + 6;
@@ -1894,7 +1897,8 @@ public class SpecializationScreen extends Screen {
             x = Mth.clamp(this.width - 4 - boxWidth, 4, this.width);
         }
         int y = Mth.clamp(cardY, HEADER_HEIGHT + 2, Math.max(HEADER_HEIGHT + 2, this.height - 4 - boxHeight));
-        panel(guiGraphics, x, y, boxWidth, boxHeight);
+        guiGraphics.fill(x, y, x + boxWidth, y + boxHeight, MasteryPalette.PANEL | 0xFF000000);
+        frame(guiGraphics, x, y, boxWidth, boxHeight, MasteryPalette.EDGE);
         int cx = x + 6;
         int cy = y + 5;
         guiGraphics.drawString(this.font, title, cx, cy, MasteryPalette.GOLD_BRIGHT, false);
@@ -2197,6 +2201,26 @@ public class SpecializationScreen extends Screen {
      */
     private record TableLayout(List<String> labels, Set<String> costs, List<int[]> chunks, int[] colWidth,
                                int rowLabel, int width, int height) {
+    }
+
+    // 整句比表格宽时，多出的宽度平分给每段各列，数值列的右边贴着框
+    private static TableLayout stretch(TableLayout table, int target) {
+        if (target <= table.width() || table.chunks().isEmpty()) {
+            return table;
+        }
+        int[] colWidth = table.colWidth().clone();
+        for (int[] chunk : table.chunks()) {
+            int used = table.rowLabel();
+            for (int index : chunk) {
+                used += colWidth[index];
+            }
+            int extra = target - used;
+            for (int k = 0; k < chunk.length; k++) {
+                colWidth[chunk[k]] += extra / chunk.length + (k < extra % chunk.length ? 1 : 0);
+            }
+        }
+        return new TableLayout(table.labels(), table.costs(), table.chunks(), colWidth, table.rowLabel(), target,
+                table.height());
     }
 
     private TableLayout tableLayout(MasteryConfig.Snapshot snapshot, Specialization spec, int maxWidth) {

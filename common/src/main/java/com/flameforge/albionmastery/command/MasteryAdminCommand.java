@@ -562,6 +562,7 @@ public final class MasteryAdminCommand {
         return forEachTarget(context, (target, data) -> {
             List<String> slotKeys = new ArrayList<>(data.getSpecializationsView().keySet());
             int cleared = 0;
+            int armorCleared = 0;
             for (String slotKey : slotKeys) {
                 String baseType = WeaponKeys.specBaseKey(slotKey);
                 // 指定了类型时，这个类型下「某一件武器的独立配置」也要一起清：
@@ -573,12 +574,23 @@ public final class MasteryAdminCommand {
                 }
                 int slot = WeaponKeys.specSlotOf(slotKey);
                 data.setSpecialization(baseType, slot, null);
-                cleared++;
+                if (WeaponKeys.PROVIDER_ARMOR.equals(WeaponKeys.providerOf(baseType))) {
+                    armorCleared++;
+                } else {
+                    cleared++;
+                }
             }
             SpecMoveSpeed.refresh(target);
             int count = cleared;
-            context.getSource().sendSuccess(() -> Component.translatable("command.albionmastery.spec_cleared",
-                    target.getDisplayName(), count).withStyle(ChatFormatting.GOLD), true);
+            int armorCount = armorCleared;
+            // 防具的特化在界面上叫淬炼，回执跟着界面的叫法
+            Component message = count > 0 && armorCount > 0
+                    ? Component.translatable("command.albionmastery.spec_cleared_mixed", target.getDisplayName(), count, armorCount)
+                    : armorCount > 0
+                    ? Component.translatable(SpecTerms.bySource("command.albionmastery.spec_cleared", WeaponKeys.PROVIDER_ARMOR),
+                            target.getDisplayName(), armorCount)
+                    : Component.translatable("command.albionmastery.spec_cleared", target.getDisplayName(), count);
+            context.getSource().sendSuccess(() -> message.copy().withStyle(ChatFormatting.GOLD), true);
             return true;
         });
     }
