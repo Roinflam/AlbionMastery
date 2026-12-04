@@ -4,8 +4,10 @@ import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
+import com.flameforge.albionmastery.mastery.armor.ArmorSpecs;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
+import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,7 +69,9 @@ public abstract class ItemStackDurabilityMixin {
         if (data == null) {
             return amount;
         }
-        SpecializationValues values = SpecializationEffects.forData(data, weapon, snapshot);
+        // 防具的特化是全身合起来算的，不按这一件自己的配置
+        SpecializationValues values = WeaponKeys.PROVIDER_ARMOR.equals(weapon.providerId())
+                ? ArmorSpecs.values(player) : SpecializationEffects.forData(data, weapon, snapshot);
         double factor = values.durability();
         if (factor == 1.0D) {
             return amount;

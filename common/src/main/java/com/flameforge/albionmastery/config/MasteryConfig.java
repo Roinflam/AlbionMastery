@@ -122,7 +122,21 @@ public final class MasteryConfig {
             Map.entry("ricochetDamage", "铁枪子弹在方块上弹射过之后再命中的伤害倍率"),
             Map.entry("effectDamage", "铁枪改装件附带伤害的倍率：黑火药装药的爆炸、电击弹芯的闪电、魂火硬币的灵魂伤害"),
             Map.entry("abilityDamage", "简易刀剑独特武器技能造成的伤害倍率，挥砍伤害不受影响"),
-            Map.entry("abilityCooldown", "简易刀剑独特武器技能冷却时间倍率（0.7 = 快三成）"));
+            Map.entry("abilityCooldown", "简易刀剑独特武器技能冷却时间倍率（0.7 = 快三成）"),
+            Map.entry("armorBase", "防具基础加成倍率，乘在专精等级给防具属性的百分比加成上（0.9 = 加成少一成）"),
+            Map.entry("resonance", "身上四件防具来自同一模组时，基础加成再乘的倍率"),
+            Map.entry("elementalTaken", "受到火焰、魔法、爆炸伤害的倍率（0.7 = 减三成），最低 0.1"),
+            Map.entry("revengeDamage", "受到伤害后 3 秒内，下一次攻击的伤害倍率"),
+            Map.entry("scarArmor", "战痕每层提高的总护甲比例（0.05 = 每层 +5%）"),
+            Map.entry("scarMax", "战痕最多叠加的层数，6 秒未受击清空"),
+            Map.entry("guardReduction", "潜行或举盾时受到伤害的减免比例（0.35 = 减三成五），上限 0.9"),
+            Map.entry("guardKnockback", "潜行或举盾时击退的减免比例（0.6 = 减六成）"),
+            Map.entry("dodgeChance", "全身护甲值低于阈值时完全闪避一次攻击的概率，上限 0.75"),
+            Map.entry("dodgeArmorLimit", "闪避生效的护甲值阈值，全身护甲值低于此值才可闪避"),
+            Map.entry("lastStandCooldown", "不屈的冷却时间（秒），按满级参考值填写，等级越低冷却越长"),
+            Map.entry("emberShield", "脱战 8 秒后生成的伤害吸收量，占最大生命值的比例"),
+            Map.entry("thornsReflect", "近战受击时反弹给攻击者的伤害比例"),
+            Map.entry("quakeForce", "生命跌破一半时震退周围敌人的力度，冷却 20 秒"));
 
     /**
      * 每个特化的数值项，由 {@link #defineSpec} 在构建配置时填入。
@@ -372,6 +386,7 @@ public final class MasteryConfig {
             notes.put(WeaponKeys.PROVIDER_SIMPLY_SWORDS, "Simply Swords（简易刀剑）");
             notes.put(WeaponKeys.PROVIDER_SUPERBWARFARE_GUN, "Superb Warfare（卓越前线）的手持枪械");
             notes.put(WeaponKeys.PROVIDER_POINTBLANK_GUN, "Vic's Point Blank 的枪械");
+            notes.put(WeaponKeys.PROVIDER_ARMOR, "通用防具（所有模组里的头盔、胸甲、护腿、靴子，倍率作用于防具属性加成）");
             return Map.copyOf(notes);
         }
 
@@ -383,6 +398,11 @@ public final class MasteryConfig {
          * @param providerId 来源 ID
          * @return 配置键名
          */
+        // 防具加成乘的是护甲、生命这类属性，满专精时武器那套 +360% 放在护甲上太高，默认压到约 +50%
+        private static double defaultSourceMultiplier(String providerId) {
+            return WeaponKeys.PROVIDER_ARMOR.equals(providerId) ? 0.15D : 1.0D;
+        }
+
         private static String sourceConfigKey(String providerId) {
             StringBuilder key = new StringBuilder(providerId.length());
             boolean upper = false;
@@ -440,6 +460,7 @@ public final class MasteryConfig {
         public final ModConfigSpec.ConfigValue<List<? extends String>> dimensionXpMultipliers;
         public final ModConfigSpec.DoubleValue offhandXpRatio;
         public final ModConfigSpec.DoubleValue multiWeaponXpRatio;
+        public final ModConfigSpec.DoubleValue armorXpRatio;
         public final ModConfigSpec.DoubleValue spellMasteryCooldownShare;
         public final ModConfigSpec.DoubleValue spellMasteryManaShare;
         public final ModConfigSpec.DoubleValue spellMasteryReductionCap;
@@ -546,7 +567,7 @@ public final class MasteryConfig {
                 String note = SOURCE_NOTES.getOrDefault(providerId, providerId);
                 multipliers.put(providerId, builder
                         .comment(note + "的专精伤害倍率（来源 ID：" + providerId + "）")
-                        .defineInRange(sourceConfigKey(providerId), 1.0D, 0.0D, 100.0D));
+                        .defineInRange(sourceConfigKey(providerId), defaultSourceMultiplier(providerId), 0.0D, 100.0D));
             }
             this.sourceMasteryMultipliers = Collections.unmodifiableMap(multipliers);
             builder.pop();
@@ -631,6 +652,10 @@ public final class MasteryConfig {
                     .comment("一件物品包含多件武器时（如铁魔法的魔法书装有多个法术），",
                             "每件武器获得的击杀经验乘以此比例。1.0 = 每个法术都获得全额")
                     .defineInRange("multiWeaponXpRatio", 1.0D, 0.0D, 1.0D);
+            this.armorXpRatio = builder
+                    .comment("击杀时身上每件防具各自获得的专精经验比例，与手持武器的经验分开计算、互不影响。",
+                            "1.0 = 与主手武器相同，0 = 防具不获得击杀经验")
+                    .defineInRange("armorXpRatio", 1.0D, 0.0D, 10.0D);
             this.spellMasteryCooldownShare = builder
                     .comment("铁魔法：专精加成按此比例同时折算为冷却缩减。",
                             "例：加成 +40%、比例 0.3 → 冷却缩短 12%。",
@@ -2247,6 +2272,62 @@ public final class MasteryConfig {
                 values.put("frenzyMax", 5.0D);
                 values.put("killHeal", 0.05D);
                 values.put("damageTaken", 1.1D);
+            });
+
+            // ── 防具 · 守势 ──
+            defineSpec(builder, Specialization.ARMOR_BATTLE_SCARS, values -> {
+                values.put("scarArmor", 0.05D);
+                values.put("scarMax", 5.0D);
+                values.put("durability", 1.15D);
+            });
+            defineSpec(builder, Specialization.ARMOR_BULWARK, values -> {
+                values.put("guardReduction", 0.35D);
+                values.put("guardKnockback", 0.6D);
+                values.put("damageTaken", 1.05D);
+            });
+            defineSpec(builder, Specialization.ARMOR_LIGHT_STEP, values -> {
+                values.put("dodgeChance", 0.2D);
+                values.put("dodgeArmorLimit", 13.0D);
+                values.put("damageTaken", 1.1D);
+            });
+            // ── 防具 · 生存 ──
+            defineSpec(builder, Specialization.ARMOR_UNDYING, values -> {
+                values.put("lastStandCooldown", 90.0D);
+                values.put("armorBase", 0.9D);
+            });
+            defineSpec(builder, Specialization.ARMOR_EMBER_SHIELD, values -> {
+                values.put("emberShield", 0.25D);
+                values.put("armorBase", 0.92D);
+            });
+            defineSpec(builder, Specialization.ARMOR_BLOODLUST, values -> {
+                values.put("killHeal", 0.1D);
+                values.put("damageTaken", 1.05D);
+            });
+            // ── 防具 · 反制 ──
+            defineSpec(builder, Specialization.ARMOR_THORN_ECHO, values -> {
+                values.put("thornsReflect", 0.3D);
+                values.put("durability", 1.2D);
+            });
+            defineSpec(builder, Specialization.ARMOR_SHOCKWAVE, values -> {
+                values.put("quakeForce", 1.5D);
+                values.put("armorBase", 0.92D);
+            });
+            defineSpec(builder, Specialization.ARMOR_VENGEANCE, values -> {
+                values.put("revengeDamage", 1.35D);
+                values.put("damageTaken", 1.05D);
+            });
+            // ── 防具 · 工艺 ──
+            defineSpec(builder, Specialization.ARMOR_RESONANCE, values -> {
+                values.put("resonance", 1.6D);
+                values.put("armorBase", 0.9D);
+            });
+            defineSpec(builder, Specialization.ARMOR_CRAFTSMANSHIP, values -> {
+                values.put("durability", 0.5D);
+                values.put("armorBase", 0.95D);
+            });
+            defineSpec(builder, Specialization.ARMOR_ELEMENTAL_WARD, values -> {
+                values.put("elementalTaken", 0.7D);
+                values.put("durability", 1.15D);
             });
 
             builder.pop();

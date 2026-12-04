@@ -13,6 +13,7 @@ import com.flameforge.albionmastery.mastery.spec.SpecMoveSpeed;
 import com.flameforge.albionmastery.mastery.spec.SpecializationEffects;
 import com.flameforge.albionmastery.mastery.spec.SpecializationManager;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
+import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -291,7 +292,8 @@ public final class SpecializationCombatHandler {
             return null;
         }
         ResolvedWeapon weapon = WeaponResolver.resolve(stack, snapshot.splitMeleeByPack);
-        if (weapon == null) {
+        // 防具拿在手上不算，穿着时的受伤倍率由 ArmorCombat 另算
+        if (weapon == null || WeaponKeys.PROVIDER_ARMOR.equals(weapon.providerId())) {
             return null;
         }
         return valuesOf(player, weapon);

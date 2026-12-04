@@ -1112,6 +1112,11 @@ public class SpecializationScreen extends Screen {
         return cursor + 6;
     }
 
+    private String gateKey(String key) {
+        String specific = key + "." + WeaponKeys.providerOf(this.typeKey);
+        return I18n.exists(specific) ? specific : key;
+    }
+
     /**
      * 武器页：这把武器过没过槽 1 的门槛（「这把武器 63 / 80 级」、段位减免几级、类型练满免门槛）。
      */
@@ -1121,8 +1126,8 @@ public class SpecializationScreen extends Screen {
         boolean passed = SpecializationEffects.weaponPassesGate(this.data, this.typeKey, this.weaponKey, snapshot);
         int gate = SpecializationEffects.weaponGate(this.data, this.typeKey, snapshot);
         int cursor = y;
-        String label = I18n.get("gui.albionmastery.spec_page.weapon_gate_label");
-        String value = bypass ? I18n.get("gui.albionmastery.spec_page.weapon_gate_bypass") : level + " / " + gate;
+        String label = I18n.get(gateKey("gui.albionmastery.spec_page.weapon_gate_label"));
+        String value = bypass ? I18n.get(gateKey("gui.albionmastery.spec_page.weapon_gate_bypass")) : level + " / " + gate;
         guiGraphics.drawString(this.font, ellipsis(label, width - fw(value) - NAME_VALUE_GAP), x, cursor,
                 MasteryPalette.TEXT_DIM, false);
         drawRight(guiGraphics, value, x + width, cursor, passed ? GREEN : MasteryPalette.TEXT);
@@ -1134,7 +1139,7 @@ public class SpecializationScreen extends Screen {
             cursor += LINE;
         }
         if (!passed) {
-            for (String line : TextWrap.wrap(this.font, I18n.get("gui.albionmastery.spec_page.weapon_gate_note"),
+            for (String line : TextWrap.wrap(this.font, I18n.get(gateKey("gui.albionmastery.spec_page.weapon_gate_note")),
                     width)) {
                 guiGraphics.drawString(this.font, line, x, cursor, MasteryPalette.WARN, false);
                 cursor += LINE;

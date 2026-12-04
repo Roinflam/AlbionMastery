@@ -2,8 +2,13 @@ package com.flameforge.albionmastery.platform;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 import javax.annotation.Nullable;
 import java.nio.file.Path;
@@ -57,6 +62,23 @@ public interface Platform {
      * NeoForge 上就是原版注册表 {@code holders()} 的顺序。
      */
     Iterable<Item> items();
+
+    /** 物品穿在身上进哪个槽，不是穿戴物品给 MAINHAND。NeoForge 先问物品自己的 getEquipmentSlot。 */
+    default EquipmentSlot equipmentSlot(ItemStack stack) {
+        Equipable equipable = Equipable.get(stack);
+        return equipable != null ? equipable.getEquipmentSlot() : EquipmentSlot.MAINHAND;
+    }
+
+    /** 物品本身的属性（组件，没有就取物品默认的），不发属性事件。 */
+    default ItemAttributeModifiers ownAttributeModifiers(ItemStack stack) {
+        ItemAttributeModifiers modifiers = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        return modifiers.modifiers().isEmpty() ? stack.getItem().getDefaultAttributeModifiers() : modifiers;
+    }
+
+    /** 实际生效的属性，不含附魔给的。NeoForge 上是属性事件改过的结果。 */
+    default ItemAttributeModifiers attributeModifiers(ItemStack stack) {
+        return ownAttributeModifiers(stack);
+    }
 
     final class Holder {
         static final Platform INSTANCE = Services.load(Platform.class);

@@ -206,6 +206,15 @@ public final class SpecializationEffects {
      * @param player 玩家
      * @return 这一端该用的快照
      */
+    /** 服务端读玩家自己的数据，客户端只有本地玩家有数据。 */
+    @Nullable
+    public static MasteryData dataFor(Player player) {
+        if (!player.level().isClientSide()) {
+            return MasteryHelper.get(player);
+        }
+        return isLocalPlayer(player) ? clientData() : null;
+    }
+
     public static MasteryConfig.Snapshot snapshotFor(Player player) {
         return player.level().isClientSide() ? clientSnapshot() : MasteryConfig.serverSnapshot();
     }

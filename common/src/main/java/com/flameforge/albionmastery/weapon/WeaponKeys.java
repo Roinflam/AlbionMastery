@@ -69,6 +69,9 @@ public final class WeaponKeys {
     /** Vic's Point Blank 的枪械：它没有枪种字段，大类按弹药、弹丸数、姿势、射速推出来。 */
     public static final String PROVIDER_POINTBLANK_GUN = "pointblank_gun";
 
+    /** 通用防具：所有模组里能穿进护甲槽的装备，类型按部位分。 */
+    public static final String PROVIDER_ARMOR = "armor";
+
     /**
      * 全部来源，按界面上的展示顺序。
      *
@@ -80,7 +83,8 @@ public final class WeaponKeys {
             PROVIDER_TACZ_GUN, PROVIDER_LRTACTICAL_MELEE, PROVIDER_SLASHBLADE,
             PROVIDER_IRONS_SPELLS, PROVIDER_ARS_NOUVEAU, PROVIDER_VANILLA_MELEE,
             PROVIDER_TCONSTRUCT, PROVIDER_SWEETMAGIC, PROVIDER_BOW, PROVIDER_IRONS_ARTIFICE,
-            PROVIDER_SPELL_ENGINE, PROVIDER_SIMPLY_SWORDS, PROVIDER_SUPERBWARFARE_GUN, PROVIDER_POINTBLANK_GUN);
+            PROVIDER_SPELL_ENGINE, PROVIDER_SIMPLY_SWORDS, PROVIDER_SUPERBWARFARE_GUN, PROVIDER_POINTBLANK_GUN,
+            PROVIDER_ARMOR);
 
     /**
      * 哪些来源算「拿在手里左键抡」的近战武器。

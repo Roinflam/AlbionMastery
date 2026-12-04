@@ -3,9 +3,13 @@ package com.flameforge.albionmastery.platform.neoforge;
 import com.flameforge.albionmastery.platform.Platform;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
@@ -97,5 +101,22 @@ public final class NeoForgePlatform implements Platform {
     @Override
     public Iterable<Item> items() {
         return () -> BuiltInRegistries.ITEM.holders().map(net.minecraft.core.Holder::value).iterator();
+    }
+
+    @Override
+    public EquipmentSlot equipmentSlot(ItemStack stack) {
+        EquipmentSlot slot = stack.getEquipmentSlot();
+        return slot != null ? slot : Platform.super.equipmentSlot(stack);
+    }
+
+    @Override
+    public ItemAttributeModifiers ownAttributeModifiers(ItemStack stack) {
+        ItemAttributeModifiers modifiers = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        return modifiers.modifiers().isEmpty() ? stack.getItem().getDefaultAttributeModifiers(stack) : modifiers;
+    }
+
+    @Override
+    public ItemAttributeModifiers attributeModifiers(ItemStack stack) {
+        return stack.getAttributeModifiers();
     }
 }

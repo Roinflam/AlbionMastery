@@ -27,6 +27,7 @@ public final class ClientSources {
             List<ClientSourceAdapter> list = new ArrayList<>();
             list.add(simple(WeaponKeys.PROVIDER_VANILLA_MELEE, 900, VanillaMeleeProvider.INSTANCE));
             list.add(simple(WeaponKeys.PROVIDER_BOW, 1000, BowProvider.INSTANCE));
+            list.add(simple(WeaponKeys.PROVIDER_ARMOR, 1100, ArmorProvider.INSTANCE));
             for (Supplier<? extends ClientSourceAdapter> factory : SourceRegistry.clientFactories()) {
                 list.add(factory.get());
             }

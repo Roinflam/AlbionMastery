@@ -8,6 +8,7 @@ import com.flameforge.albionmastery.platform.fabric.FabricPlatformData;
 import com.flameforge.albionmastery.weapon.source.SourceGateNotice;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -30,6 +31,8 @@ public final class FabricEvents {
             FabricPlayerJoin.onServerTick(server);
             FabricConfigBackups.serverTick();
         });
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
+                AmEntry.onAllowDeath(entity, source));
         ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, previous, current) ->
                 AmEntry.onEquipmentChange(entity, slot));
 

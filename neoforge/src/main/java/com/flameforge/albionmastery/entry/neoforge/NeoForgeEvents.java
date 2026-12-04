@@ -74,6 +74,13 @@ public final class NeoForgeEvents {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onLivingDeathHigh(LivingDeathEvent event) {
+        if (!AmEntry.onAllowDeath(event.getEntity(), event.getSource())) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLivingDeath(LivingDeathEvent event) {
         AmEntry.onDeath(event.getEntity(), event.getSource());

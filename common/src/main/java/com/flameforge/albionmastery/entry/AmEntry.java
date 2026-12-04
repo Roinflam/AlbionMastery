@@ -5,6 +5,8 @@ import com.flameforge.albionmastery.event.CommonEventHandler;
 import com.flameforge.albionmastery.event.KillRewardHandler;
 import com.flameforge.albionmastery.event.MeleeCombatHandler;
 import com.flameforge.albionmastery.event.SpecializationCombatHandler;
+import com.flameforge.albionmastery.mastery.armor.ArmorBonus;
+import com.flameforge.albionmastery.mastery.armor.ArmorCombat;
 import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
@@ -49,7 +51,7 @@ public final class AmEntry {
         for (HurtModifier modifier : DEALT_MODIFIERS) {
             result = modifier.apply(victim, source, result);
         }
-        return result;
+        return ArmorCombat.onHurtDealt(victim, source, result);
     }
 
     /** 改受伤数值的处理器，返回要写回的伤害。 */
@@ -70,21 +72,28 @@ public final class AmEntry {
 
     /** 受击方的特化（NeoForge 上是本模组受伤事件 LOW 那一层）。 */
     public static float onHurtTaken(LivingEntity victim, DamageSource source, float amount) {
-        return SpecializationCombatHandler.onPlayerHurt(victim, source, amount);
+        return ArmorCombat.onHurtTaken(victim, source, SpecializationCombatHandler.onPlayerHurt(victim, source, amount));
     }
 
     /** 吸收之后、扣血之前，只读。 */
     public static void onDamageFinal(LivingEntity victim, DamageSource source, float amount) {
         SpecializationCombatHandler.onLivingDamage(victim, source, amount);
+        ArmorCombat.onDamageFinal(victim, source, amount);
     }
 
     public static float onKnockback(LivingEntity victim, float strength) {
-        return SpecializationCombatHandler.onKnockBack(victim, strength);
+        return ArmorCombat.onKnockback(victim, SpecializationCombatHandler.onKnockBack(victim, strength));
     }
 
     /** 死亡：击杀回血、嗜战。 */
     public static void onDeath(LivingEntity victim, DamageSource source) {
         SpecializationCombatHandler.onLivingDeath(victim, source);
+        ArmorCombat.onKill(victim, source);
+    }
+
+    /** 受到致命伤害、马上要死的时候问一次；返回 false 时调用方取消这次死亡（血量已由这里改好）。 */
+    public static boolean onAllowDeath(LivingEntity victim, DamageSource source) {
+        return ArmorCombat.allowDeath(victim, source);
     }
 
     /** 死亡的最后一层：NPC 的击杀经验。 */
@@ -134,29 +143,43 @@ public final class AmEntry {
 
     public static void onEquipmentChange(LivingEntity entity, EquipmentSlot slot) {
         SpecializationCombatHandler.onEquipmentChange(entity, slot);
+        ArmorCombat.onEquipmentChange(entity, slot);
     }
 
     public static void onServerTickEnd(@Nullable MinecraftServer server) {
         BowCombatHandler.onServerTickEnd();
         CommonEventHandler.onServerTickEnd(server);
         SpecializationCombatHandler.onServerTickEnd(server);
+        if (server != null) {
+            ArmorCombat.onServerTickEnd(server);
+        }
     }
 
     public static void onPlayerLogin(Player player) {
         CommonEventHandler.onPlayerLoggedIn(player);
+        if (player instanceof ServerPlayer serverPlayer) {
+            ArmorCombat.onLogin(serverPlayer);
+        }
     }
 
     public static void onPlayerLogout(Player player) {
         CommonEventHandler.onPlayerLoggedOut(player);
         SpecializationCombatHandler.onPlayerLoggedOut(player);
+        ArmorCombat.forget(player);
     }
 
     public static void onPlayerRespawn(Player player) {
         CommonEventHandler.onPlayerRespawn(player);
+        if (player instanceof ServerPlayer serverPlayer) {
+            ArmorCombat.onLogin(serverPlayer);
+        }
     }
 
     public static void onPlayerChangedDimension(Player player) {
         CommonEventHandler.onPlayerChangedDimension(player);
+        if (player instanceof ServerPlayer serverPlayer) {
+            ArmorBonus.markDirty(serverPlayer);
+        }
     }
 
     public static void onRegisterCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -170,6 +193,7 @@ public final class AmEntry {
 
     public static void onServerStopping() {
         SpecializationCombatHandler.onServerStopping();
+        ArmorCombat.clear();
         DamageVerdict.clear();
     }
 
