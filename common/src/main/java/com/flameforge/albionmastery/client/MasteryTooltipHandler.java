@@ -4,6 +4,7 @@ import com.flameforge.albionmastery.client.screen.MasteryScreen;
 import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
+import com.flameforge.albionmastery.mastery.spec.SpecTerms;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.client.weapon.ClientWeaponRegistry;
 import com.flameforge.albionmastery.client.weapon.WeaponEntry;
@@ -137,7 +138,7 @@ public final class MasteryTooltipHandler {
         List<Component> block = new ArrayList<>(4 + spellBlock.size());
         // 没练过的武器什么都不加，别挂一行全是 0 的字
         if (trained) {
-            addWeaponLines(block, bonus, snapshot.maxLevel);
+            addWeaponLines(block, bonus, snapshot.maxLevel, weapon.providerId());
             if (WeaponKeys.PROVIDER_ARMOR.equals(weapon.providerId())) {
                 addArmorLine(block, stack, weapon, snapshot);
             }
@@ -152,7 +153,8 @@ public final class MasteryTooltipHandler {
         }
     }
 
-    private static void addWeaponLines(List<Component> block, MasteryHelper.Bonus bonus, int maxLevel) {
+    private static void addWeaponLines(List<Component> block, MasteryHelper.Bonus bonus, int maxLevel,
+                                       String providerId) {
         // 主行：专精 Lv.12/100 · +18.5%，满级特效（三圈各一段、全满彩虹）在 MasteryFlair 里
         block.add(MasteryFlair.titleLine(bonus, maxLevel));
 
@@ -160,10 +162,10 @@ public final class MasteryTooltipHandler {
             // 明细两行，每行两项。四项各占一行会把提示拉得老长，挤成一行又看不清
             block.add(detailPair(
                     "tooltip.albionmastery.detail_overall", bonus.overallLevel(), bonus.fromOverall(),
-                    "tooltip.albionmastery.detail_type", bonus.typeLevel(), bonus.fromType()));
+                    SpecTerms.bySource("tooltip.albionmastery.detail_type", providerId), bonus.typeLevel(), bonus.fromType()));
             block.add(detailPair(
-                    "tooltip.albionmastery.detail_self", bonus.weaponLevel(), bonus.fromSelf(),
-                    "tooltip.albionmastery.detail_others", bonus.typeLevelSum(), bonus.fromOthers()));
+                    SpecTerms.bySource("tooltip.albionmastery.detail_self", providerId), bonus.weaponLevel(), bonus.fromSelf(),
+                    SpecTerms.bySource("tooltip.albionmastery.detail_others", providerId), bonus.typeLevelSum(), bonus.fromOthers()));
         }
         if (bonus.capped()) {
             block.add(text("tooltip.albionmastery.capped", COLOR_WARN));
@@ -199,14 +201,20 @@ public final class MasteryTooltipHandler {
         boolean first = true;
         for (Map.Entry<Attribute, double[]> entry : sums.entrySet()) {
             double[] sum = entry.getValue();
-            String amount = sum[0] > 0.0D ? "+" + ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(sum[0])
-                    : "+" + ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(sum[1] * 100.0D) + "%";
+            boolean flat = sum[0] > 0.0D;
+            String number = ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(flat ? sum[0] : sum[1] * 100.0D);
+            // 等级低时零点几的加成会舍成 0，列出「+0 击退抗性」像是没生效
+            if ("0".equals(number)) {
+                continue;
+            }
             line.append(literal(first ? " " : SEPARATOR, COLOR_MUTED))
-                    .append(literal(amount + " ", COLOR_LABEL))
+                    .append(literal("+" + number + (flat ? "" : "%") + " ", COLOR_LABEL))
                     .append(Component.translatable(entry.getKey().getDescriptionId()).withStyle(color(COLOR_LABEL)));
             first = false;
         }
-        block.add(line);
+        if (!first) {
+            block.add(line);
+        }
     }
 
     private static boolean isTrained(MasteryHelper.Bonus bonus) {

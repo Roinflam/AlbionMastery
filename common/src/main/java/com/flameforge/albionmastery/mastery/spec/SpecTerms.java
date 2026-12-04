@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.mastery.spec;
 
+import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -52,5 +53,10 @@ public final class SpecTerms {
      */
     public static MutableComponent slot(@Nullable String sourceId, int slot) {
         return of(sourceId, "slot" + slot);
+    }
+
+    // 防具不是武器，这些键另有一份 <键>.armor；服务端拼提示也要用，所以不查 I18n
+    public static String bySource(String key, @Nullable String sourceId) {
+        return WeaponKeys.PROVIDER_ARMOR.equals(sourceId) ? key + "." + sourceId : key;
     }
 }

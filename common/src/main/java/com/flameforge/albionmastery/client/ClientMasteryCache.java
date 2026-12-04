@@ -446,11 +446,11 @@ public final class ClientMasteryCache {
                 if (entry != null) {
                     icons.add(entry.icon());
                 }
-                tierName = Component.translatable("toast.albionmastery.tier_weapon");
+                tierName = Component.translatable(SpecTerms.bySource("toast.albionmastery.tier_weapon", WeaponKeys.providerOf(key)));
             }
             case TYPE -> {
                 title = ClientWeaponRegistry.typeName(key);
-                tierName = Component.translatable("toast.albionmastery.tier_type");
+                tierName = Component.translatable(SpecTerms.bySource("toast.albionmastery.tier_type", WeaponKeys.providerOf(key)));
                 // 类型自己没有图标，就拿旗下武器的图标轮换
                 WeaponTypeGroup group = ClientWeaponRegistry.typeGroup(key);
                 if (group != null) {
