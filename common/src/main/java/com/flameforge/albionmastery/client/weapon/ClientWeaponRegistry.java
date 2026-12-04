@@ -29,7 +29,8 @@ public final class ClientWeaponRegistry {
 
     /** 武器类型的展示顺序，按「从轻到重」排，界面上看着有规律。 */
     private static final List<String> TYPE_ORDER = List.of(
-            "pistol", "smg", "rifle", "shotgun", "sniper", "mg", "rpg", "melee");
+            "pistol", "smg", "rifle", "shotgun", "sniper", "mg", "rpg", "melee",
+            "head", "chest", "legs", "feet");
 
     /** 已注册的来源。后续接入拔刀剑时在这里追加即可。 */
     private static final List<IWeaponProvider> PROVIDERS = new ArrayList<>();

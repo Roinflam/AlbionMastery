@@ -12,16 +12,13 @@ import com.flameforge.albionmastery.client.weapon.ClientSources;
 import com.flameforge.albionmastery.weapon.source.ClientSourceAdapter;
 import com.flameforge.albionmastery.mastery.armor.ArmorSpecs;
 import com.flameforge.albionmastery.weapon.compat.ArmorSupport;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import com.flameforge.albionmastery.platform.Platform;
-import net.minecraft.core.Holder;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -175,7 +172,7 @@ public final class MasteryTooltipHandler {
         }
     }
 
-    // 原版属性行照物品自己的数显示，专精放大的那部分在这里单列一行
+    // 除速度外的属性都按同一个比例放大，写一个百分比，比逐项列零点几的小数好读
     private static void addArmorLine(List<Component> block, ItemStack stack, ResolvedWeapon piece,
                                      MasteryConfig.Snapshot snapshot) {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -188,36 +185,28 @@ public final class MasteryTooltipHandler {
         if (ratio <= 0.0D) {
             return;
         }
-        Map<Holder<Attribute>, double[]> sums = new LinkedHashMap<>();
+        boolean boosted = false;
         for (ItemAttributeModifiers.Entry entry : Platform.get().attributeModifiers(stack).modifiers()) {
-            AttributeModifier modifier = entry.modifier();
-            if (!entry.slot().test(slot) || ArmorSupport.isSpeed(entry.attribute()) || modifier.amount() <= 0.0D) {
-                continue;
+            if (entry.slot().test(slot) && !ArmorSupport.isSpeed(entry.attribute()) && entry.modifier().amount() > 0.0D) {
+                boosted = true;
+                break;
             }
-            double[] sum = sums.computeIfAbsent(entry.attribute(), key -> new double[2]);
-            sum[modifier.operation() == AttributeModifier.Operation.ADD_VALUE ? 0 : 1] += modifier.amount() * ratio;
         }
-        if (sums.isEmpty()) {
+        if (!boosted) {
             return;
         }
-        MutableComponent line = Component.translatable("tooltip.albionmastery.armor_bonus").withStyle(color(COLOR_MUTED));
-        boolean first = true;
-        for (Map.Entry<Holder<Attribute>, double[]> entry : sums.entrySet()) {
-            double[] sum = entry.getValue();
-            boolean flat = sum[0] > 0.0D;
-            String number = ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(flat ? sum[0] : sum[1] * 100.0D);
-            // 等级低时零点几的加成会舍成 0，列出「+0 击退抗性」像是没生效
-            if ("0".equals(number)) {
-                continue;
-            }
-            line.append(literal(first ? " " : SEPARATOR, COLOR_MUTED))
-                    .append(literal("+" + number + (flat ? "" : "%") + " ", COLOR_LABEL))
-                    .append(Component.translatable(entry.getKey().value().getDescriptionId()).withStyle(color(COLOR_LABEL)));
-            first = false;
+        Component percent = Component.literal(MasteryScreen.formatPercent(ratio))
+                .withStyle(ChatFormatting.BLUE);
+        double scale = snapshot.armorSlotScale(piece.type());
+        MutableComponent line;
+        if (Math.abs(scale - 1.0D) > 1.0E-6D) {
+            line = Component.translatable("tooltip.albionmastery.armor_bonus_scaled", percent,
+                    Component.translatable("albionmastery.type.armor." + piece.type()),
+                    ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(scale * 100.0D) + "%");
+        } else {
+            line = Component.translatable("tooltip.albionmastery.armor_bonus", percent);
         }
-        if (!first) {
-            block.add(line);
-        }
+        block.add(line.withStyle(color(COLOR_MUTED)));
     }
 
     private static boolean isTrained(MasteryHelper.Bonus bonus) {

@@ -664,7 +664,7 @@ public enum Specialization {
     ARMOR_BATTLE_SCARS(WeaponKeys.PROVIDER_ARMOR, "battle_scars", "guard"),
     /** 守势 · 磐石：潜行或举盾时减伤、少吃击退。 */
     ARMOR_BULWARK(WeaponKeys.PROVIDER_ARMOR, "bulwark", "guard"),
-    /** 守势 · 轻装：全身护甲低于阈值时有几率闪避攻击，被打中更疼。 */
+    /** 守势 · 轻装：有几率闪避攻击，专精属性加成少一截。 */
     ARMOR_LIGHT_STEP(WeaponKeys.PROVIDER_ARMOR, "light_step", "guard"),
 
     /** 生存 · 不屈：致命伤害时保留 1 点生命并获得短暂抗性，有冷却。 */
@@ -676,7 +676,7 @@ public enum Specialization {
 
     /** 反制 · 荆棘回响：近战受击时反弹部分伤害。 */
     ARMOR_THORN_ECHO(WeaponKeys.PROVIDER_ARMOR, "thorn_echo", "counter"),
-    /** 反制 · 震荡：生命跌破一半时震退周围敌人，有冷却。 */
+    /** 反制 · 震荡：生命跌破一半时震退周围敌人，按自身最大生命造成伤害，有冷却。 */
     ARMOR_SHOCKWAVE(WeaponKeys.PROVIDER_ARMOR, "shockwave", "counter"),
     /** 反制 · 复仇：受击后短时间内下一次攻击加伤。 */
     ARMOR_VENGEANCE(WeaponKeys.PROVIDER_ARMOR, "vengeance", "counter"),

@@ -32,6 +32,7 @@ public final class ArmorCombat {
     private static final int EMBER_DELAY_TICKS = 160;
     private static final int REVENGE_WINDOW_TICKS = 60;
     private static final int QUAKE_COOLDOWN_TICKS = 400;
+    private static final double QUAKE_FORCE = 1.5D;
     private static final double QUAKE_RADIUS = 5.0D;
     private static final int UNDYING_RESIST_TICKS = 60;
     private static final int REFRESH_INTERVAL = 20;
@@ -74,7 +75,7 @@ public final class ArmorCombat {
         }
 
         if (attacker != null && attacker != player && values.dodgeChance() > 0.0D
-                && player.getArmorValue() < values.dodgeArmorLimit()
+                && (values.dodgeArmorLimit() <= 0.0D || player.getArmorValue() < values.dodgeArmorLimit())
                 && player.getRandom().nextDouble() < values.dodgeChance()) {
             state.dodgedTick = now;
             dodgeFeedback(player);
@@ -113,7 +114,7 @@ public final class ArmorCombat {
             return;
         }
         SpecializationValues values = ArmorSpecs.values(player);
-        if (values.quakeForce() <= 0.0D) {
+        if (values.quakeDamage() <= 0.0D) {
             return;
         }
         float half = player.getMaxHealth() * 0.5F;
@@ -128,13 +129,16 @@ public final class ArmorCombat {
         }
         state.quakeReadyTick = now + QUAKE_COOLDOWN_TICKS;
         Entity attacker = source.getEntity();
+        // 按自己的最大生命算，整合包把血量拉高了伤害跟着高
+        float quakeDamage = (float) (player.getMaxHealth() * values.quakeDamage());
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(QUAKE_RADIUS),
                 entity -> entity != player && entity.isAlive() && (entity instanceof Enemy || entity == attacker))) {
             double dx = player.getX() - target.getX();
             double dz = player.getZ() - target.getZ();
-            target.knockback(values.quakeForce(), dx, dz);
+            target.knockback(QUAKE_FORCE, dx, dz);
             target.hurtMarked = true;
+            target.hurt(player.damageSources().playerAttack(player), quakeDamage);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), player);
         }
         if (player.level() instanceof ServerLevel level) {
