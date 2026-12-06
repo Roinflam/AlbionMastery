@@ -1,9 +1,14 @@
 package com.flameforge.albionmastery.weapon.compat;
 
 import com.flameforge.albionmastery.AmMod;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -28,6 +33,9 @@ import java.util.Set;
  *
  * <p>大类取值：{@code sword}、{@code axe}、{@code trident}、{@code other}（近战），
  * {@code bow}、{@code crossbow}（远程）。
+ *
+ * <p>两张表都能写 {@code #命名空间:标签}，整个物品标签一起补或一起踢。
+ * 先后：排除 → 配置里的物品 → 配置里的标签（先写的先中）→ 内置物品 → 内置标签。
  */
 public final class WeaponOverrides {
 
@@ -61,6 +69,15 @@ public final class WeaponOverrides {
     /** 配置踢掉的。 */
     private static volatile Set<String> excluded = Set.of();
 
+    private record TagRule(TagKey<Item> tag, String type) {
+    }
+
+    private static final List<TagRule> BUILT_IN_TAGS = buildBuiltInTags();
+
+    private static volatile List<TagRule> extraTags = List.of();
+
+    private static volatile List<TagKey<Item>> excludedTags = List.of();
+
     /**
      * 这份表是不是服务端同步过来的。
      *
@@ -81,15 +98,28 @@ public final class WeaponOverrides {
      */
     @Nullable
     public static String typeOf(@Nullable ResourceLocation id) {
-        if (id == null) {
-            return null;
-        }
+        return id == null ? null : typeOf(id, BuiltInRegistries.ITEM.getOptional(id).orElse(null));
+    }
+
+    @Nullable
+    public static String typeOf(Item item) {
+        return typeOf(BuiltInRegistries.ITEM.getKey(item), item);
+    }
+
+    @Nullable
+    private static String typeOf(ResourceLocation id, @Nullable Item item) {
         String key = id.toString();
-        if (excluded.contains(key)) {
+        if (excluded.contains(key) || inAny(item, excludedTags)) {
             return null;
         }
         String type = extra.get(key);
-        return type != null ? type : BUILT_IN.get(key);
+        if (type == null) {
+            type = byTag(item, extraTags);
+        }
+        if (type == null) {
+            type = BUILT_IN.get(key);
+        }
+        return type != null ? type : byTag(item, BUILT_IN_TAGS);
     }
 
     /**
@@ -99,7 +129,43 @@ public final class WeaponOverrides {
      * @return 排除了返回 true
      */
     public static boolean isExcluded(@Nullable ResourceLocation id) {
-        return id != null && excluded.contains(id.toString());
+        if (id == null) {
+            return false;
+        }
+        if (excluded.contains(id.toString())) {
+            return true;
+        }
+        // 传进来的不一定是物品 id（拔刀剑是刀名、法术是法术 id），查不到物品就只按 id 比
+        return !excludedTags.isEmpty() && inAny(BuiltInRegistries.ITEM.getOptional(id).orElse(null), excludedTags);
+    }
+
+    public static boolean isExcluded(Item item) {
+        return excluded.contains(BuiltInRegistries.ITEM.getKey(item).toString()) || inAny(item, excludedTags);
+    }
+
+    @Nullable
+    private static String byTag(@Nullable Item item, List<TagRule> rules) {
+        if (item == null) {
+            return null;
+        }
+        for (TagRule rule : rules) {
+            if (item.builtInRegistryHolder().is(rule.tag())) {
+                return rule.type();
+            }
+        }
+        return null;
+    }
+
+    private static boolean inAny(@Nullable Item item, List<TagKey<Item>> tags) {
+        if (item == null) {
+            return false;
+        }
+        for (TagKey<Item> tag : tags) {
+            if (item.builtInRegistryHolder().is(tag)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -152,6 +218,7 @@ public final class WeaponOverrides {
      */
     public static boolean apply(List<String> extraEntries, List<String> excludedEntries) {
         Map<String, String> parsed = new HashMap<>();
+        List<TagRule> parsedTags = new ArrayList<>();
         for (String entry : extraEntries) {
             if (entry == null || entry.isBlank()) {
                 continue;
@@ -160,6 +227,18 @@ public final class WeaponOverrides {
             int split = text.indexOf('=');
             String rawId = (split < 0 ? text : text.substring(0, split)).trim();
             String type = split < 0 ? OTHER : text.substring(split + 1).trim().toLowerCase(Locale.ROOT);
+            if (rawId.startsWith("#")) {
+                TagKey<Item> tag = tagOf(rawId);
+                if (tag == null) {
+                    AmMod.LOGGER.warn("[albionmastery] extraWeapons 里的标签不合法，已跳过：{}", entry);
+                } else if (!VALID.contains(type)) {
+                    AmMod.LOGGER.warn("[albionmastery] extraWeapons 里的类型无法识别（只能是 {}），已跳过：{}",
+                            VALID, entry);
+                } else {
+                    parsedTags.add(new TagRule(tag, type));
+                }
+                continue;
+            }
             String id = normalize(rawId);
             if (id == null) {
                 AmMod.LOGGER.warn("[albionmastery] extraWeapons 里的物品 id 不合法，已跳过：{}", entry);
@@ -177,11 +256,21 @@ public final class WeaponOverrides {
             parsed.put(id, type);
         }
         Set<String> dropped = new HashSet<>();
+        List<TagKey<Item>> droppedTags = new ArrayList<>();
         for (String entry : excludedEntries) {
             if (entry == null || entry.isBlank()) {
                 continue;
             }
             String raw = entry.trim();
+            if (raw.startsWith("#")) {
+                TagKey<Item> tag = tagOf(raw);
+                if (tag == null) {
+                    AmMod.LOGGER.warn("[albionmastery] notWeapons 里的标签不合法，已跳过：{}", entry);
+                } else {
+                    droppedTags.add(tag);
+                }
+                continue;
+            }
             String id = normalize(raw);
             if (id == null) {
                 AmMod.LOGGER.warn("[albionmastery] notWeapons 里的物品 id 不合法，已跳过：{}", entry);
@@ -192,10 +281,19 @@ public final class WeaponOverrides {
             }
             dropped.add(id);
         }
-        boolean changed = !parsed.equals(extra) || !dropped.equals(excluded);
+        boolean changed = !parsed.equals(extra) || !dropped.equals(excluded)
+                || !parsedTags.equals(extraTags) || !droppedTags.equals(excludedTags);
         extra = Map.copyOf(parsed);
         excluded = Set.copyOf(dropped);
+        extraTags = List.copyOf(parsedTags);
+        excludedTags = List.copyOf(droppedTags);
         return changed;
+    }
+
+    @Nullable
+    private static TagKey<Item> tagOf(String raw) {
+        ResourceLocation id = ResourceLocation.tryParse(raw.substring(1).trim().toLowerCase(Locale.ROOT));
+        return id == null ? null : TagKey.create(Registries.ITEM, id);
     }
 
     /**
@@ -262,6 +360,20 @@ public final class WeaponOverrides {
         // 农夫乐事的平底锅是方块物品，带攻击力和击退，玩家拿它当武器用
         map.put("farmersdelight:skillet", OTHER);
 
+        // Jerotes Village 的弹弓、投石索：主手拿着，把副手的投团打出去
+        map.put("jerotesvillage:wooden_slingshot", BOW);
+        map.put("jerotesvillage:leather_sling", BOW);
+
         return Map.copyOf(map);
+    }
+
+    private static List<TagRule> buildBuiltInTags() {
+        List<TagRule> rules = new ArrayList<>();
+        // Jerotes 系列的匕首、锤、连枷、矛、长枪、钳、镰不继承剑斧，它按类型打了自己的标签，附属也往里加
+        for (String path : new String[]{"daggers", "hammers", "flails", "maces", "spears", "pikes", "pincers",
+                "scythes"}) {
+            rules.add(new TagRule(TagKey.create(Registries.ITEM, new ResourceLocation("jerotes", path)), OTHER));
+        }
+        return List.copyOf(rules);
     }
 }

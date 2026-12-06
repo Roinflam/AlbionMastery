@@ -6,10 +6,11 @@ import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
 
 import javax.annotation.Nullable;
 import com.flameforge.albionmastery.AmMod;
@@ -76,11 +77,10 @@ public final class BowSupport {
         if (stack.isEmpty()) {
             return null;
         }
-        ResourceLocation overrideId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (WeaponOverrides.isExcluded(overrideId)) {
+        if (WeaponOverrides.isExcluded(stack.getItem())) {
             return null;
         }
-        String override = WeaponOverrides.typeOf(overrideId);
+        String override = WeaponOverrides.typeOf(stack.getItem());
         if (override != null) {
             return switch (override) {
                 case WeaponOverrides.CROSSBOW -> TYPE_CROSSBOW;
@@ -108,6 +108,15 @@ public final class BowSupport {
             return TYPE_BOW;
         }
         return null;
+    }
+
+    // 补录成弓弩、自己又不是弓弩类的物品（弹弓、投石索）：打出去的不是箭，弹丸出生时看手里拿的是不是它
+    public static boolean isLauncher(ItemStack stack) {
+        if (stack.isEmpty() || stack.getItem() instanceof ProjectileWeaponItem) {
+            return false;
+        }
+        String type = WeaponOverrides.typeOf(stack.getItem());
+        return WeaponOverrides.BOW.equals(type) || WeaponOverrides.CROSSBOW.equals(type);
     }
 
     /**
@@ -149,7 +158,7 @@ public final class BowSupport {
      * @param arrow  箭
      * @param weapon 武器
      */
-    public static void tagArrow(AbstractArrow arrow, ResolvedWeapon weapon) {
+    public static void tagArrow(Projectile arrow, ResolvedWeapon weapon) {
         CompoundTag tag = new CompoundTag();
         tag.putString("provider", weapon.providerId());
         tag.putString("id", weapon.weaponId().toString());
@@ -164,7 +173,7 @@ public final class BowSupport {
      * @return 武器；没记过返回 null
      */
     @Nullable
-    public static ResolvedWeapon fromArrow(AbstractArrow arrow) {
+    public static ResolvedWeapon fromArrow(Projectile arrow) {
         CompoundTag data = PlatformData.get().entityData(arrow);
         if (!data.contains(TAG_WEAPON)) {
             return null;

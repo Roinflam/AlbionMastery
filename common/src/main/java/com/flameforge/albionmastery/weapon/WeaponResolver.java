@@ -213,7 +213,7 @@ public final class WeaponResolver {
 
         // 排除表在这里统一拦一道：TACZ、拔刀剑、铁魔法这些是按 NBT 认身份的，
         // 各自的 support 里不查这张表，只在这儿拦才对所有来源都成立
-        if (WeaponOverrides.isExcluded(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
+        if (WeaponOverrides.isExcluded(stack.getItem())) {
             return null;
         }
 

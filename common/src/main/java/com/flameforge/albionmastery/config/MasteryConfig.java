@@ -889,11 +889,14 @@ public final class MasteryConfig {
             this.extraWeapons = builder
                     .comment("补录为武器的物品，格式「物品id=类型」，类型可填 sword / axe / trident / other / bow / crossbow，",
                             "只写物品 id 不写类型时按 other（其他近战）计算。",
-                            "不继承原版武器类的模组武器需在此补录，常见的（灾变、诡厄、额外植物学、血肉重塑）已内置，",
-                            "此处只填内置表未收录的。例：\"examplemod:big_sword=sword\"")
+                            "不继承原版武器类的模组武器需在此补录，常见的（灾变、诡厄、额外植物学、血肉重塑、Jerotes Village）已内置，",
+                            "此处只填内置表未收录的。例：\"examplemod:big_sword=sword\"",
+                            "物品 id 可改填「#标签」，该物品标签下的全部物品一并补录，例：\"#forge:tools/daggers=sword\"；",
+                            "同一物品命中多条时，物品 id 条目优先于标签条目，标签条目以靠前者为准。",
+                            "补录为 bow / crossbow 的非弓弩类物品（如弹弓），手持时射出的弹丸按该物品计算专精")
                     .defineListAllowEmpty(List.of("extraWeapons"), () -> List.of(), value -> value instanceof String);
             this.notWeapons = builder
-                    .comment("明确不算武器的物品 id：误收入专精罗盘的物品填在此处即被移除，优先级高于上方的补录表和物品类判定")
+                    .comment("明确不算武器的物品 id，也可填「#标签」：误收入专精罗盘的物品填在此处即被移除，优先级高于上方的补录表和物品类判定")
                     .defineListAllowEmpty(List.of("notWeapons"), () -> List.of(), value -> value instanceof String);
             this.killRefillMobRatio = builder
                     .comment("击杀补弹：特化中的补弹比例按击杀玩家计算，击杀怪物时再乘此系数。",
