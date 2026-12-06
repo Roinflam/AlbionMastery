@@ -13,6 +13,8 @@ import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import com.flameforge.albionmastery.weapon.compat.BowSupport;
+import com.flameforge.albionmastery.weapon.compat.VanillaMeleeSupport;
+import com.flameforge.albionmastery.weapon.source.Attribution;
 import com.flameforge.albionmastery.weapon.source.DamageVerdict;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -24,6 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.CrossbowItem;
@@ -79,8 +82,13 @@ public final class BowCombatHandler {
      */
     public static void onArrowSpawn(Entity entity, Level level, boolean loadedFromDisk) {
         // 区块重新加载进来的旧箭不再处理：不然每加载一次箭速就再乘一遍、穿透再加一遍
-        if (level.isClientSide() || loadedFromDisk
-                || !(entity instanceof AbstractArrow arrow)) {
+        if (level.isClientSide() || loadedFromDisk) {
+            return;
+        }
+        if (!(entity instanceof AbstractArrow arrow)) {
+            if (entity instanceof Projectile shot) {
+                tagLauncherShot(shot);
+            }
             return;
         }
         if (!(arrow.getOwner() instanceof ServerPlayer player)) {
@@ -127,6 +135,24 @@ public final class BowCombatHandler {
             } else {
                 // 弩：上弦时已经退过箭的，射出去这支不能再捡
                 consumeFreeCrossbowShot(player, arrow);
+            }
+        }
+    }
+
+    // 弹弓这类打的不是箭：只记是谁打的，命中时乘伤害。弹丸的伤害有的跟速度挂钩，又没有基础伤害可以除回去，
+    // 所以箭速、穿透、省箭都不碰
+    private static void tagLauncherShot(Projectile shot) {
+        if (!(shot.getOwner() instanceof ServerPlayer player)) {
+            return;
+        }
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (BowSupport.isLauncher(stack)) {
+                ResolvedWeapon weapon = BowSupport.resolve(stack);
+                if (weapon != null) {
+                    BowSupport.tagArrow(shot, weapon);
+                }
+                return;
             }
         }
     }
@@ -335,7 +361,7 @@ public final class BowCombatHandler {
      */
     public static float onArrowHit(LivingEntity victim, DamageSource source, float amount) {
         float result = amount;
-        if (!(source.getDirectEntity() instanceof AbstractArrow arrow)) {
+        if (!(source.getDirectEntity() instanceof Projectile arrow)) {
             return result;
         }
         if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
@@ -347,6 +373,13 @@ public final class BowCombatHandler {
         }
         if (!DamageVerdict.handledBy(WeaponKeys.PROVIDER_BOW, source, target, player)) {
             return result;
+        }
+        if (!(arrow instanceof AbstractArrow)) {
+            // 拿着弹弓放的法术弹丸也会被记上，那一下归法术来源，这里不再乘一遍
+            Attribution owner = DamageVerdict.attribution(source, target, player);
+            if (owner == null || !WeaponKeys.PROVIDER_BOW.equals(owner.providerId())) {
+                return result;
+            }
         }
         ResolvedWeapon weapon = BowSupport.fromArrow(arrow);
         if (weapon == null) {
@@ -384,7 +417,7 @@ public final class BowCombatHandler {
      * @param target 目标
      * @return 爆头返回 true
      */
-    private static boolean isHeadShot(AbstractArrow arrow, LivingEntity target) {
+    private static boolean isHeadShot(Projectile arrow, LivingEntity target) {
         Vec3 start = arrow.position();
         Vec3 end = start.add(arrow.getDeltaMovement());
         double hitY = target.getBoundingBox().inflate(0.3D).clip(start, end)
@@ -413,6 +446,10 @@ public final class BowCombatHandler {
         if (!using.isEmpty()) {
             ResolvedWeapon weapon = arrow instanceof ThrownTrident
                     ? WeaponResolver.resolve(using) : BowSupport.resolve(using);
+            if (weapon == null && VanillaMeleeSupport.TYPE_TRIDENT.equals(VanillaMeleeSupport.typeOf(using))) {
+                // 模组的标枪、回旋镖是三叉戟类物品，扔出去的实体却不一定继承原版三叉戟
+                weapon = WeaponResolver.resolve(using);
+            }
             if (weapon != null) {
                 return weapon;
             }

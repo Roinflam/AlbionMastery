@@ -531,11 +531,14 @@ Forge 配置只会**补上缺的项**，已经写在文件里的旧值不会被�
 ```toml
 # 补录成武器：「物品id=大类」，大类可填 sword / axe / trident / other / bow / crossbow
 # 只写 id 不写大类时按 other（其它近战）算
-extraWeapons = ["examplemod:big_sword=sword", "examplemod:war_scythe"]
+# 物品 id 换成「#标签」就是整个物品标签一起补；同一件物品，写 id 的那条优先于标签，标签之间先写的先中
+extraWeapons = ["examplemod:big_sword=sword", "examplemod:war_scythe", "#c:tools/spear=trident"]
 
-# 误收进树的东西写这里，优先级最高
+# 误收进树的东西写这里，优先级最高，同样可以写「#标签」
 notWeapons = ["examplemod:decorative_blade"]
 ```
+
+补录成 `bow` / `crossbow` 的物品如果本身不是弓弩类（弹弓、投石索这类，打出去的不是箭），拿在手里时打出去的弹丸记到它头上：命中涨它的专精、吃它的伤害加成，箭速、穿透、省箭这几项特化不作用于弹丸。Jerotes Village 的弹弓和投石索已内置，不用填。
 
 这两项会随服务端配置快照同步给客户端，两端认的是同一张表，不会出现「服务端算的武器键客户端对不上、界面永远 0 级」。
 

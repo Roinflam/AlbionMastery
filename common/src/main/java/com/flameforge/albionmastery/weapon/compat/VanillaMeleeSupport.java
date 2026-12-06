@@ -97,11 +97,10 @@ public final class VanillaMeleeSupport {
         if (stack.isEmpty()) {
             return null;
         }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (WeaponOverrides.isExcluded(id)) {
+        if (WeaponOverrides.isExcluded(stack.getItem())) {
             return null;
         }
-        String override = WeaponOverrides.typeOf(id);
+        String override = WeaponOverrides.typeOf(stack.getItem());
         if (override != null) {
             return switch (override) {
                 case WeaponOverrides.SWORD -> TYPE_SWORD;

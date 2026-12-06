@@ -6,6 +6,7 @@ import com.flameforge.albionmastery.weapon.source.Attribution;
 import com.flameforge.albionmastery.weapon.source.HitContext;
 import com.flameforge.albionmastery.weapon.source.SourceAdapter;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
@@ -44,15 +45,23 @@ public final class BowSourceAdapter implements SourceAdapter {
         return true;
     }
 
-    // 箭和三叉戟只认射出去时记下的武器，没记就不算任何武器
+    // 箭和三叉戟只认射出去时记下的武器，没记就不算任何武器；
+    // 别的弹丸（弹弓打的投团）记过才归这里，没记的留给后面的来源
     @Nullable
     @Override
     public Attribution attribute(HitContext hit) {
-        return hit.direct() instanceof AbstractArrow arrow ? Attribution.of(providerId(), BowSupport.fromArrow(arrow)) : null;
+        if (hit.direct() instanceof AbstractArrow arrow) {
+            return Attribution.of(providerId(), BowSupport.fromArrow(arrow));
+        }
+        if (hit.direct() instanceof Projectile shot) {
+            ResolvedWeapon weapon = BowSupport.fromArrow(shot);
+            return weapon == null ? null : Attribution.of(providerId(), weapon);
+        }
+        return null;
     }
 
     @Override
     public boolean handles(HitContext hit) {
-        return hit.direct() instanceof AbstractArrow arrow && BowSupport.fromArrow(arrow) != null;
+        return hit.direct() instanceof Projectile shot && BowSupport.fromArrow(shot) != null;
     }
 }
