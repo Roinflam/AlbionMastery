@@ -1758,5 +1758,9 @@
   "config.albionmastery.mastery.armorLegsXpCost": "护腿所需经验倍率",
   "config.albionmastery.mastery.armorLegsXpCost.tooltip": "护腿所需经验在「防具所需经验倍率」基础上再乘的倍率，默认 1.75 = 多要 75%",
   "config.albionmastery.mastery.armorFeetXpCost": "靴子所需经验倍率",
-  "config.albionmastery.mastery.armorFeetXpCost.tooltip": "靴子所需经验在「防具所需经验倍率」基础上再乘的倍率"
+  "config.albionmastery.mastery.armorFeetXpCost.tooltip": "靴子所需经验在「防具所需经验倍率」基础上再乘的倍率",
+  "config.albionmastery.mastery.armorBonusCache": "防具属性加成沿用未变化的结果",
+  "config.albionmastery.mastery.armorBonusCache.tooltip": "防具属性加成每秒核对一次。开启时，护甲栏中的物品与该部位的加成比例均未变化的部位沿用上一次算出的加成，不再重新读取物品属性。\n更换装备或物品数据变化时立即重算对应部位，登录、重生、切换维度时立即完整重算。\n关闭后每秒对所有玩家完整重算，结果相同，服务端开销更高",
+  "config.albionmastery.mastery.armorBonusFullRefreshSeconds": "防具属性加成完整重算间隔（秒）",
+  "config.albionmastery.mastery.armorBonusFullRefreshSeconds.tooltip": "开启上一项时，每名玩家每隔多少秒完整重算一次防具属性加成。\n其他模组不经物品数据、直接按外部状态改变防具属性时，加成最多延后这么久更新"
 }

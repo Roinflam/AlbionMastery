@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.mastery.armor;
 
+import com.flameforge.albionmastery.config.MasteryConfig;
 import com.flameforge.albionmastery.config.SpecializationValues;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -225,16 +226,23 @@ public final class ArmorCombat {
 
     public static void onEquipmentChange(LivingEntity entity, EquipmentSlot slot) {
         if (slot.getType() == EquipmentSlot.Type.ARMOR && entity instanceof ServerPlayer player) {
-            ArmorBonus.markDirty(player);
+            ArmorBonus.markDirty(player, slot);
         }
     }
 
     public static void onServerTickEnd(MinecraftServer server) {
         long now = server.overworld().getGameTime();
         boolean periodic = now % REFRESH_INTERVAL == 0;
+        boolean cached = MasteryConfig.COMMON.armorBonusCache.get();
+        int fullEvery = MasteryConfig.COMMON.armorBonusFullRefreshSeconds.get();
+        long round = now / REFRESH_INTERVAL;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (ArmorBonus.consumeDirty(player) || periodic) {
-                ArmorBonus.refresh(player);
+            int dirty = ArmorBonus.consumeDirty(player);
+            if (dirty != 0 || periodic) {
+                // 完整重算按玩家错开，不让全服挤在同一刻
+                boolean full = !cached
+                        || periodic && Math.floorMod(round + player.getUUID().hashCode(), fullEvery) == 0;
+                ArmorBonus.refresh(player, full ? ArmorBonus.ALL_SLOTS : dirty);
             }
             State state = STATES.get(player.getUUID());
             if (state == null || !player.isAlive()) {
