@@ -3102,6 +3102,11 @@ public class MasteryScreen extends Screen {
                 x, y, width);
         cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_max_level"),
                 Component.literal(String.valueOf(snapshot.maxLevel)), x, cursor, width);
+        int cap = snapshot.levelCap(ClientMasteryCache.data().getCapStage());
+        if (cap < snapshot.maxLevel) {
+            cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_level_cap"),
+                    Component.literal(String.valueOf(cap)), x, cursor, width);
+        }
         cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_overall"),
                 Component.literal(perLevel(snapshot.overallDamagePerLevel)), x, cursor, width);
         cursor = drawRow(guiGraphics, Component.translatable("gui.albionmastery.panel.row_type"),

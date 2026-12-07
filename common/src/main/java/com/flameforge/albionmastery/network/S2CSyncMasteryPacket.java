@@ -55,6 +55,8 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
     /** 特化等级、突破、各点数池的退点冷却。 */
     private final SpecProgress progress;
 
+    private final int capStage;
+
     /**
      * 构造网络包。
      *
@@ -71,7 +73,9 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
                                 Map<String, Long> overalls,
                                 Map<String, String> specializations,
                                 double studyMultiplier,
-                                SpecProgress progress) {
+                                SpecProgress progress,
+                                int capStage) {
+        this.capStage = capStage;
         this.progress = progress;
         this.snapshot = snapshot;
         this.weapons = weapons;
@@ -111,7 +115,8 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
         return new S2CSyncMasteryPacket(snapshot, weapons,
                 toXpMap(data.getTypesView()), toXpMap(data.getOverallsView()),
                 new HashMap<>(data.getSpecializationsView()), data.getStudyMultiplier(),
-                new SpecProgress(new HashMap<>(data.getSpecLevelsView()), breakthroughs, respec));
+                new SpecProgress(new HashMap<>(data.getSpecLevelsView()), breakthroughs, respec),
+                data.getCapStage());
     }
 
     private static Map<String, Long> toXpMap(Map<String, MasteryData.Entry> source) {
@@ -146,6 +151,7 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
         }
         buf.writeDouble(this.studyMultiplier);
         this.progress.write(buf);
+        buf.writeVarInt(this.capStage);
     }
 
     /**
@@ -193,7 +199,9 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
         }
         study = Math.max(0.0D, Math.min(100.0D, study));
         SpecProgress progress = SpecProgress.read(buf);
-        return new S2CSyncMasteryPacket(snapshot, weapons, types, overalls, specializations, study, progress);
+        int capStage = Math.max(0, Math.min(1000, buf.readVarInt()));
+        return new S2CSyncMasteryPacket(snapshot, weapons, types, overalls, specializations, study, progress,
+                capStage);
     }
 
     /** 客户端收到后写入客户端缓存；由客户端入口登记，专用服务端上一直是 null。 */
@@ -201,7 +209,7 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
     public interface Receiver {
         void accept(MasteryConfig.Snapshot snapshot, Map<String, WeaponSync> weapons, Map<String, Long> types,
                     Map<String, Long> overalls, Map<String, String> specializations, double studyMultiplier,
-                    SpecProgress progress);
+                    SpecProgress progress, int capStage);
     }
 
     @Nullable
@@ -219,7 +227,8 @@ public class S2CSyncMasteryPacket implements CustomPacketPayload {
     public static void handle(S2CSyncMasteryPacket packet) {
         Receiver target = receiver;
         if (target != null) {
-            target.accept(packet.snapshot, packet.weapons, packet.types, packet.overalls, packet.specializations, packet.studyMultiplier, packet.progress);
+            target.accept(packet.snapshot, packet.weapons, packet.types, packet.overalls, packet.specializations, packet.studyMultiplier, packet.progress,
+                    packet.capStage);
         }
     }
 

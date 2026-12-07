@@ -12,6 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -313,11 +314,12 @@ public final class MasteryExperienceHook {
      */
     private static boolean hasRoomToLevel(MasteryData data, List<XpGroup> groups,
                                           MasteryConfig.Snapshot snapshot) {
+        int cap = snapshot.levelCap(data.getCapStage());
         for (XpGroup group : groups) {
             for (ResolvedWeapon weapon : group.weapons()) {
-                if (data.getWeaponLevel(weapon.weaponKey()) < snapshot.maxLevel
-                        || data.getTypeLevel(weapon.typeKey()) < snapshot.maxLevel
-                        || data.getOverallLevel(weapon.overallKey()) < snapshot.maxLevel) {
+                if (data.getWeaponLevel(weapon.weaponKey()) < cap
+                        || data.getTypeLevel(weapon.typeKey()) < cap
+                        || data.getOverallLevel(weapon.overallKey()) < cap) {
                     return true;
                 }
             }
@@ -375,6 +377,48 @@ public final class MasteryExperienceHook {
             }
         }
         return WeaponResolver.resolveAll(stack);
+    }
+
+    /** 专精之书的使用结果。 */
+    public enum TomeResult {
+        USED,
+        /** 另一只手没有能练的武器，身上也没有防具。 */
+        NO_TARGET,
+        /** 有武器，但都到了满级或当前阶段的上限。 */
+        NO_ROOM
+    }
+
+    /**
+     * 用一本专精之书。书占着一只手，经验给另一只手的武器（全额，不按副手折扣），
+     * 外加各来源平时击杀也会带上的那几组（选中的法术、身上的防具）。
+     *
+     * @param tomeHand 书所在的手
+     */
+    public static TomeResult useTome(ServerPlayer player, InteractionHand tomeHand) {
+        MasteryData data = MasteryHelper.get(player);
+        if (data == null) {
+            return TomeResult.NO_TARGET;
+        }
+        MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
+        InteractionHand other = tomeHand == InteractionHand.MAIN_HAND
+                ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        List<XpGroup> groups = new ArrayList<>(3);
+        groups.add(new XpGroup(handWeapons(player, player.getItemInHand(other)), 1.0D));
+        List<KillXpGroup> extra = new ArrayList<>(2);
+        for (SourceAdapter adapter : SourceRegistry.adapters()) {
+            adapter.killXpGroups(player, MasteryConfig.COMMON.offhandXpRatio.get(), extra);
+        }
+        for (KillXpGroup group : extra) {
+            groups.add(new XpGroup(group.weapons(), group.ratio()));
+        }
+        if (groups.stream().allMatch(group -> group.weapons().isEmpty())) {
+            return TomeResult.NO_TARGET;
+        }
+        if (!hasRoomToLevel(data, groups, snapshot)) {
+            return TomeResult.NO_ROOM;
+        }
+        awardTo(new Participant(player, data, groups), snapshot.tomeXp);
+        return TomeResult.USED;
     }
 
     private static void awardTo(Participant participant, long amount) {

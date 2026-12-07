@@ -38,6 +38,14 @@ public final class NeoForgeEvents {
     }
 
     @SubscribeEvent
+    public static void onLootTableLoad(net.neoforged.neoforge.event.LootTableLoadEvent event) {
+        var pool = com.flameforge.albionmastery.item.AmItems.tomePool(event.getName());
+        if (pool != null) {
+            event.getTable().addPool(pool.build());
+        }
+    }
+
+    @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
         AmEntry.onPlayerAttack(event.getEntity(), event.getTarget());
     }

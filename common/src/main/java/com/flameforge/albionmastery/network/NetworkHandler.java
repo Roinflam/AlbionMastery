@@ -37,12 +37,13 @@ public final class NetworkHandler {
      * 弹射后命中、改装件附带伤害六项，旧端读同步包会错位。
      * 版本 13 新增 Spell Engine、简易刀剑、卓越前线、Point Blank 四个来源的特化，特化数值表末尾追加技能伤害、技能冷却两项。
      * 版本 14 新增防具来源的特化，特化数值表末尾追加防具的十四项。
+     * 版本 15 配置快照末尾加分阶段等级上限和专精之书经验，全量同步末尾加已解锁的阶段数。
      * 两端必须一起更新，避免旧客户端误读数据包或显示错误等级。
      *
      * <p>1.21.1 写成「基线.修订」：基线对齐 1.20.1 分支的协议号，两边一起改包格式时基线加一、修订归零；
      * 只有这个分支改包时只加修订。
      */
-    public static final String PROTOCOL_VERSION = "14.0";
+    public static final String PROTOCOL_VERSION = "15.0";
 
     // id 照 1.20.1 的包编号排，方便两边对照；1.21.1 线上认的是各包的负载 ID，新包追加在末尾
     public static final List<PacketDef<?>> PACKETS = List.of(

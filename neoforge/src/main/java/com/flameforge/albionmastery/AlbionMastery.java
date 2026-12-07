@@ -71,6 +71,7 @@ public class AlbionMastery {
         MasteryCapability.register(modBus);
 
         NeoForgePlatformAttributes.register(modBus);
+        NeoForgeItems.register(modBus);
         NeoForgeAmNet.register(modBus);
         // 可选来源装没装、版本支不支持都问闸门；处理器的方法签名里有对应模组的事件类，
         // 没启用的来源不能让事件总线去反射它们

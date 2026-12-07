@@ -81,6 +81,9 @@ public class MasteryData {
      */
     private int rankSeen = -1;
 
+    /** 分阶段等级上限已解锁到第几个阶段，0 = 一个都没解锁。没开这项功能时不起作用。 */
+    private int capStage;
+
     /**
      * 上次段位判定以来，有没有打怪练出来的武器升级（不存盘）。
      * 段位判定靠它决定晋升要不要通告全服：经验最后由哪一次同步冲刷出去说明不了来源，
@@ -181,6 +184,15 @@ public class MasteryData {
     public void setStudyMultiplier(double multiplier) {
         double value = Double.isNaN(multiplier) ? 1.0D : multiplier;
         this.studyMultiplier = Math.max(0.0D, Math.min(100.0D, value));
+        this.needFullSync = true;
+    }
+
+    public int getCapStage() {
+        return this.capStage;
+    }
+
+    public void setCapStage(int stage) {
+        this.capStage = Math.max(0, Math.min(1000, stage));
         this.needFullSync = true;
     }
 
@@ -571,6 +583,11 @@ public class MasteryData {
      * @return 等级是否发生变化
      */
     public boolean addWeaponXp(String weaponKey, String typeKey, long amount, LevelCurve curve) {
+        return addWeaponXp(weaponKey, typeKey, amount, curve, curve.getMaxLevel());
+    }
+
+    /** 同上，经验涨到 {@code capLevel} 级就停。 */
+    public boolean addWeaponXp(String weaponKey, String typeKey, long amount, LevelCurve curve, int capLevel) {
         if (amount <= 0L) {
             return false;
         }
@@ -579,7 +596,7 @@ public class MasteryData {
         // 类型可能因为枪包更新而变化，每次发经验都以最新的为准
         record.typeKey = typeKey;
 
-        long max = curve.totalXpToReach(curve.getMaxLevel());
+        long max = curve.totalXpToReach(capLevel);
         int oldLevel = record.level;
         record.xp = addCapped(record.xp, amount, max);
         record.level = curve.levelFor(record.xp);
@@ -598,7 +615,11 @@ public class MasteryData {
      * @return 等级是否发生变化
      */
     public boolean addTypeXp(String typeKey, long amount, LevelCurve curve) {
-        return addEntryXp(this.types, this.dirtyTypes, typeKey, amount, curve);
+        return addTypeXp(typeKey, amount, curve, curve.getMaxLevel());
+    }
+
+    public boolean addTypeXp(String typeKey, long amount, LevelCurve curve, int capLevel) {
+        return addEntryXp(this.types, this.dirtyTypes, typeKey, amount, curve, capLevel);
     }
 
     /**
@@ -610,7 +631,11 @@ public class MasteryData {
      * @return 等级是否发生变化
      */
     public boolean addOverallXp(String overallKey, long amount, LevelCurve curve) {
-        return addEntryXp(this.overalls, this.dirtyOveralls, overallKey, amount, curve);
+        return addOverallXp(overallKey, amount, curve, curve.getMaxLevel());
+    }
+
+    public boolean addOverallXp(String overallKey, long amount, LevelCurve curve, int capLevel) {
+        return addEntryXp(this.overalls, this.dirtyOveralls, overallKey, amount, curve, capLevel);
     }
 
     /**
@@ -624,12 +649,12 @@ public class MasteryData {
      * @return 等级是否发生变化
      */
     private static boolean addEntryXp(Map<String, Entry> target, Set<String> dirty,
-                                      String key, long amount, LevelCurve curve) {
+                                      String key, long amount, LevelCurve curve, int capLevel) {
         if (amount <= 0L) {
             return false;
         }
         Entry entry = target.computeIfAbsent(key, k -> new Entry());
-        long max = curve.totalXpToReach(curve.getMaxLevel());
+        long max = curve.totalXpToReach(capLevel);
         int oldLevel = entry.level;
         entry.xp = addCapped(entry.xp, amount, max);
         entry.level = curve.levelFor(entry.xp);
@@ -776,6 +801,7 @@ public class MasteryData {
         this.specDataVersion = SPEC_DATA_VERSION;
         this.respecTimes.clear();
         this.studyMultiplier = 1.0D;
+        this.capStage = 0;
         // 清空后段位归零；记成 0 而不是 -1，重新练上去时播的是「晋升」而不是「评定」
         this.rankSeen = 0;
         this.gameplayWeaponLevelUp = false;
@@ -840,6 +866,7 @@ public class MasteryData {
         this.respecTimes.clear();
         this.respecTimes.putAll(other.respecTimes);
         this.studyMultiplier = other.studyMultiplier;
+        this.capStage = other.capStage;
         // 漏拷的话死一次就回到「从没评定过」，重生时会把段位评定动画再放一遍
         this.rankSeen = other.rankSeen;
         // 死亡那一刻刚打出来的升级还没判定过段位，跟着搬过去，重生后照样算打怪晋升
@@ -987,6 +1014,9 @@ public class MasteryData {
         if (this.rankSeen >= 0) {
             root.putInt("RankSeen", this.rankSeen);
         }
+        if (this.capStage > 0) {
+            root.putInt("CapStage", this.capStage);
+        }
         return root;
     }
 
@@ -1024,6 +1054,7 @@ public class MasteryData {
         this.studyMultiplier = Double.isNaN(study) ? 1.0D : Math.max(0.0D, Math.min(100.0D, study));
         // 老存档没有这个键：按「从没评定过」处理，第一次登录时补一次段位评定
         this.rankSeen = root.contains("RankSeen") ? Math.max(-1, root.getInt("RankSeen")) : -1;
+        this.capStage = Math.max(0, Math.min(1000, root.getInt("CapStage")));
 
         ListTag weaponList = root.getList("Weapons", Tag.TAG_COMPOUND);
         for (int i = 0; i < weaponList.size(); i++) {

@@ -98,7 +98,8 @@ public final class ClientMasteryCache {
                                       Map<String, Long> overalls,
                                       Map<String, String> specializations,
                                       double studyMultiplier,
-                                      S2CSyncMasteryPacket.SpecProgress progress) {
+                                      S2CSyncMasteryPacket.SpecProgress progress,
+                                      int capStage) {
         // 登录后的第一次全量同步是一次性灌数据，弹一屏提示毫无意义；
         // 之后再来的全量同步一定是服务端那边动过数据（管理员改等级、切特化），这时候要提示
         boolean notify = synced && MasteryConfig.CLIENT.showLevelUpToast.get();
@@ -124,6 +125,7 @@ public final class ClientMasteryCache {
                 respecTimes.put(pool, Math.max(1L, now + Math.min(remaining, cooldown) - cooldown)));
         DATA.replaceSpecProgress(progress.levels(), progress.breakthroughs(), respecTimes);
         DATA.setStudyMultiplier(studyMultiplier);
+        DATA.setCapStage(capStage);
         DATA.recomputeLevels(newSnapshot.weaponCurve(), newSnapshot.typeCurve(), newSnapshot.overallCurve());
         DATA.clearDirty();
         AmMod.LOGGER.info("收到专精全量同步：武器 {} 条、类型 {} 条、总体 {} 条、特化 {} 条",

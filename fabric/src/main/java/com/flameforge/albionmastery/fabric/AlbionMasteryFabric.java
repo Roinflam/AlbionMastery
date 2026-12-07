@@ -50,6 +50,7 @@ public final class AlbionMasteryFabric implements ModInitializer {
         NeoForgeConfigRegistry.INSTANCE.register(AmMod.MOD_ID, ModConfig.Type.COMMON, MasteryConfig.COMMON_SPEC);
 
         FabricPlatformAttributes.register();
+        FabricItems.register();
         // 包类型和收包处理器在实现的构造里登记
         AmNet.get();
         // 进服提示由 FabricEvents 的 JOIN 调
