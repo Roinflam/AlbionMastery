@@ -45,10 +45,9 @@ public final class ForgeEvents {
 
     @SubscribeEvent
     public static void onLootTableLoad(net.minecraftforge.event.LootTableLoadEvent event) {
-        var pool = com.flameforge.albionmastery.item.AmItems.tomePool(event.getName());
-        if (pool != null) {
+        for (var tome : com.flameforge.albionmastery.item.AmItems.tomePools(event.getName())) {
             // Forge 按名字给战利品池去重，不起名的池第二个就加不进去
-            event.getTable().addPool(pool.name(AmMod.MOD_ID + "_tome").build());
+            event.getTable().addPool(tome.pool().name(AmMod.MOD_ID + "_tome_" + tome.tier().id()).build());
         }
     }
 

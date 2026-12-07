@@ -394,8 +394,9 @@ public final class MasteryExperienceHook {
      * 外加各来源平时击杀也会带上的那几组（选中的法术、身上的防具）。
      *
      * @param tomeHand 书所在的手
+     * @param xp       这一档的书给多少
      */
-    public static TomeResult useTome(ServerPlayer player, InteractionHand tomeHand) {
+    public static TomeResult useTome(ServerPlayer player, InteractionHand tomeHand, long xp) {
         MasteryData data = MasteryHelper.get(player);
         if (data == null) {
             return TomeResult.NO_TARGET;
@@ -418,7 +419,7 @@ public final class MasteryExperienceHook {
         if (!hasRoomToLevel(data, groups, snapshot)) {
             return TomeResult.NO_ROOM;
         }
-        awardTo(new Participant(player, data, groups), snapshot.tomeXp);
+        awardTo(new Participant(player, data, groups), xp);
         return TomeResult.USED;
     }
 
