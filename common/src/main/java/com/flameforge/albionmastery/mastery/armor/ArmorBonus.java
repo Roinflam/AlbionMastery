@@ -18,8 +18,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -32,64 +34,76 @@ import java.util.UUID;
  */
 public final class ArmorBonus {
 
+    public static final int ALL_SLOTS = (1 << ArmorSupport.SLOTS.length) - 1;
+
     private static final ResourceLocation SCAR_ID = ResourceLocation.fromNamespaceAndPath("albionmastery", "battle_scars");
     private static final ResourceLocation EMBER_ID = ResourceLocation.fromNamespaceAndPath("albionmastery", "ember_shield");
 
     private record Applied(Holder<Attribute> attribute, ResourceLocation id) {
     }
 
+    private record Planned(Applied applied, AttributeModifier modifier) {
+    }
+
+    // 物品按对象比：原地改组件会触发换装事件，那个部位标脏后重新读，这里不逐项比内容
+    private record Piece(ItemStack stack, double ratio, List<Planned> planned) {
+    }
+
     private static final Map<UUID, Set<Applied>> APPLIED = new HashMap<>();
-    private static final Set<UUID> DIRTY = new HashSet<>();
+    private static final Map<UUID, Piece[]> PIECES = new HashMap<>();
+    private static final Map<UUID, Integer> DIRTY = new HashMap<>();
 
     private ArmorBonus() {
     }
 
     public static void markDirty(ServerPlayer player) {
-        DIRTY.add(player.getUUID());
+        DIRTY.put(player.getUUID(), ALL_SLOTS);
     }
 
-    public static boolean consumeDirty(ServerPlayer player) {
-        return DIRTY.remove(player.getUUID());
+    public static void markDirty(ServerPlayer player, EquipmentSlot slot) {
+        for (int index = 0; index < ArmorSupport.SLOTS.length; index++) {
+            if (ArmorSupport.SLOTS[index] == slot) {
+                DIRTY.merge(player.getUUID(), 1 << index, (old, bit) -> old | bit);
+            }
+        }
     }
 
-    public static void refresh(ServerPlayer player) {
+    /** 标了脏的部位，按 {@link ArmorSupport#SLOTS} 的下标各占一位；没标过返回 0。 */
+    public static int consumeDirty(ServerPlayer player) {
+        Integer slots = DIRTY.remove(player.getUUID());
+        return slots == null ? 0 : slots;
+    }
+
+    /**
+     * @param stale 要重新读物品属性的部位（位含义同 {@link #consumeDirty}）；其余部位的物品对象和加成比例都没变时，
+     *              沿用上次算好的修饰符
+     */
+    public static void refresh(ServerPlayer player, int stale) {
         MasteryData data = MasteryHelper.get(player);
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
         SpecializationValues body = ArmorSpecs.values(player);
+        Piece[] pieces = PIECES.computeIfAbsent(player.getUUID(), id -> new Piece[ArmorSupport.SLOTS.length]);
         Map<Applied, AttributeModifier> wanted = new HashMap<>();
-        for (EquipmentSlot slot : ArmorSupport.SLOTS) {
+        for (int index = 0; index < ArmorSupport.SLOTS.length; index++) {
+            EquipmentSlot slot = ArmorSupport.SLOTS[index];
             ItemStack stack = player.getItemBySlot(slot);
             ResolvedWeapon piece = ArmorSupport.worn(stack, slot);
             if (piece == null) {
+                pieces[index] = null;
                 continue;
             }
             double ratio = ArmorSpecs.bonusRatio(player, data, snapshot, piece, body);
             if (ratio <= 0.0D) {
+                pieces[index] = null;
                 continue;
             }
-            Map<String, Double> sums = new HashMap<>();
-            Map<String, Holder<Attribute>> attributes = new HashMap<>();
-            Map<String, AttributeModifier.Operation> operations = new HashMap<>();
-            for (ItemAttributeModifiers.Entry entry : Platform.get().attributeModifiers(stack).modifiers()) {
-                AttributeModifier modifier = entry.modifier();
-                // 负面属性不是加成，不跟着放大
-                if (!entry.slot().test(slot) || ArmorSupport.isSpeed(entry.attribute()) || modifier.amount() <= 0.0D) {
-                    continue;
-                }
-                ResourceLocation attributeId = entry.attribute().unwrapKey().map(key -> key.location()).orElse(null);
-                if (attributeId == null) {
-                    continue;
-                }
-                String key = "armor/" + slot.getName() + "/" + attributeId.getNamespace() + "/" + attributeId.getPath()
-                        + "/" + modifier.operation().getSerializedName();
-                sums.merge(key, modifier.amount() * ratio, Double::sum);
-                attributes.put(key, entry.attribute());
-                operations.put(key, modifier.operation());
+            Piece known = pieces[index];
+            if ((stale & 1 << index) != 0 || known == null || known.stack() != stack || known.ratio() != ratio) {
+                known = new Piece(stack, ratio, plan(slot, stack, ratio));
+                pieces[index] = known;
             }
-            for (Map.Entry<String, Double> sum : sums.entrySet()) {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("albionmastery", sum.getKey());
-                wanted.put(new Applied(attributes.get(sum.getKey()), id),
-                        new AttributeModifier(id, sum.getValue(), operations.get(sum.getKey())));
+            for (Planned planned : known.planned()) {
+                wanted.put(planned.applied(), planned.modifier());
             }
         }
 
@@ -129,6 +143,35 @@ public final class ArmorBonus {
         }
     }
 
+    private static List<Planned> plan(EquipmentSlot slot, ItemStack stack, double ratio) {
+        Map<String, Double> sums = new HashMap<>();
+        Map<String, Holder<Attribute>> attributes = new HashMap<>();
+        Map<String, AttributeModifier.Operation> operations = new HashMap<>();
+        for (ItemAttributeModifiers.Entry entry : Platform.get().attributeModifiers(stack).modifiers()) {
+            AttributeModifier modifier = entry.modifier();
+            // 负面属性不是加成，不跟着放大
+            if (!entry.slot().test(slot) || ArmorSupport.isSpeed(entry.attribute()) || modifier.amount() <= 0.0D) {
+                continue;
+            }
+            ResourceLocation attributeId = entry.attribute().unwrapKey().map(key -> key.location()).orElse(null);
+            if (attributeId == null) {
+                continue;
+            }
+            String key = "armor/" + slot.getName() + "/" + attributeId.getNamespace() + "/" + attributeId.getPath()
+                    + "/" + modifier.operation().getSerializedName();
+            sums.merge(key, modifier.amount() * ratio, Double::sum);
+            attributes.put(key, entry.attribute());
+            operations.put(key, modifier.operation());
+        }
+        List<Planned> planned = new ArrayList<>(sums.size());
+        for (Map.Entry<String, Double> sum : sums.entrySet()) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("albionmastery", sum.getKey());
+            planned.add(new Planned(new Applied(attributes.get(sum.getKey()), id),
+                    new AttributeModifier(id, sum.getValue(), operations.get(sum.getKey()))));
+        }
+        return planned;
+    }
+
     /** 战痕：总护甲乘一层比例。 */
     public static void setScarArmor(ServerPlayer player, double ratio) {
         setTransient(player, Attributes.ARMOR, SCAR_ID, ratio, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -163,11 +206,13 @@ public final class ArmorBonus {
 
     public static void forget(UUID player) {
         APPLIED.remove(player);
+        PIECES.remove(player);
         DIRTY.remove(player);
     }
 
     public static void clear() {
         APPLIED.clear();
+        PIECES.clear();
         DIRTY.clear();
     }
 }

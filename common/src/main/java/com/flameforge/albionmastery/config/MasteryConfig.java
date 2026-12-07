@@ -546,6 +546,8 @@ public final class MasteryConfig {
         public final ModConfigSpec.DoubleValue armorChestXpCost;
         public final ModConfigSpec.DoubleValue armorLegsXpCost;
         public final ModConfigSpec.DoubleValue armorFeetXpCost;
+        public final ModConfigSpec.BooleanValue armorBonusCache;
+        public final ModConfigSpec.IntValue armorBonusFullRefreshSeconds;
         public final ModConfigSpec.DoubleValue spellMasteryCooldownShare;
         public final ModConfigSpec.DoubleValue spellMasteryManaShare;
         public final ModConfigSpec.DoubleValue spellMasteryReductionCap;
@@ -760,6 +762,16 @@ public final class MasteryConfig {
             this.armorFeetXpCost = builder
                     .comment("靴子所需经验在上一项基础上再乘的倍率")
                     .defineInRange("armorFeetXpCost", 1.0D, 0.05D, 10.0D);
+            this.armorBonusCache = builder
+                    .comment("防具属性加成每秒核对一次。开启时，护甲栏中的物品与该部位的加成比例均未变化的部位，",
+                            "沿用上一次算出的加成，不再重新读取物品属性。",
+                            "更换装备或物品数据变化时立即重算对应部位，登录、重生、切换维度时立即完整重算。",
+                            "关闭后每秒对所有玩家完整重算，结果相同，服务端开销更高")
+                    .define("armorBonusCache", true);
+            this.armorBonusFullRefreshSeconds = builder
+                    .comment("开启上一项时，每名玩家每隔多少秒完整重算一次防具属性加成。",
+                            "其他模组不经物品数据、直接按外部状态改变防具属性时，加成最多延后这么久更新")
+                    .defineInRange("armorBonusFullRefreshSeconds", 5, 1, 60);
             this.spellMasteryCooldownShare = builder
                     .comment("铁魔法：专精加成按此比例同时折算为冷却缩减。",
                             "例：加成 +40%、比例 0.3 → 冷却缩短 12%。",
