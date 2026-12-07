@@ -39,9 +39,8 @@ public final class NeoForgeEvents {
 
     @SubscribeEvent
     public static void onLootTableLoad(net.neoforged.neoforge.event.LootTableLoadEvent event) {
-        var pool = com.flameforge.albionmastery.item.AmItems.tomePool(event.getName());
-        if (pool != null) {
-            event.getTable().addPool(pool.build());
+        for (var tome : com.flameforge.albionmastery.item.AmItems.tomePools(event.getName())) {
+            event.getTable().addPool(tome.pool().build());
         }
     }
 

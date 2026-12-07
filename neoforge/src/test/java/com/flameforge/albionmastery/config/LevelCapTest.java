@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.config;
 
+import com.flameforge.albionmastery.item.TomeTier;
 import com.flameforge.albionmastery.mastery.MasteryData;
 import com.flameforge.albionmastery.mastery.MasteryHelper;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
@@ -25,7 +26,7 @@ class LevelCapTest {
                 Map.of(),
                 80.0D, 1.0D, 3.0D, 10.0D, 1.5D, 2.0D, 2.0D,
                 true, true, 3600, SpecRules.createDefault(), Map.of(), true, List.of(), List.of(),
-                0.3D, 0.3D, 0.5D, 100, Map.of(), Map.of(), enabled, stages, 500L);
+                0.3D, 0.3D, 0.5D, 100, Map.of(), Map.of(), enabled, stages, new long[]{500L, 600L});
     }
 
     private static ResolvedWeapon sword() {
@@ -99,6 +100,25 @@ class LevelCapTest {
     }
 
     @Test
+    void tomeLootMatchesTiersAndWildcards() {
+        TomeLoot loot = TomeLoot.parse(List.of(
+                "minecraft:chests/ancient_city=master=0.04",
+                "minecraft:chests/ancient_city=elder=0.004",
+                "dungeons_arise:chests/*_treasure=expert=0.03",
+                "dungeons_arise:chests/foundry/foundry_treasure=expert=0.5",
+                "bad line", "minecraft:chests/x=nosuch=0.1", "minecraft:chests/x=adept=0"));
+        Map<TomeTier, Float> city = loot.chancesFor(ResourceLocation.parse("minecraft:chests/ancient_city"));
+        assertEquals(2, city.size());
+        assertEquals(0.004F, city.get(TomeTier.ELDER));
+        assertEquals(0.5F, loot.chancesFor(ResourceLocation.parse("dungeons_arise:chests/foundry/foundry_treasure"))
+                .get(TomeTier.EXPERT));
+        assertEquals(0.03F, loot.chancesFor(ResourceLocation.parse("dungeons_arise:chests/aviary/aviary_treasure"))
+                .get(TomeTier.EXPERT));
+        assertTrue(loot.chancesFor(ResourceLocation.parse("dungeons_arise:chests/aviary/aviary_normal")).isEmpty());
+        assertTrue(loot.chancesFor(ResourceLocation.parse("minecraft:chests/x")).isEmpty());
+    }
+
+    @Test
     void snapshotRoundTrip() {
         MasteryConfig.Snapshot on = snapshot(true, 20, 40);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
@@ -108,6 +128,8 @@ class LevelCapTest {
         assertTrue(read.levelCapEnabled);
         assertEquals(2, read.levelCapStageCount());
         assertEquals(40, read.levelCap(1));
-        assertEquals(500L, read.tomeXp);
+        assertEquals(500L, read.tomeXp(TomeTier.ADEPT));
+        assertEquals(600L, read.tomeXp(TomeTier.EXPERT));
+        assertEquals(TomeTier.ELDER.defaultXp(), read.tomeXp(TomeTier.ELDER));
     }
 }

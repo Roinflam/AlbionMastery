@@ -25,8 +25,11 @@ public class MasteryTomeItem extends Item {
     // 按住右键约每 4 tick 触发一次，不加冷却一组书两三秒就没了
     private static final int USE_COOLDOWN_TICKS = 10;
 
-    public MasteryTomeItem(Properties properties) {
+    private final TomeTier tier;
+
+    public MasteryTomeItem(TomeTier tier, Properties properties) {
         super(properties);
+        this.tier = tier;
     }
 
     @Override
@@ -35,12 +38,12 @@ public class MasteryTomeItem extends Item {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
-        MasteryExperienceHook.TomeResult result = MasteryExperienceHook.useTome(serverPlayer, hand);
+        long xp = MasteryConfig.serverSnapshot().tomeXp(this.tier);
+        MasteryExperienceHook.TomeResult result = MasteryExperienceHook.useTome(serverPlayer, hand, xp);
         if (result != MasteryExperienceHook.TomeResult.USED) {
             serverPlayer.displayClientMessage(failMessage(serverPlayer, result).withStyle(ChatFormatting.RED), true);
             return InteractionResultHolder.fail(stack);
         }
-        long xp = MasteryConfig.serverSnapshot().tomeXp;
         serverPlayer.displayClientMessage(Component.translatable("msg.albionmastery.tome.used", xp)
                 .withStyle(ChatFormatting.GOLD), true);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -69,7 +72,7 @@ public class MasteryTomeItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.albionmastery.mastery_tome.desc", AmItems.tomeXpForDisplay())
+        tooltip.add(Component.translatable("item.albionmastery.mastery_tome.desc", AmItems.tomeXpForDisplay(this.tier))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.albionmastery.mastery_tome.usage")
                 .withStyle(ChatFormatting.DARK_GRAY));
