@@ -684,7 +684,7 @@
   "gui.albionmastery.panel.play_1": "Three rings",
   "gui.albionmastery.panel.play_1_d": "Inner ring: source. Middle: type. Outer: each weapon, spell or glyph.",
   "gui.albionmastery.panel.play_2": "Train by using",
-  "gui.albionmastery.panel.play_2_d": "Kills train all three rings, and their bonuses multiply into damage.",
+  "gui.albionmastery.panel.play_2_d": "Kills train all three rings, and so do Tomes of Mastery. Their bonuses multiply into damage.",
   "gui.albionmastery.panel.play_3": "Where to specialize",
   "gui.albionmastery.panel.play_3_d": "A type (middle ring) has a type setup for its weapons. A weapon (outer ring) can have its own.",
   "gui.albionmastery.panel.play_4": "Own setup wins",

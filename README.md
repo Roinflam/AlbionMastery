@@ -33,13 +33,15 @@
 - **Mastery Rank**: an account-wide rank that grows with the total level of all your weapons, with a promotion animation and a road view of every rank.
 - **Leaderboards**: overall, daily, weekly and monthly. Click a player to see their whole mastery map and specializations.
 - **Armor mastery**: every armor piece you wear gains XP from kills, grouped by slot (helmet, chestplate, leggings, boots). Mastery increases the attributes that come with the armor, such as armor, toughness and bonus max health, but not speed attributes, and the tooltip shows the bonus on the vanilla attribute line. Armor has its own specializations, called tempering: 12 options in four groups, and all worn pieces apply together.
+- **Tomes of Mastery**: consumable books in five tiers (Adept's, Expert's, Master's, Grandmaster's and Elder's). Using one with a weapon in the other hand gives mastery XP to that weapon and to the armor being worn; with no weapon in the other hand, the XP goes to the worn armor only. Tomes are found in chest loot: the two lower tiers in common chests, the three higher tiers only in the treasure chests of certain structures. Tomes are added only to loot tables that come with the game or with a mod. A loot table replaced by a data pack receives none, which in 1.21.1 includes the chests changed by the Villager Trade Rebalance experiment. NeoForge 1.21.1 is the exception, where replaced loot tables receive tomes as well. The XP of each tier (2,000 / 4,000 / 10,000 / 20,000 / 40,000 by default) and the loot tables are configurable.
+- **Staged level cap** (off by default, intended for modpack authors): mastery levels stop at a cap that rises in stages, 20 / 40 / 60 / 80 by default, then the normal maximum. `/albionmastery cap unlock <player>` opens the next stage for a player, so progression can be tied to quests or bosses. XP from kills, tomes and commands all stop at the current cap.
 - **Automatic weapon detection**: installed gun packs and blade packs are read automatically; sources that aren't installed simply don't appear. Server owners can add or exclude items, or whole item tags, in the config.
 - **Server authoritative**: all bonuses are applied on the server; the client only displays synced data.
 - **In-game config screen**: Mods → Albion Mastery → Config (on Fabric, through Mod Menu). Every option of the config files is listed there with its range and description.
 
 ### Supported platforms and sources
 
-Version 1.3.1 is released as four builds: Forge 1.20.1, Fabric 1.20.1, NeoForge 1.21.1 and Fabric 1.21.1 (the 1.20.1 builds come from the `1.20.1` branch). All sources are optional and can be combined freely. The table lists the minimum supported version of each mod; "–" means the mod has no build for that platform.
+Version 1.4.0 is released as four builds: Forge 1.20.1, Fabric 1.20.1, NeoForge 1.21.1 and Fabric 1.21.1 (the 1.20.1 builds come from the `1.20.1` branch). All sources are optional and can be combined freely. The table lists the minimum supported version of each mod; "–" means the mod has no build for that platform.
 
 | Source | Forge 1.20.1 | Fabric 1.20.1 | NeoForge 1.21.1 | Fabric 1.21.1 |
 | --- | --- | --- | --- | --- |
@@ -176,13 +178,15 @@ More details for server owners and developers (config, commands, how each source
 - **段位**：账号级的总进度，跟着全部武器的等级总和上涨，有晋升动画，还能看所有段位排成的段位之路。
 - **排行榜**：总榜、日榜、周榜、月榜，点进去能看别人的整张专精图和选的特化。
 - **防具专精**：穿着的每件防具都从击杀中获得经验，按头盔、胸甲、护腿、靴子分部位。专精按比例放大防具自带的属性（护甲值、韧性、附加的最大生命值等，速度类不放大），提示框在原版属性行后注明加成。防具有自己的特化，叫淬炼，四组共 12 种，全身穿着的防具合并生效。
+- **专精之书**：消耗品，分老手级、专家级、大师级、宗师级、禅师级五档。另一只手持武器时使用，为该武器和穿戴的防具提供专精经验；另一只手没有武器时，经验只计入穿戴的防具。专精之书出现在箱子战利品中：前两档见于常见箱子，后三档只出现在指定结构的宝箱里。专精之书只加入游戏和模组自带的战利品表，被数据包改写过的战利品表不会加入专精之书，例如 1.21.1 中开启「村民交易再平衡」实验后的远古城市、沙漠神殿等宝箱。NeoForge 1.21.1 是例外，被改写的战利品表同样会加入专精之书。各档经验（默认 2000 / 4000 / 10000 / 20000 / 40000）和出现的战利品表均可在配置中调整。
+- **分阶段等级上限**（默认关闭，供整合包作者使用）：专精等级上限分阶段提高，默认依次为 20 / 40 / 60 / 80 级，全部解锁后恢复为正常的等级上限。管理员用 `/albionmastery cap unlock <玩家>` 为玩家解锁下一阶段，可与任务或首领进度挂钩。击杀、专精之书和指令给予的经验都在当前上限处停止。
 - **自动识别武器**：装了什么枪包、刀包就读什么，没装的来源不出现；服主可以在配置里补录或排除物品，也可以按物品标签整批填写。
 - **服务端权威**：所有加成在服务端结算，客户端只显示同步下来的数据。
 - **游戏内配置界面**：模组列表 → 阿尔比恩专精 → 配置（Fabric 上经 Mod Menu 打开），配置文件里的每一项都列在里面，带取值范围和说明。
 
 ### 支持的平台和来源
 
-1.3.1 共有四个版本：Forge 1.20.1、Fabric 1.20.1、NeoForge 1.21.1、Fabric 1.21.1（1.20.1 的两个版本由 `1.20.1` 分支构建）。所有来源均为可选，可任意组合。下表列出各模组支持的最低版本，「–」表示该模组没有对应平台的版本。
+1.4.0 共有四个版本：Forge 1.20.1、Fabric 1.20.1、NeoForge 1.21.1、Fabric 1.21.1（1.20.1 的两个版本由 `1.20.1` 分支构建）。所有来源均为可选，可任意组合。下表列出各模组支持的最低版本，「–」表示该模组没有对应平台的版本。
 
 | 来源 | Forge 1.20.1 | Fabric 1.20.1 | NeoForge 1.21.1 | Fabric 1.21.1 |
 | --- | --- | --- | --- | --- |
