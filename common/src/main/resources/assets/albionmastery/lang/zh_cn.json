@@ -684,7 +684,7 @@
   "gui.albionmastery.panel.play_1": "三圈",
   "gui.albionmastery.panel.play_1_d": "内圈是来源，中圈是类型，外圈是单件武器、法术或符文。",
   "gui.albionmastery.panel.play_2": "使用即成长",
-  "gui.albionmastery.panel.play_2_d": "击杀时三圈同时成长，加成叠加后乘入伤害。",
+  "gui.albionmastery.panel.play_2_d": "击杀时三圈同时成长，使用专精之书同样获得经验。加成叠加后乘入伤害。",
   "gui.albionmastery.panel.play_3": "特化配置",
   "gui.albionmastery.panel.play_3_d": "点击中圈类型可编辑通用配置，点击外圈单件武器可单独配置。",
   "gui.albionmastery.panel.play_4": "单独优先",
