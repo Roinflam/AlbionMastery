@@ -44,6 +44,15 @@ public final class ForgeEvents {
     }
 
     @SubscribeEvent
+    public static void onLootTableLoad(net.minecraftforge.event.LootTableLoadEvent event) {
+        var pool = com.flameforge.albionmastery.item.AmItems.tomePool(event.getName());
+        if (pool != null) {
+            // Forge 按名字给战利品池去重，不起名的池第二个就加不进去
+            event.getTable().addPool(pool.name(AmMod.MOD_ID + "_tome").build());
+        }
+    }
+
+    @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
         AmEntry.onPlayerAttack(event.getEntity(), event.getTarget());
     }

@@ -46,6 +46,7 @@ public final class AmClientEntry {
 
     public static void init() {
         S2CSyncMasteryPacket.setReceiver(ClientMasteryCache::acceptFullSync);
+        com.flameforge.albionmastery.item.AmItems.setTomeXpView(() -> ClientMasteryCache.snapshot().tomeXp);
         S2CUpdateMasteryPacket.setReceiver(ClientMasteryCache::acceptDelta);
         S2CLeaderboardPacket.setReceiver(ClientLeaderboardHandler::acceptRows);
         S2CPlayerMasteryPacket.setReceiver(ClientLeaderboardHandler::acceptPlayerChunk);

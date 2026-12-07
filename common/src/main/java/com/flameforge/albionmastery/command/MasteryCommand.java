@@ -106,7 +106,23 @@ public final class MasteryCommand {
                                                 .executes(MasteryCommand::executeStudySet))))
                         .then(Commands.literal("reset")
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .executes(MasteryCommand::executeStudyReset))));
+                                        .executes(MasteryCommand::executeStudyReset))))
+
+                .then(Commands.literal("cap")
+                        .then(Commands.literal("query")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(MasteryCommand::executeCapQuery)))
+                        .then(Commands.literal("unlock")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(context -> applyCap(context, 1, true))
+                                        .then(Commands.argument("stages", IntegerArgumentType.integer(1, 1000))
+                                                .executes(context -> applyCap(context,
+                                                        IntegerArgumentType.getInteger(context, "stages"), true)))))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .then(Commands.argument("stages", IntegerArgumentType.integer(0, 1000))
+                                                .executes(context -> applyCap(context,
+                                                        IntegerArgumentType.getInteger(context, "stages"), false))))));
         // 批量满级、发武器、改特化、改配置这些管理指令放在另一个类里，挂到同一个根下面
         MasteryAdminCommand.attach(root);
         MasteryRankCommand.attach(root);
@@ -132,6 +148,9 @@ public final class MasteryCommand {
             {"/albionmastery study query <玩家>", "command.albionmastery.help_study_query"},
             {"/albionmastery study set <玩家> <倍率>", "command.albionmastery.help_study_set"},
             {"/albionmastery study reset <玩家>", "command.albionmastery.help_study_reset"},
+            {"/albionmastery cap query <玩家>", "command.albionmastery.help_cap_query"},
+            {"/albionmastery cap unlock <玩家> [阶段数]", "command.albionmastery.help_cap_unlock"},
+            {"/albionmastery cap set <玩家> <已解锁阶段数>", "command.albionmastery.help_cap_set"},
     };
 
     /**
@@ -327,6 +346,64 @@ public final class MasteryCommand {
     private static int executeStudyReset(CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         return applyStudy(context, 1.0D);
+    }
+
+    private static int executeCapQuery(CommandContext<CommandSourceStack> context)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
+        if (!snapshot.levelCapEnabled) {
+            context.getSource().sendSuccess(() -> Component.translatable("command.albionmastery.cap_disabled")
+                    .withStyle(ChatFormatting.YELLOW), false);
+        }
+        int count = 0;
+        for (ServerPlayer target : EntityArgument.getPlayers(context, "targets")) {
+            MasteryData data = MasteryHelper.get(target);
+            if (data == null) {
+                continue;
+            }
+            int stage = data.getCapStage();
+            context.getSource().sendSuccess(() -> Component.translatable(
+                    "command.albionmastery.cap_query", target.getDisplayName(),
+                    Math.min(stage, snapshot.levelCapStageCount()),
+                    snapshot.levelCapStageCount(), snapshot.levelCap(stage)).withStyle(ChatFormatting.GRAY), false);
+            count++;
+        }
+        return count;
+    }
+
+    /**
+     * @param relative true 表示在已解锁的阶段数上加，false 表示直接设成这个数
+     */
+    private static int applyCap(CommandContext<CommandSourceStack> context, int stages, boolean relative)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
+        if (!snapshot.levelCapEnabled) {
+            context.getSource().sendSuccess(() -> Component.translatable("command.albionmastery.cap_disabled")
+                    .withStyle(ChatFormatting.YELLOW), false);
+        }
+        int count = 0;
+        for (ServerPlayer target : EntityArgument.getPlayers(context, "targets")) {
+            MasteryData data = MasteryHelper.get(target);
+            if (data == null) {
+                continue;
+            }
+            int before = snapshot.levelCap(data.getCapStage());
+            data.setCapStage(relative ? data.getCapStage() + stages : stages);
+            CommonEventHandler.syncFull(target);
+            int stage = data.getCapStage();
+            int after = snapshot.levelCap(stage);
+            if (snapshot.levelCapEnabled && after != before) {
+                target.displayClientMessage(Component.translatable(
+                        after > before ? "msg.albionmastery.cap_raised" : "msg.albionmastery.cap_lowered", after)
+                        .withStyle(ChatFormatting.GOLD), false);
+            }
+            context.getSource().sendSuccess(() -> Component.translatable(
+                    "command.albionmastery.cap_set", target.getDisplayName(),
+                    Math.min(stage, snapshot.levelCapStageCount()),
+                    snapshot.levelCapStageCount(), after).withStyle(ChatFormatting.GOLD), true);
+            count++;
+        }
+        return count;
     }
 
     /**

@@ -34,9 +34,10 @@ public final class NetworkHandler {
      * 弹射后命中、改装件附带伤害六项，旧端读同步包会错位。
      * 版本 13 新增 Spell Engine、简易刀剑、卓越前线、Point Blank 四个来源的特化，特化数值表末尾追加技能伤害、技能冷却两项。
      * 版本 14 新增防具来源的特化，特化数值表末尾追加防具的十四项。
+     * 版本 15 配置快照末尾加分阶段等级上限和专精之书经验，全量同步末尾加已解锁的阶段数。
      * 两端必须一起更新，避免旧客户端误读数据包或显示错误等级。
      */
-    public static final String PROTOCOL_VERSION = "14";
+    public static final String PROTOCOL_VERSION = "15";
 
     public static final ResourceLocation CHANNEL_ID = AMIds.of("main");
 

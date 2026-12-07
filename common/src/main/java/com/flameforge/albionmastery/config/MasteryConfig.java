@@ -6,10 +6,12 @@ import com.flameforge.albionmastery.mastery.LevelCurve;
 import com.flameforge.albionmastery.mastery.spec.Specialization;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraftforge.common.ForgeConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 
+import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Set;
@@ -204,10 +206,14 @@ public final class MasteryConfig {
                 COMMON.spellMasteryReductionCap.get(),
                 COMMON.rankXpPerWeaponLevel.get(),
                 parseWeaponMultipliers(COMMON.weaponXpMultipliers.get()),
-                parseWeaponMultipliers(COMMON.weaponDamageMultipliers.get())
+                parseWeaponMultipliers(COMMON.weaponDamageMultipliers.get()),
+                COMMON.levelCapEnabled.get(),
+                parseLevelCapStages(COMMON.levelCapStages.get()),
+                COMMON.tomeXp.get()
         );
         // 武器补录表两端各自按同一份配置刷新：服务端读自己的配置，客户端读同步过来的快照
         WeaponOverrides.applyFromConfig(serverSnapshot.extraWeapons, serverSnapshot.notWeapons);
+        tomeLootCache = null;
         AmMod.LOGGER.info("Mastery configuration refreshed: independent source multipliers");
     }
 
@@ -286,6 +292,72 @@ public final class MasteryConfig {
      * @param lines 配置里的行
      * @return 键是武器 ID 或完整武器键
      */
+    /** 逗号隔开的等级，去掉写错的、重复的，从小到大排。 */
+    static int[] parseLevelCapStages(@Nullable String text) {
+        if (text == null || text.isBlank()) {
+            return new int[0];
+        }
+        java.util.TreeSet<Integer> levels = new java.util.TreeSet<>();
+        for (String part : text.split("[,，\\s]+")) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            try {
+                int level = Integer.parseInt(part);
+                if (level >= 1 && level <= 1000) {
+                    levels.add(level);
+                    continue;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+            AmMod.LOGGER.warn("[albionmastery] levelCap.stages 里有一项不是 1～1000 的整数，跳过：{}", part);
+        }
+        return levels.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /**
+     * 专精之书进哪些战利品表：表 → 每次开箱出一本的概率。
+     * 战利品表加载时读，改完要 /reload 才生效。
+     */
+    public static Map<ResourceLocation, Float> tomeLootTables() {
+        Map<ResourceLocation, Float> cached = tomeLootCache;
+        if (cached != null) {
+            return cached;
+        }
+        Map<ResourceLocation, Float> out = new LinkedHashMap<>();
+        List<? extends String> lines;
+        try {
+            lines = COMMON.tomeLoot.get();
+        } catch (RuntimeException notLoaded) {
+            return out;
+        }
+        for (String line : lines) {
+            if (line == null || line.isBlank()) {
+                continue;
+            }
+            int split = line.lastIndexOf('=');
+            ResourceLocation table = split <= 0 ? null : ResourceLocation.tryParse(line.substring(0, split).trim());
+            float chance = -1.0F;
+            if (table != null) {
+                try {
+                    chance = Float.parseFloat(line.substring(split + 1).trim());
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            if (table == null || !(chance > 0.0F)) {
+                AmMod.LOGGER.warn("[albionmastery] tome.loot 写错了，跳过：{}", line);
+                continue;
+            }
+            out.put(table, Math.min(1.0F, chance));
+        }
+        tomeLootCache = out;
+        return out;
+    }
+
+    // 战利品表加载时每张表都来问一次，解析结果留到下次配置刷新
+    @Nullable
+    private static volatile Map<ResourceLocation, Float> tomeLootCache;
+
     private static Map<String, Double> parseWeaponMultipliers(List<? extends String> lines) {
         Map<String, Double> out = new LinkedHashMap<>();
         for (String line : lines) {
@@ -545,6 +617,10 @@ public final class MasteryConfig {
         public final ForgeConfigSpec.IntValue rankXpPerWeaponLevel;
         /** 晋升段位时在聊天栏通告全服。 */
         public final ForgeConfigSpec.BooleanValue rankUpBroadcast;
+        public final ForgeConfigSpec.BooleanValue levelCapEnabled;
+        public final ForgeConfigSpec.ConfigValue<String> levelCapStages;
+        public final ForgeConfigSpec.IntValue tomeXp;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> tomeLoot;
 
         Common(ForgeConfigSpec.Builder builder) {
             builder.comment("武器专精系统 · 玩法数值。以服务端配置为准，登录时下发给客户端用于界面显示")
@@ -2424,6 +2500,45 @@ public final class MasteryConfig {
                     .define("broadcastRankUp", true);
             builder.pop();
 
+            builder.comment("分阶段等级上限，供整合包作者按流程逐段开放专精等级。默认关闭。",
+                            "开启后，每名玩家的总体、类型、单件武器（含防具）专精等级不超过其当前阶段的上限，",
+                            "达到上限后不再获得经验。阶段按玩家分别记录，由指令推进：",
+                            "/albionmastery cap unlock <玩家> [阶段数] 解锁后续阶段，",
+                            "/albionmastery cap set <玩家> <已解锁阶段数> 直接设定，/albionmastery cap query <玩家> 查询。",
+                            "管理指令直接设定的等级不受此限制")
+                    .push("levelCap");
+            this.levelCapEnabled = builder
+                    .comment("是否启用分阶段等级上限")
+                    .define("enabled", false);
+            this.levelCapStages = builder
+                    .comment("各阶段的等级上限，用逗号隔开，从低到高。",
+                            "默认 20,40,60,80：新玩家上限为 20 级，解锁 1 个阶段后为 40 级，",
+                            "全部阶段解锁后以 maxLevel 为上限")
+                    .define("stages", "20,40,60,80");
+            builder.pop();
+
+            builder.comment("专精之书：使用后消耗一本，为另一只手中的武器和身上的防具提供专精经验。",
+                            "经验的分配与击杀经验相同：学习点、特化的经验加成、单件武器经验倍率均照常计算，不受维度倍率和组队分摊影响")
+                    .push("tome");
+            this.tomeXp = builder
+                    .comment("每本专精之书提供的专精经验。默认 2000，相当于击杀 50 只僵尸")
+                    .defineInRange("xp", 2000, 1, 1_000_000_000);
+            this.tomeLoot = builder
+                    .comment("专精之书出现在哪些战利品表中，格式「战利品表=概率」，每次生成战利品时按概率放入一本。",
+                            "留空则不加入任何战利品表。修改后执行 /reload 或重启生效")
+                    .defineListAllowEmpty(List.of("loot"), () -> List.of(
+                            "minecraft:chests/simple_dungeon=0.1",
+                            "minecraft:chests/abandoned_mineshaft=0.08",
+                            "minecraft:chests/desert_pyramid=0.1",
+                            "minecraft:chests/jungle_temple=0.12",
+                            "minecraft:chests/stronghold_library=0.2",
+                            "minecraft:chests/nether_bridge=0.1",
+                            "minecraft:chests/bastion_treasure=0.25",
+                            "minecraft:chests/ancient_city=0.2",
+                            "minecraft:chests/end_city_treasure=0.15",
+                            "minecraft:chests/woodland_mansion=0.15"), value -> value instanceof String);
+            builder.pop();
+
             builder.pop();
         }
     }
@@ -2712,6 +2827,11 @@ public final class MasteryConfig {
         /** 单件武器的专精伤害加成倍率：武器 ID 或完整武器键 → 倍率。 */
         public final Map<String, Double> weaponDamageMultipliers;
 
+        public final boolean levelCapEnabled;
+        /** 各阶段的等级上限，从小到大。 */
+        private final int[] levelCapStages;
+        public final long tomeXp;
+
         /** 特化键 -&gt; 数值。缺项按中性处理。 */
         private final Map<String, SpecializationValues> specValues;
 
@@ -2771,7 +2891,11 @@ public final class MasteryConfig {
                         List<String> extraWeapons, List<String> notWeapons,
                         double spellMasteryManaShare, double spellMasteryCooldownShare,
                         double spellMasteryReductionCap, int rankXpPerWeaponLevel,
-                        Map<String, Double> weaponXpMultipliers, Map<String, Double> weaponDamageMultipliers) {
+                        Map<String, Double> weaponXpMultipliers, Map<String, Double> weaponDamageMultipliers,
+                        boolean levelCapEnabled, int[] levelCapStages, long tomeXp) {
+            this.levelCapEnabled = levelCapEnabled;
+            this.levelCapStages = levelCapStages == null ? new int[0] : levelCapStages.clone();
+            this.tomeXp = Math.max(1L, tomeXp);
             this.extraWeapons = extraWeapons == null ? List.of() : List.copyOf(extraWeapons);
             this.notWeapons = notWeapons == null ? List.of() : List.copyOf(notWeapons);
             this.maxLevel = Math.max(1, maxLevel);
@@ -2934,6 +3058,20 @@ public final class MasteryConfig {
         /**
          * @return 单件武器的等级曲线
          */
+        /**
+         * 已解锁 {@code unlockedStages} 个阶段的玩家能练到几级；没开分阶段上限就是 maxLevel。
+         */
+        public int levelCap(int unlockedStages) {
+            if (!this.levelCapEnabled || unlockedStages >= this.levelCapStages.length) {
+                return this.maxLevel;
+            }
+            return Math.min(this.maxLevel, this.levelCapStages[Math.max(0, unlockedStages)]);
+        }
+
+        public int levelCapStageCount() {
+            return this.levelCapStages.length;
+        }
+
         public LevelCurve weaponCurve() {
             return this.weaponCurve;
         }
@@ -2962,7 +3100,7 @@ public final class MasteryConfig {
                     Map.of(),
                     80.0D, 1.0D, 3.0D, 10.0D, 1.5D, 2.0D, 2.0D,
                     true, true, 3600, SpecRules.createDefault(), Map.of(), true, List.of(), List.of(),
-                    0.3D, 0.3D, 0.5D, 100, Map.of(), Map.of());
+                    0.3D, 0.3D, 0.5D, 100, Map.of(), Map.of(), false, new int[0], 2000L);
         }
 
         /**
@@ -3010,6 +3148,9 @@ public final class MasteryConfig {
             buf.writeVarInt(this.rankXpPerWeaponLevel);
             writeMultipliers(buf, this.weaponXpMultipliers);
             writeMultipliers(buf, this.weaponDamageMultipliers);
+            buf.writeBoolean(this.levelCapEnabled);
+            buf.writeVarIntArray(this.levelCapStages);
+            buf.writeVarLong(this.tomeXp);
         }
 
         private static void writeMultipliers(FriendlyByteBuf buf, Map<String, Double> table) {
@@ -3089,12 +3230,15 @@ public final class MasteryConfig {
             int rankXpPerLevel = Math.max(1, Math.min(100000, buf.readVarInt()));
             Map<String, Double> weaponXp = readMultipliers(buf);
             Map<String, Double> weaponDamage = readMultipliers(buf);
+            boolean capEnabled = buf.readBoolean();
+            int[] capStages = buf.readVarIntArray(MAX_CAP_STAGES);
+            long tomeXp = Math.max(1L, Math.min(1_000_000_000L, buf.readVarLong()));
             return new Snapshot(maxLevel, overallDmg, typeDmg, wpnDmg, crossDmg,
                     maxBonus, sourceMultipliers,
                     xpBase, xpExp, typeMul, overallMul, netherMul, endMul, moddedMul,
                     splitMelee, enableSpec, specCooldown, specRules, specValues, preventRangeScaling,
                     extraWeapons, notWeapons, manaShare, cooldownShare, reductionCap, rankXpPerLevel,
-                    weaponXp, weaponDamage);
+                    weaponXp, weaponDamage, capEnabled, capStages, tomeXp);
         }
 
         /** 已经吼过「没有独立倍率配置」的来源，每个只吼一次。 */
@@ -3102,6 +3246,8 @@ public final class MasteryConfig {
 
         /** 一份物品清单最多同步多少条。写端超了会截断并告警，读端读到超限的条数直接判包非法。 */
         private static final int MAX_STRING_ENTRIES = 4096;
+
+        private static final int MAX_CAP_STAGES = 1000;
 
         /** 来源倍率最多同步多少条。 */
         private static final int MAX_SOURCE_ENTRIES = 256;

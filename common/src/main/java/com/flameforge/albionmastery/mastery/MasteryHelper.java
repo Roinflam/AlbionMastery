@@ -160,17 +160,18 @@ public final class MasteryHelper {
                 return false;
             }
         }
+        int cap = snapshot.levelCap(data.getCapStage());
         boolean levelUp = data.addWeaponXp(weapon.weaponKey(), weapon.typeKey(), amount,
-                snapshot.weaponCurve());
+                snapshot.weaponCurve(), cap);
         if (levelUp && applyStudy) {
             // 只有「玩」出来的升级才算：段位因此晋升时要通告全服，管理员直接给的不算
             data.markGameplayWeaponLevelUp();
         }
         if (credited == null || credited.add("t" + weapon.typeKey())) {
-            levelUp |= data.addTypeXp(weapon.typeKey(), amount, snapshot.typeCurve());
+            levelUp |= data.addTypeXp(weapon.typeKey(), amount, snapshot.typeCurve(), cap);
         }
         if (credited == null || credited.add("o" + weapon.overallKey())) {
-            levelUp |= data.addOverallXp(weapon.overallKey(), amount, snapshot.overallCurve());
+            levelUp |= data.addOverallXp(weapon.overallKey(), amount, snapshot.overallCurve(), cap);
         }
         return levelUp;
     }

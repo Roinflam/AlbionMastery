@@ -51,6 +51,7 @@ public final class AlbionMasteryFabric implements ModInitializer {
         ForgeConfigRegistry.INSTANCE.register(AmMod.MOD_ID, ModConfig.Type.COMMON, MasteryConfig.COMMON_SPEC);
 
         FabricPlatformAttributes.register();
+        FabricItems.register();
         NetworkHandler.register();
         // 进服提示由 FabricEvents 的 JOIN 调
         SourceGateNotice.logUnsupported();
