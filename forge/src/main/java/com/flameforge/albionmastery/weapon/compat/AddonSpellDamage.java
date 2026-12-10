@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
 /**
@@ -29,7 +30,7 @@ public final class AddonSpellDamage {
     private static final String MINECRAFT = "minecraft";
     private static final String IRONS = "irons_spellbooks";
 
-    private static final Map<UUID, LastCast> LAST_CAST = new HashMap<>();
+    private static final Map<UUID, LastCast> LAST_CAST = new ConcurrentHashMap<>();
 
     private record LastCast(AbstractSpell spell, int tick) {
     }

@@ -2,6 +2,7 @@ package com.flameforge.albionmastery.mastery.spec;
 
 import net.minecraft.world.entity.LivingEntity;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -20,7 +21,7 @@ import java.util.WeakHashMap;
 public final class SpecKnockback {
 
     /** 本 tick 内被命中的目标 -&gt; 击退倍率。 */
-    private static final Map<LivingEntity, Mark> PENDING = new WeakHashMap<>();
+    private static final Map<LivingEntity, Mark> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** 一次登记：倍率和登记它的攻击者。 */
     private record Mark(double factor, java.util.UUID attacker) {

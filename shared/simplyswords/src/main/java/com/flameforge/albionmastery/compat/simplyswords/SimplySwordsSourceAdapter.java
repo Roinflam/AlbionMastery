@@ -19,7 +19,7 @@ public final class SimplySwordsSourceAdapter implements SourceAdapter {
     private static final String IRONS_DAMAGE_NAMESPACE = "irons_spellbooks";
 
     // 兜底要问别的来源认不认，别的来源的 handles 万一又回头问裁决，这里挡住重入
-    private boolean askingOthers;
+    private final ThreadLocal<boolean[]> askingOthers = ThreadLocal.withInitial(() -> new boolean[1]);
 
     @Override
     public String providerId() {
@@ -91,10 +91,11 @@ public final class SimplySwordsSourceAdapter implements SourceAdapter {
         if (!magic) {
             return false;
         }
-        if (askingOthers) {
+        boolean[] asking = askingOthers.get();
+        if (asking[0]) {
             return false;
         }
-        askingOthers = true;
+        asking[0] = true;
         try {
             for (SourceAdapter other : SourceRegistry.adapters()) {
                 if (other != this && (other.ownsDamageSource(source)
@@ -104,7 +105,7 @@ public final class SimplySwordsSourceAdapter implements SourceAdapter {
             }
             return true;
         } finally {
-            askingOthers = false;
+            asking[0] = false;
         }
     }
 }

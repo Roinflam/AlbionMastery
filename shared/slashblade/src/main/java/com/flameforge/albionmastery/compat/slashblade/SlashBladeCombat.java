@@ -34,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
 /**
@@ -53,7 +54,7 @@ public final class SlashBladeCombat {
     private static final int SLASH_ART_WINDOW_TICKS = 30;
 
     /** 玩家 -&gt; 最近一次放拔刀技的世界 tick。只在服务端主线程读写。 */
-    private static final Map<UUID, Long> SLASH_ART_TICKS = new HashMap<>();
+    private static final Map<UUID, Long> SLASH_ART_TICKS = new ConcurrentHashMap<>();
 
     private SlashBladeCombat() {
     }
@@ -161,7 +162,7 @@ public final class SlashBladeCombat {
         }
         long elapsed = player.level().getGameTime() - start;
         if (elapsed < 0L || elapsed > SLASH_ART_WINDOW_TICKS) {
-            SLASH_ART_TICKS.remove(player.getUUID());
+            SLASH_ART_TICKS.remove(player.getUUID(), start);
             return false;
         }
         return true;

@@ -8,6 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
 /**
@@ -29,7 +30,7 @@ import java.util.UUID;
 public final class ComboTracker {
 
     /** 玩家 -&gt; 连击状态。 */
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
 
     /** 一个玩家同时记多少个目标的连击，满了先把过期的扔掉。 */
     private static final int MAX_TARGETS = 16;

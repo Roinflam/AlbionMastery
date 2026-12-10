@@ -23,17 +23,14 @@ import java.util.OptionalDouble;
  */
 public final class NpcExperienceReader {
 
-    /** 缓存的句柄对应的实体类，换了类就重新找。 */
-    private static Class<?> cachedClass;
+    private record Handles(Class<?> type, Field inventoryField, MethodHandle expMin, MethodHandle expMax) {
+    }
 
-    private static Field inventoryField;
-
-    private static MethodHandle expMinHandle;
-
-    private static MethodHandle expMaxHandle;
+    // 句柄整组一次换掉，维度并行时别的线程不会看到类对上了、句柄还没赋值的半成品
+    private static volatile Handles cached;
 
     /** 这个类上已经找过并且失败了，不再重复尝试、不再重复刷日志。 */
-    private static Class<?> failedClass;
+    private static volatile Class<?> failedClass;
 
     private NpcExperienceReader() {
     }
@@ -50,20 +47,22 @@ public final class NpcExperienceReader {
             return OptionalDouble.empty();
         }
         try {
-            if (type != cachedClass) {
-                resolve(type);
+            Handles handles = cached;
+            if (handles == null || handles.type() != type) {
+                handles = resolve(type);
+                cached = handles;
             }
-            Object inventory = inventoryField.get(entity);
+            Object inventory = handles.inventoryField().get(entity);
             if (inventory == null) {
                 return OptionalDouble.empty();
             }
-            int min = (int) expMinHandle.invoke(inventory);
-            int max = (int) expMaxHandle.invoke(inventory);
+            int min = (int) handles.expMin().invoke(inventory);
+            int max = (int) handles.expMax().invoke(inventory);
             // 先转成 double 再加：两个很大的 int 直接相加会溢出成负数，被当成「配置为 0」
             return OptionalDouble.of(Math.max(0.0D, ((double) min + (double) max) / 2.0D));
         } catch (Throwable throwable) {
             failedClass = type;
-            cachedClass = null;
+            cached = null;
             AmMod.LOGGER.warn("读取自定义 NPC 掉落经验失败，这类 NPC 改用配置里的固定值: {}",
                     type.getName(), throwable);
             return OptionalDouble.empty();
@@ -76,7 +75,7 @@ public final class NpcExperienceReader {
      * @param type 实体类
      * @throws ReflectiveOperationException 找不到时抛出
      */
-    private static void resolve(Class<?> type) throws ReflectiveOperationException {
+    private static Handles resolve(Class<?> type) throws ReflectiveOperationException {
         Field field = null;
         for (Class<?> current = type; current != null && field == null; current = current.getSuperclass()) {
             try {
@@ -91,10 +90,9 @@ public final class NpcExperienceReader {
         field.setAccessible(true);
         MethodHandles.Lookup lookup = MethodHandles.publicLookup();
         Class<?> inventoryType = field.getType();
-        expMinHandle = lookup.unreflect(inventoryType.getMethod("getExpMin"));
-        expMaxHandle = lookup.unreflect(inventoryType.getMethod("getExpMax"));
-        inventoryField = field;
-        cachedClass = type;
+        return new Handles(type, field,
+                lookup.unreflect(inventoryType.getMethod("getExpMin")),
+                lookup.unreflect(inventoryType.getMethod("getExpMax")));
     }
 }
 

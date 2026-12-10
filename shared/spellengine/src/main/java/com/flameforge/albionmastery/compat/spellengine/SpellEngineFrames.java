@@ -31,7 +31,7 @@ public final class SpellEngineFrames {
         }
     }
 
-    private static final ArrayDeque<Frame> STACK = new ArrayDeque<>();
+    private static final ThreadLocal<ArrayDeque<Frame>> STACK = ThreadLocal.withInitial(ArrayDeque::new);
 
     private SpellEngineFrames() {
     }
@@ -39,15 +39,15 @@ public final class SpellEngineFrames {
     public static Frame push(ServerPlayer caster, LivingEntity target, @Nullable DamageSource source,
                              ResolvedWeapon spell) {
         Frame frame = new Frame(caster, target, source, spell);
-        STACK.push(frame);
+        STACK.get().push(frame);
         return frame;
     }
 
     public static void pop(Frame frame) {
-        if (STACK.peek() == frame) {
-            STACK.pop();
+        if (STACK.get().peek() == frame) {
+            STACK.get().pop();
         } else {
-            STACK.removeFirstOccurrence(frame);
+            STACK.get().removeFirstOccurrence(frame);
         }
     }
 
@@ -56,7 +56,7 @@ public final class SpellEngineFrames {
      */
     @Nullable
     public static Frame match(DamageSource source, @Nullable LivingEntity victim, ServerPlayer attacker) {
-        Frame top = STACK.peek();
+        Frame top = STACK.get().peek();
         if (top == null || top.caster() != attacker || !top.covers(source)) {
             return null;
         }
@@ -64,7 +64,7 @@ public final class SpellEngineFrames {
     }
 
     public static boolean isCurrent(DamageSource source) {
-        Frame top = STACK.peek();
+        Frame top = STACK.get().peek();
         return top != null && top.covers(source);
     }
 }

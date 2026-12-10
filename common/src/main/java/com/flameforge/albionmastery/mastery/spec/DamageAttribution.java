@@ -32,15 +32,27 @@ import javax.annotation.Nullable;
  */
 public final class DamageAttribution {
 
-    /** 魔艺正在结算伤害的施法者，以及那个法术对应的武器；只在服务端主线程读写。 */
-    @Nullable
-    private static ServerPlayer arsCaster;
-    @Nullable
-    private static ResolvedWeapon arsWeapon;
-    @Nullable
-    private static SpecializationValues arsValues;
+    /** 魔艺正在结算伤害的施法者，以及那个法术对应的武器。 */
+    private record ArsWindow(ServerPlayer caster, @Nullable ResolvedWeapon weapon, SpecializationValues values,
+                             int tick) {
+    }
+
+    // 维度分组并行时各组线程各结算各的；tick 末尾的兜底只清得到主线程，所以读的时候再核一次 tick
+    private static final ThreadLocal<ArsWindow> ARS = new ThreadLocal<>();
 
     private DamageAttribution() {
+    }
+
+    @Nullable
+    private static ArsWindow arsWindow(ServerPlayer player) {
+        ArsWindow window = ARS.get();
+        if (window == null || window.caster() != player) {
+            return null;
+        }
+        if (player.server != null && player.server.getTickCount() != window.tick()) {
+            return null;
+        }
+        return window;
     }
 
     /**
@@ -52,9 +64,7 @@ public final class DamageAttribution {
      */
     public static void beginArsDamage(ServerPlayer caster, @Nullable ResolvedWeapon weapon,
                                       SpecializationValues values) {
-        arsCaster = caster;
-        arsWeapon = weapon;
-        arsValues = values;
+        ARS.set(new ArsWindow(caster, weapon, values, caster.server == null ? 0 : caster.server.getTickCount()));
     }
 
     /**
@@ -62,9 +72,7 @@ public final class DamageAttribution {
      * ——别的模组取消了伤害事件时 Post 不会来。
      */
     public static void endArsDamage() {
-        arsCaster = null;
-        arsWeapon = null;
-        arsValues = null;
+        ARS.remove();
     }
 
     /**
@@ -76,7 +84,8 @@ public final class DamageAttribution {
      */
     @Nullable
     public static SpecializationValues arsValuesFor(ServerPlayer player, DamageSource source) {
-        return isArsDamage(player, source) ? arsValues : null;
+        ArsWindow window = arsWindow(player);
+        return window != null && isArsDamage(source) ? window.values() : null;
     }
 
     /**
@@ -84,10 +93,7 @@ public final class DamageAttribution {
      * 只看窗口的话，魔艺那边伤害被挡掉时不发结束事件，窗口会一直开到 tick 结束，
      * 同一 tick 里的箭、子弹、挥砍都会被错认成法术。
      */
-    private static boolean isArsDamage(ServerPlayer player, DamageSource source) {
-        if (arsCaster != player) {
-            return false;
-        }
+    private static boolean isArsDamage(DamageSource source) {
         SourceAdapter ars = SourceRegistry.get(WeaponKeys.PROVIDER_ARS_NOUVEAU);
         return ars != null && ars.ownsDamageSource(source);
     }
@@ -101,7 +107,8 @@ public final class DamageAttribution {
      */
     @Nullable
     public static ResolvedWeapon arsWindowWeapon(ServerPlayer player, DamageSource source) {
-        return arsWeapon != null && isArsDamage(player, source) ? arsWeapon : null;
+        ArsWindow window = arsWindow(player);
+        return window != null && window.weapon() != null && isArsDamage(source) ? window.weapon() : null;
     }
 
     /**

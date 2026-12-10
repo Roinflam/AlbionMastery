@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 身上穿着的防具合起来生效的特化。
@@ -26,7 +27,7 @@ import java.util.UUID;
  */
 public final class ArmorSpecs {
 
-    private static final Map<UUID, Cached> SERVER_CACHE = new HashMap<>();
+    private static final Map<UUID, Cached> SERVER_CACHE = new ConcurrentHashMap<>();
 
     private record Cached(long tick, SpecializationValues values) {
     }

@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 
 /**
@@ -56,7 +57,7 @@ public final class MasteryExperienceHook {
     private static volatile boolean mixinActive = false;
 
     /** 待发放的击杀奖励，键是被杀生物的实体 ID。 */
-    private static final Map<Integer, Pending> PENDING = new HashMap<>();
+    private static final Map<Integer, Pending> PENDING = new ConcurrentHashMap<>();
 
     /** CustomNPCs 的 modid，只用来比命名空间。 */
     private static final String CUSTOM_NPCS_MOD_ID = "customnpcs";

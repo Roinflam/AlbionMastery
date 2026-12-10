@@ -12,6 +12,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -30,9 +31,9 @@ public final class SuperbWarfareShots {
 
     private static final String TAG = "albionmastery.superbwarfare_gun";
 
-    private static final ArrayDeque<Window> WINDOWS = new ArrayDeque<>(4);
+    private static final ThreadLocal<ArrayDeque<Window>> WINDOWS = ThreadLocal.withInitial(() -> new ArrayDeque<>(4));
     // 最近一次用载具武器开火的 tick；炮弹、火箭飞得久，打死东西时窗口早关了
-    private static final Map<ServerPlayer, Integer> LAST_VEHICLE_SHOT = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Integer> LAST_VEHICLE_SHOT = Collections.synchronizedMap(new WeakHashMap<>());
     private static final int VEHICLE_KILL_TICKS = 600;
 
     private SuperbWarfareShots() {
@@ -52,12 +53,12 @@ public final class SuperbWarfareShots {
         if (vehicle) {
             LAST_VEHICLE_SHOT.put(player, tick);
         }
-        WINDOWS.removeIf(w -> w.tick != tick);
-        WINDOWS.push(new Window(player, weapon, data, tick));
+        WINDOWS.get().removeIf(w -> w.tick != tick);
+        WINDOWS.get().push(new Window(player, weapon, data, tick));
     }
 
     public static void onShootPost(@Nullable Entity shooter, GunData data) {
-        for (Iterator<Window> it = WINDOWS.iterator(); it.hasNext(); ) {
+        for (Iterator<Window> it = WINDOWS.get().iterator(); it.hasNext(); ) {
             Window window = it.next();
             if (window.data == data && window.shooter == shooter) {
                 it.remove();
@@ -68,7 +69,7 @@ public final class SuperbWarfareShots {
 
     @Nullable
     private static Window open(Entity shooter) {
-        for (Window window : WINDOWS) {
+        for (Window window : WINDOWS.get()) {
             if (window.shooter == shooter && window.shooter.server != null
                     && window.tick == window.shooter.server.getTickCount()) {
                 return window;
@@ -79,7 +80,7 @@ public final class SuperbWarfareShots {
 
     /** 实体刚进世界（不含从存档读出来的）。 */
     public static void onEntityJoin(Entity entity) {
-        if (WINDOWS.isEmpty() || !(entity instanceof Projectile projectile)) {
+        if (WINDOWS.get().isEmpty() || !(entity instanceof Projectile projectile)) {
             return;
         }
         Entity owner = projectile.getOwner();
@@ -136,7 +137,7 @@ public final class SuperbWarfareShots {
     }
 
     public static void clear() {
-        WINDOWS.clear();
+        WINDOWS.get().clear();
         LAST_VEHICLE_SHOT.clear();
     }
 }

@@ -205,10 +205,10 @@ public final class SpellCombatHandler {
     }
 
     /** 等着下一 tick 补放的双重施法。 */
-    private static final Deque<PendingCast> PENDING_CASTS = new ArrayDeque<>();
+    private static final java.util.Queue<PendingCast> PENDING_CASTS = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     /** 正在进行的补放：它结束时挂的那次冷却要取消。玩家 UUID -&gt; 记录。 */
-    private static final java.util.Map<UUID, EchoRecord> ECHO_COOLDOWN_SKIP = new java.util.HashMap<>();
+    private static final java.util.Map<UUID, EchoRecord> ECHO_COOLDOWN_SKIP = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 补放开始后多久之内结束才算（tick）：吟唱最长的法术也在这之内放完。 */
     private static final long ECHO_COOLDOWN_WINDOW = 400L;

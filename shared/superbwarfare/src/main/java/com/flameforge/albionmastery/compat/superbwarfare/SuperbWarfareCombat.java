@@ -34,8 +34,8 @@ public final class SuperbWarfareCombat {
     /** 弹匣剩多少以下算「最后几发」，和 TACZ 的一致。 */
     private static final double LAST_ROUND_SHARE = 0.3D;
 
-    @Nullable
-    private static Shot lastShot;
+    // 维度分组并行时各组线程各记各的，免得别的维度的一发把这里的第二段伤害当成新的一发
+    private static final ThreadLocal<Shot> LAST_SHOT = new ThreadLocal<>();
 
     private SuperbWarfareCombat() {
     }
@@ -77,13 +77,13 @@ public final class SuperbWarfareCombat {
         Entity direct = source.getDirectEntity();
         int tick = player.server.getTickCount();
 
-        Shot shot = lastShot;
+        Shot shot = LAST_SHOT.get();
         boolean secondPart = shot != null && direct != null && shot.direct == direct && shot.victim == victim
                 && shot.tick == tick;
         if (!secondPart) {
             double multiplier = multiplier(player, data, weapon, snapshot, victim, source, explosion);
             shot = direct == null ? null : new Shot(direct, victim, tick, multiplier);
-            lastShot = shot;
+            LAST_SHOT.set(shot);
             if (shot == null) {
                 // 激光：一次射线命中只进一次受伤，不用记
                 if (!explosion) {
@@ -218,6 +218,6 @@ public final class SuperbWarfareCombat {
     }
 
     public static void clear() {
-        lastShot = null;
+        LAST_SHOT.remove();
     }
 }

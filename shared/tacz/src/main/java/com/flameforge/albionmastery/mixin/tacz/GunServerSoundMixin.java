@@ -24,9 +24,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = SoundManager.class)
 public abstract class GunServerSoundMixin {
 
-    /** 正在用缩放后的参数重新广播，这一次不再处理。只在服务端主线程上用。 */
+    // 正在用缩放后的参数重新广播，这一次不再处理；按线程记，维度并行时别的维度开枪不会被当成重入
     @Unique
-    private static boolean albionmastery$resending;
+    private static final ThreadLocal<boolean[]> albionmastery$resending = ThreadLocal.withInitial(() -> new boolean[1]);
 
     /**
      * 广播枪声前按开枪者的特化缩放。
@@ -37,7 +37,7 @@ public abstract class GunServerSoundMixin {
     private static void albionmastery$scaleGunVolume(LivingEntity source, int distance, ResourceLocation gunId,
                                                      ResourceLocation gunDisplayId, String soundName, float volume,
                                                      float pitch, CallbackInfo callback) {
-        if (albionmastery$resending || !(source instanceof ServerPlayer player)) {
+        if (albionmastery$resending.get()[0] || !(source instanceof ServerPlayer player)) {
             return;
         }
         if (!SoundManager.SHOOT_3P_SOUND.equals(soundName) && !SoundManager.SILENCE_3P_SOUND.equals(soundName)) {
@@ -50,12 +50,13 @@ public abstract class GunServerSoundMixin {
         // 音量压到几成，距离也缩到几成；变吵的时候传得更远——音量本身到 1.0 就被声音引擎夹住了，
         // 只放大音量的话「很吵」的代价在近处几乎体现不出来，传播距离才是真的让更多人听见
         int scaledDistance = Math.max(1, (int) Math.round(distance * factor));
-        albionmastery$resending = true;
+        boolean[] resending = albionmastery$resending.get();
+        resending[0] = true;
         try {
             SoundManager.sendSoundToNearby(source, scaledDistance, gunId, gunDisplayId, soundName,
                     (float) (volume * factor), pitch);
         } finally {
-            albionmastery$resending = false;
+            resending[0] = false;
         }
         callback.cancel();
     }

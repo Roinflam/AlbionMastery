@@ -22,7 +22,11 @@ import javax.annotation.Nullable;
 public final class SlashBladeCombatHandler {
 
     /** 正在掉经验、即将给刀加刀魂的那个玩家；刀魂事件本身不带玩家。 */
-    private static ServerPlayer soulPlayer;
+    private record SoulKill(ServerPlayer player, int tick) {
+    }
+
+    // 维度分组并行时各组线程各掉各的经验；tick 末尾的清理只清得到主线程，读的时候再核一次 tick
+    private static final ThreadLocal<SoulKill> SOUL_PLAYER = new ThreadLocal<>();
 
     private SlashBladeCombatHandler() {
     }
@@ -50,19 +54,31 @@ public final class SlashBladeCombatHandler {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onXpDropStart(LivingExperienceDropEvent event) {
-        soulPlayer = event.getAttackingPlayer() instanceof ServerPlayer player ? player : null;
+        if (event.getAttackingPlayer() instanceof ServerPlayer player) {
+            SOUL_PLAYER.set(new SoulKill(player, player.server == null ? 0 : player.server.getTickCount()));
+        } else {
+            SOUL_PLAYER.remove();
+        }
     }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
-            soulPlayer = null;
+            SOUL_PLAYER.remove();
         }
     }
 
     @Nullable
     static ServerPlayer soulPlayer() {
-        return soulPlayer;
+        SoulKill kill = SOUL_PLAYER.get();
+        if (kill == null) {
+            return null;
+        }
+        if (kill.player().server != null && kill.player().server.getTickCount() != kill.tick()) {
+            SOUL_PLAYER.remove();
+            return null;
+        }
+        return kill.player();
     }
 
     @SubscribeEvent

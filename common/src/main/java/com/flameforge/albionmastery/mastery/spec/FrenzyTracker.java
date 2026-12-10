@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
 /**
@@ -24,7 +25,7 @@ public final class FrenzyTracker {
     /** 每隔多少 tick 清理一次过期记录。 */
     private static final int SWEEP_INTERVAL_TICKS = 200;
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
 
     private static int sinceLastSweep;
 

@@ -43,7 +43,7 @@ import java.util.function.Supplier;
  */
 public final class PointBlankCombat {
 
-    private static final Deque<Shot> SHOTS = new ArrayDeque<>();
+    private static final ThreadLocal<Deque<Shot>> SHOTS = ThreadLocal.withInitial(ArrayDeque::new);
 
     private PointBlankCombat() {
     }
@@ -81,17 +81,17 @@ public final class PointBlankCombat {
         ResolvedWeapon weapon = gunStack != null && gunStack.getItem() instanceof GunItem gun
                 ? PointBlankSupport.of(gun) : PointBlankSupport.fromProjectile(projectile);
         ItemStack held = gunStack != null && gunStack.getItem() instanceof GunItem ? gunStack : null;
-        SHOTS.push(new Shot(player, hit.getEntity(), weapon, held, projectile, hit));
+        SHOTS.get().push(new Shot(player, hit.getEntity(), weapon, held, projectile, hit));
         try {
             return body.get();
         } finally {
-            SHOTS.pop();
+            SHOTS.get().pop();
         }
     }
 
     /** {@code hurtEntity} 里那一次 {@code target.hurt(source, amount)}。 */
     public static boolean wrapShotHurt(Entity target, DamageSource source, float amount, HurtCall call) {
-        Shot shot = SHOTS.peek();
+        Shot shot = SHOTS.get().peek();
         if (shot == null || target != shot.target) {
             return call.hurt(target, source, amount);
         }
@@ -162,7 +162,7 @@ public final class PointBlankCombat {
         boolean landed = call.hurt(target, source, dealt);
         if (landed) {
             // 只有被火箭正面砸中的那个给命中经验，波及的不给（同 TACZ 爆炸弹）
-            Shot shot = SHOTS.peek();
+            Shot shot = SHOTS.get().peek();
             if (shot != null && shot.target == target && shot.projectile == source.getDirectEntity()) {
                 awardHitXp(player, data, weapon, scaled, amount, snapshot);
             }
@@ -184,7 +184,7 @@ public final class PointBlankCombat {
             return Attribution.of(WeaponKeys.PROVIDER_POINTBLANK_GUN, fromProjectile);
         }
         // 嵌套时取最内层：栈顶先问
-        for (Shot shot : SHOTS) {
+        for (Shot shot : SHOTS.get()) {
             if (shot.source == hit.source() && shot.player == hit.attacker()
                     && (hit.victim() == null || hit.victim() == shot.target)) {
                 return Attribution.of(WeaponKeys.PROVIDER_POINTBLANK_GUN, shot.weapon);

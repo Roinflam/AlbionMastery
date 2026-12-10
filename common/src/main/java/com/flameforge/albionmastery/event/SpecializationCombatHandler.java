@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
@@ -100,14 +101,14 @@ public final class SpecializationCombatHandler {
      * 同一 tick 里谁已经对哪些目标掷过命中效果（霰弹十几颗弹丸不该掷十几次）。
      * 按「目标 + 攻击者」记：两个人同一 tick 打同一只怪，各掷各的。
      */
-    private static final Map<LivingEntity, Roll> ROLLED = new WeakHashMap<>();
+    private static final Map<LivingEntity, Roll> ROLLED = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** 一次掷骰的记录。 */
     private record Roll(long tick, java.util.UUID attacker) {
     }
 
     /** 正在由特化效果回血：新生魔艺的结算窗口会放大窗口内的回血，吸血、击杀回血不该被它再放大一次。 */
-    private static boolean specHealing;
+    private static final ThreadLocal<boolean[]> SPEC_HEALING = ThreadLocal.withInitial(() -> new boolean[1]);
 
     /**
      * 特化效果（吸血、击杀回血）回血，期间打上标记。
@@ -116,11 +117,12 @@ public final class SpecializationCombatHandler {
      * @param amount 回血量
      */
     private static void specHeal(ServerPlayer player, float amount) {
-        specHealing = true;
+        boolean[] healing = SPEC_HEALING.get();
+        healing[0] = true;
         try {
             player.heal(amount);
         } finally {
-            specHealing = false;
+            healing[0] = false;
         }
     }
 
@@ -128,7 +130,7 @@ public final class SpecializationCombatHandler {
      * @return 当前这次回血是不是特化效果回的
      */
     public static boolean isSpecHealing() {
-        return specHealing;
+        return SPEC_HEALING.get()[0];
     }
 
     /** 点燃持续秒数。 */

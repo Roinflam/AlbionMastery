@@ -4,6 +4,7 @@ import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import net.minecraft.server.level.ServerPlayer;
 
 import javax.annotation.Nullable;
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -16,7 +17,7 @@ public final class SpellEngineCasts {
     private record Cast(ResolvedWeapon spell, int tick) {
     }
 
-    private static final Map<ServerPlayer, Cast> LAST = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Cast> LAST = Collections.synchronizedMap(new WeakHashMap<>());
 
     private SpellEngineCasts() {
     }

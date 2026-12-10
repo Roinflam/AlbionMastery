@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 防具特化在战斗里的效果。受击方这一侧的伤害在护甲减免之前改，和武器的「受到伤害」同一处。
@@ -49,7 +50,7 @@ public final class ArmorCombat {
         boolean shieldUp;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
 
     private ArmorCombat() {
     }

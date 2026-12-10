@@ -40,13 +40,26 @@ import net.minecraftforge.event.TickEvent;
  */
 public final class ArsCombatHandler {
 
-    /** 当前正在结算的效果的施法者；null 表示没在结算。 */
-    private static ServerPlayer resolvingCaster;
+    /** 当前正在结算的效果的施法者和强度倍率。 */
+    private record Resolving(ServerPlayer caster, double strength, int tick) {
+    }
 
-    /** 当前正在结算的效果的强度倍率。 */
-    private static double resolvingStrength = 1.0D;
+    // 维度分组并行时各组线程各结算各的；tick 末尾的兜底只清得到主线程，读的时候再核一次 tick
+    private static final ThreadLocal<Resolving> RESOLVING = new ThreadLocal<>();
 
     private ArsCombatHandler() {
+    }
+
+    private static Resolving resolving() {
+        Resolving current = RESOLVING.get();
+        if (current == null) {
+            return null;
+        }
+        if (current.caster().server != null && current.caster().server.getTickCount() != current.tick()) {
+            RESOLVING.remove();
+            return null;
+        }
+        return current;
     }
 
     /**
@@ -56,8 +69,7 @@ public final class ArsCombatHandler {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onEffectResolvePre(EffectResolveEvent.Pre event) {
-        resolvingCaster = null;
-        resolvingStrength = 1.0D;
+        RESOLVING.remove();
         if (event.world == null || event.world.isClientSide() || event.isCanceled()) {
             return;
         }
@@ -66,8 +78,7 @@ public final class ArsCombatHandler {
         }
         double strength = ArsNouveauSupport.spellStrength(player, event.spell);
         if (strength > 0.0D && strength != 1.0D) {
-            resolvingCaster = player;
-            resolvingStrength = strength;
+            RESOLVING.set(new Resolving(player, strength, player.server == null ? 0 : player.server.getTickCount()));
         }
     }
 
@@ -80,8 +91,7 @@ public final class ArsCombatHandler {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
-            resolvingCaster = null;
-            resolvingStrength = 1.0D;
+            RESOLVING.remove();
         }
     }
 
@@ -92,8 +102,7 @@ public final class ArsCombatHandler {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEffectResolvePost(EffectResolveEvent.Post event) {
-        resolvingCaster = null;
-        resolvingStrength = 1.0D;
+        RESOLVING.remove();
     }
 
     /**
@@ -104,11 +113,14 @@ public final class ArsCombatHandler {
     @SubscribeEvent
     public static void onLivingHeal(LivingHealEvent event) {
         // 单人世界客户端线程也会走到这里，读的却是服务端线程设的静态值；特化自己的回血也不放大
-        if (resolvingCaster == null || event.getAmount() <= 0.0F || event.getEntity().level().isClientSide()
-                || SpecializationCombatHandler.isSpecHealing()) {
+        if (event.getAmount() <= 0.0F || event.getEntity().level().isClientSide()) {
             return;
         }
-        event.setAmount((float) (event.getAmount() * resolvingStrength));
+        Resolving current = resolving();
+        if (current == null || SpecializationCombatHandler.isSpecHealing()) {
+            return;
+        }
+        event.setAmount((float) (event.getAmount() * current.strength()));
     }
 
     /**
@@ -118,9 +130,14 @@ public final class ArsCombatHandler {
      */
     @SubscribeEvent
     public static void onEffectAdded(MobEffectEvent.Added event) {
-        if (resolvingCaster == null || resolvingStrength <= 1.0D || event.getEntity().level().isClientSide()) {
+        if (event.getEntity().level().isClientSide()) {
             return;
         }
+        Resolving current = resolving();
+        if (current == null || current.strength() <= 1.0D) {
+            return;
+        }
+        double resolvingStrength = current.strength();
         MobEffectInstance instance = event.getEffectInstance();
         if (instance == null || instance.getDuration() <= 0 || instance.isInfiniteDuration()) {
             return;

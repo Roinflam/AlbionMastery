@@ -6,6 +6,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * 伤害归属裁决：一次伤害只裁一次，各来源的战斗处理器和特化处理器读同一份结论。
@@ -19,31 +22,36 @@ import javax.annotation.Nullable;
  */
 public final class DamageVerdict {
 
-    @Nullable
-    private static HitContext last;
-    @Nullable
-    private static DamageSource lastSource;
-    @Nullable
-    private static LivingEntity lastVictim;
-    @Nullable
-    private static ServerPlayer lastAttacker;
-    private static int lastTick;
+    private record Last(HitContext hit, DamageSource source, @Nullable LivingEntity victim,
+                        ServerPlayer attacker, int tick) {
+    }
+
+    private static final class Slot {
+        @Nullable
+        volatile Last last;
+    }
+
+    // 维度分组并行时各组线程同时结算伤害，现场按线程各留一份；登记表只为停服时能清到所有线程
+    private static final Set<Slot> SLOTS = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final ThreadLocal<Slot> SLOT = ThreadLocal.withInitial(() -> {
+        Slot slot = new Slot();
+        SLOTS.add(slot);
+        return slot;
+    });
 
     private DamageVerdict() {
     }
 
     public static HitContext of(DamageSource source, @Nullable LivingEntity victim, ServerPlayer attacker) {
         int tick = attacker.server == null ? 0 : attacker.server.getTickCount();
-        HitContext hit = last;
-        if (hit != null && lastSource == source && lastVictim == victim && lastAttacker == attacker && lastTick == tick) {
-            return hit;
+        Slot slot = SLOT.get();
+        Last last = slot.last;
+        if (last != null && last.source() == source && last.victim() == victim && last.attacker() == attacker
+                && last.tick() == tick) {
+            return last.hit();
         }
-        hit = new HitContext(source, victim, attacker);
-        last = hit;
-        lastSource = source;
-        lastVictim = victim;
-        lastAttacker = attacker;
-        lastTick = tick;
+        HitContext hit = new HitContext(source, victim, attacker);
+        slot.last = new Last(hit, source, victim, attacker, tick);
         return hit;
     }
 
@@ -65,9 +73,10 @@ public final class DamageVerdict {
 
     /** 停服、换世界时丢掉留着的现场，不让它攥着实体不放。 */
     public static void clear() {
-        last = null;
-        lastSource = null;
-        lastVictim = null;
-        lastAttacker = null;
+        synchronized (SLOTS) {
+            for (Slot slot : SLOTS) {
+                slot.last = null;
+            }
+        }
     }
 }
