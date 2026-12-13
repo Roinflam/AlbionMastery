@@ -14,7 +14,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 「这件物品算哪一类武器」的补录表：模组自己写基类、不继承原版武器类时，靠这张表认出来。
@@ -34,8 +36,9 @@ import java.util.Set;
  * <p>大类取值：{@code sword}、{@code axe}、{@code trident}、{@code other}（近战），
  * {@code bow}、{@code crossbow}（远程）。
  *
- * <p>两张表都能写 {@code #命名空间:标签}，整个物品标签一起补或一起踢。
- * 先后：排除 → 配置里的物品 → 配置里的标签（先写的先中）→ 内置物品 → 内置标签。
+ * <p>两张表都能写 {@code #命名空间:标签}，整个物品标签一起补或一起踢；
+ * 也能写带 {@code *} 的通配，如 {@code examplemod:*_greatsword}，不写命名空间时匹配所有模组。
+ * 先后：排除 → 配置里的物品 → 配置里的标签和通配（先写的先中）→ 内置物品 → 内置标签。
  */
 public final class WeaponOverrides {
 
@@ -69,14 +72,34 @@ public final class WeaponOverrides {
     /** 配置踢掉的。 */
     private static volatile Set<String> excluded = Set.of();
 
-    private record TagRule(TagKey<Item> tag, String type) {
+    /** 标签或通配，二选一。 */
+    private record Rule(@Nullable TagKey<Item> tag, @Nullable Pattern pattern, String type) {
+
+        boolean matches(String id, @Nullable Item item) {
+            if (pattern != null) {
+                return pattern.matcher(id).matches();
+            }
+            return item != null && item.builtInRegistryHolder().is(tag);
+        }
+
+        // Pattern 没有按内容判等，apply() 比较新旧表时要靠这个
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Rule r && type.equals(r.type) && Objects.equals(tag, r.tag)
+                    && (pattern == null ? r.pattern == null : r.pattern != null && pattern.pattern().equals(r.pattern.pattern()));
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(tag, pattern == null ? null : pattern.pattern(), type);
+        }
     }
 
-    private static final List<TagRule> BUILT_IN_TAGS = buildBuiltInTags();
+    private static final List<Rule> BUILT_IN_TAGS = buildBuiltInTags();
 
-    private static volatile List<TagRule> extraTags = List.of();
+    private static volatile List<Rule> extraTags = List.of();
 
-    private static volatile List<TagKey<Item>> excludedTags = List.of();
+    private static volatile List<Rule> excludedTags = List.of();
 
     /**
      * 这份表是不是服务端同步过来的。
@@ -109,17 +132,17 @@ public final class WeaponOverrides {
     @Nullable
     private static String typeOf(ResourceLocation id, @Nullable Item item) {
         String key = id.toString();
-        if (excluded.contains(key) || inAny(item, excludedTags)) {
+        if (excluded.contains(key) || inAny(key, item, excludedTags)) {
             return null;
         }
         String type = extra.get(key);
         if (type == null) {
-            type = byTag(item, extraTags);
+            type = byRule(key, item, extraTags);
         }
         if (type == null) {
             type = BUILT_IN.get(key);
         }
-        return type != null ? type : byTag(item, BUILT_IN_TAGS);
+        return type != null ? type : byRule(key, item, BUILT_IN_TAGS);
     }
 
     /**
@@ -132,36 +155,32 @@ public final class WeaponOverrides {
         if (id == null) {
             return false;
         }
-        if (excluded.contains(id.toString())) {
+        String key = id.toString();
+        if (excluded.contains(key)) {
             return true;
         }
         // 传进来的不一定是物品 id（拔刀剑是刀名、法术是法术 id），查不到物品就只按 id 比
-        return !excludedTags.isEmpty() && inAny(BuiltInRegistries.ITEM.getOptional(id).orElse(null), excludedTags);
+        return !excludedTags.isEmpty() && inAny(key, BuiltInRegistries.ITEM.getOptional(id).orElse(null), excludedTags);
     }
 
     public static boolean isExcluded(Item item) {
-        return excluded.contains(BuiltInRegistries.ITEM.getKey(item).toString()) || inAny(item, excludedTags);
+        String key = BuiltInRegistries.ITEM.getKey(item).toString();
+        return excluded.contains(key) || inAny(key, item, excludedTags);
     }
 
     @Nullable
-    private static String byTag(@Nullable Item item, List<TagRule> rules) {
-        if (item == null) {
-            return null;
-        }
-        for (TagRule rule : rules) {
-            if (item.builtInRegistryHolder().is(rule.tag())) {
+    private static String byRule(String id, @Nullable Item item, List<Rule> rules) {
+        for (Rule rule : rules) {
+            if (rule.matches(id, item)) {
                 return rule.type();
             }
         }
         return null;
     }
 
-    private static boolean inAny(@Nullable Item item, List<TagKey<Item>> tags) {
-        if (item == null) {
-            return false;
-        }
-        for (TagKey<Item> tag : tags) {
-            if (item.builtInRegistryHolder().is(tag)) {
+    private static boolean inAny(String id, @Nullable Item item, List<Rule> rules) {
+        for (Rule rule : rules) {
+            if (rule.matches(id, item)) {
                 return true;
             }
         }
@@ -218,7 +237,7 @@ public final class WeaponOverrides {
      */
     public static boolean apply(List<String> extraEntries, List<String> excludedEntries) {
         Map<String, String> parsed = new HashMap<>();
-        List<TagRule> parsedTags = new ArrayList<>();
+        List<Rule> parsedTags = new ArrayList<>();
         for (String entry : extraEntries) {
             if (entry == null || entry.isBlank()) {
                 continue;
@@ -235,7 +254,19 @@ public final class WeaponOverrides {
                     AmMod.LOGGER.warn("[albionmastery] extraWeapons 里的类型无法识别（只能是 {}），已跳过：{}",
                             VALID, entry);
                 } else {
-                    parsedTags.add(new TagRule(tag, type));
+                    parsedTags.add(new Rule(tag, null, type));
+                }
+                continue;
+            }
+            if (rawId.indexOf('*') >= 0) {
+                Pattern pattern = globOf(rawId);
+                if (pattern == null) {
+                    AmMod.LOGGER.warn("[albionmastery] extraWeapons 里的通配写法不合法，已跳过：{}", entry);
+                } else if (!VALID.contains(type)) {
+                    AmMod.LOGGER.warn("[albionmastery] extraWeapons 里的类型无法识别（只能是 {}），已跳过：{}",
+                            VALID, entry);
+                } else {
+                    parsedTags.add(new Rule(null, pattern, type));
                 }
                 continue;
             }
@@ -256,7 +287,7 @@ public final class WeaponOverrides {
             parsed.put(id, type);
         }
         Set<String> dropped = new HashSet<>();
-        List<TagKey<Item>> droppedTags = new ArrayList<>();
+        List<Rule> droppedTags = new ArrayList<>();
         for (String entry : excludedEntries) {
             if (entry == null || entry.isBlank()) {
                 continue;
@@ -267,7 +298,16 @@ public final class WeaponOverrides {
                 if (tag == null) {
                     AmMod.LOGGER.warn("[albionmastery] notWeapons 里的标签不合法，已跳过：{}", entry);
                 } else {
-                    droppedTags.add(tag);
+                    droppedTags.add(new Rule(tag, null, ""));
+                }
+                continue;
+            }
+            if (raw.indexOf('*') >= 0) {
+                Pattern pattern = globOf(raw);
+                if (pattern == null) {
+                    AmMod.LOGGER.warn("[albionmastery] notWeapons 里的通配写法不合法，已跳过：{}", entry);
+                } else {
+                    droppedTags.add(new Rule(null, pattern, ""));
                 }
                 continue;
             }
@@ -294,6 +334,37 @@ public final class WeaponOverrides {
     private static TagKey<Item> tagOf(String raw) {
         ResourceLocation id = ResourceLocation.tryParse(raw.substring(1).trim().toLowerCase(Locale.ROOT));
         return id == null ? null : TagKey.create(Registries.ITEM, id);
+    }
+
+    /**
+     * 把 {@code examplemod:*_greatsword} 这类写法转成正则；{@code *} 匹配任意长度，
+     * 没写命名空间时匹配所有命名空间。
+     *
+     * @param raw 原始文本
+     * @return 正则；含注册名不允许的字符时返回 null
+     */
+    @Nullable
+    static Pattern globOf(String raw) {
+        String text = raw.trim().toLowerCase(Locale.ROOT);
+        if (text.indexOf(':') < 0) {
+            text = "*:" + text;
+        }
+        if (text.indexOf(':') != text.lastIndexOf(':') || !text.matches("[a-z0-9_.\\-/:*]+")) {
+            return null;
+        }
+        StringBuilder regex = new StringBuilder();
+        int start = 0;
+        for (int star = text.indexOf('*'); star >= 0; star = text.indexOf('*', start)) {
+            if (star > start) {
+                regex.append(Pattern.quote(text.substring(start, star)));
+            }
+            regex.append(".*");
+            start = star + 1;
+        }
+        if (start < text.length()) {
+            regex.append(Pattern.quote(text.substring(start)));
+        }
+        return Pattern.compile(regex.toString());
     }
 
     /**
@@ -367,12 +438,12 @@ public final class WeaponOverrides {
         return Map.copyOf(map);
     }
 
-    private static List<TagRule> buildBuiltInTags() {
-        List<TagRule> rules = new ArrayList<>();
+    private static List<Rule> buildBuiltInTags() {
+        List<Rule> rules = new ArrayList<>();
         // Jerotes 系列的匕首、锤、连枷、矛、长枪、钳、镰不继承剑斧，它按类型打了自己的标签，附属也往里加
         for (String path : new String[]{"daggers", "hammers", "flails", "maces", "spears", "pikes", "pincers",
                 "scythes"}) {
-            rules.add(new TagRule(TagKey.create(Registries.ITEM, new ResourceLocation("jerotes", path)), OTHER));
+            rules.add(new Rule(TagKey.create(Registries.ITEM, new ResourceLocation("jerotes", path)), null, OTHER));
         }
         return List.copyOf(rules);
     }
