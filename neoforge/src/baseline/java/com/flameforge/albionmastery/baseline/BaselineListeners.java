@@ -15,10 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * 游戏总线和本模组总线上属于本模组的监听，按事件类分组，组内照总线实际的调用先后（含优先级分段）。
- * 专用服上只登记了服务端这一侧。
- */
+// 组内照总线实际的调用先后，含优先级分段；专用服上只登记了服务端这一侧
 final class BaselineListeners {
 
     private static final Pattern LAMBDA = Pattern.compile("\\$\\$Lambda\\$?[0-9]*(/0x[0-9a-f]+)?");
@@ -46,7 +43,6 @@ final class BaselineListeners {
         return out;
     }
 
-    /** 游戏总线上本模组在这个事件类上的监听，照调用先后。 */
     static List<Own> forEvent(Class<?> type) throws ReflectiveOperationException {
         return collect(NeoForge.EVENT_BUS).stream().filter(o -> o.type() == type).toList();
     }

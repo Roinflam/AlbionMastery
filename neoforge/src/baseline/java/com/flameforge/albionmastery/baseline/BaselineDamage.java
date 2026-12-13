@@ -57,17 +57,8 @@ import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Function;
 
-/**
- * 解析表和伤害归属表。
- *
- * <p>解析表：武器目录里每件武器造出的物品、再加几件原版物品，各自 resolve / resolveAll 的结果。
- *
- * <p>伤害归属表：伤害类型 × 直接实体 × 主手来源，每格先记 {@code DamageAttribution.weaponFor} 的结果，
- * 再把本模组在 {@code LivingHurtEvent} 上的监听逐个单独调一次（每次重置玩家数据、同一份 10 点伤害），
- * 记它改没改伤害、给哪件武器发了经验；最后整条链按总线次序一起调一次。主手武器、箭上记的武器
- * 事先设到 20 级，让加成看得出来。近战那几行在调用前先发一次本模组的 AttackEntityEvent，
- * 「余伤」那一行不发（模拟横扫扫到的旁边目标）。
- */
+// 「余伤」那一行不发 AttackEntityEvent，模拟横扫扫到的旁边目标；其余近战行调用前先发一次
+// 主手武器和箭上记的武器事先设到 20 级，让加成看得出来
 final class BaselineDamage {
 
     private static final float AMOUNT = 10.0F;
@@ -92,7 +83,6 @@ final class BaselineDamage {
         return out;
     }
 
-    /** 同一批样本，近战按刀包拆分开、关各解析一次（解析表只用服务端当前的配置）。 */
     static List<String> resolveSplitTable(MinecraftServer server) {
         List<ItemStack> samples = new ArrayList<>(vanillaStacks());
         for (WeaponCatalog.Entry e : WeaponCatalog.all(server)) {
@@ -147,7 +137,6 @@ final class BaselineDamage {
         return withHitXp(() -> damageRows(server, kinds()));
     }
 
-    /** 主表之外的几种伤害：TACZ 子弹的爆炸、没记武器的箭、铁枪的实体。 */
     static List<String> damageExtTable(MinecraftServer server) throws Exception {
         return withHitXp(() -> damageRows(server, extKinds()));
     }
@@ -225,7 +214,6 @@ final class BaselineDamage {
 
     private static final List<String> VERDICT = new ArrayList<>();
 
-    /** 每一行的裁决：特化认的武器归哪个来源、哪些来源的战斗处理器会动。只有 S1b 之后的代码导得出。 */
     static List<String> verdictTable() {
         List<String> out = new ArrayList<>();
         out.add("# row: kind | hand | attribution provider=weapon | handledBy[...]");
@@ -306,7 +294,6 @@ final class BaselineDamage {
         hands.add(new Hand("trident", new ItemStack(Items.TRIDENT)));
         hands.add(new Hand("bow", new ItemStack(Items.BOW)));
         hands.add(new Hand("crossbow", new ItemStack(Items.CROSSBOW)));
-        // 每个非原版来源取武器目录里第一件能造出来的
         Map<String, ItemStack> firstBySource = new LinkedHashMap<>();
         for (WeaponCatalog.Entry e : WeaponCatalog.all(server)) {
             String provider = e.weapon().providerId();
@@ -461,7 +448,6 @@ final class BaselineDamage {
                         f.set(bullet, gunId);
                         return;
                     } catch (IllegalAccessException ignored) {
-                        // 找下一个
                     }
                 }
             }

@@ -29,7 +29,6 @@ public final class FabricPlatformAttributes implements PlatformAttributes {
         }
     }
 
-    // 只有玩家会有特化，和 NeoForge 版一样只加给玩家
     public static void addToPlayer(AttributeSupplier.Builder builder) {
         register();
         for (SpecVisualAttributes.Entry entry : SpecVisualAttributes.ALL) {

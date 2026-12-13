@@ -18,11 +18,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 import javax.annotation.Nullable;
 
-/**
- * 按特化缩放武器的耐久消耗。原版只有带 ServerPlayer 的那个重载里调 processDurabilityChange，
- * 另一个重载把非玩家实体换成 null 再转进来，所以怪物扣耐久时拿不到实体，只对玩家生效。
- * 倍率带小数时按概率取整：每刀扣 1 点、倍率 0.6 时四舍五入永远是 1。
- */
+// 原版只有带 ServerPlayer 的那个重载里调 processDurabilityChange，另一个重载把非玩家实体换成 null 再转进来，所以怪物扣耐久时拿不到实体，只对玩家生效
+// 倍率带小数时按概率取整：每刀扣 1 点、倍率 0.6 时四舍五入永远是 1
 @Mixin(ItemStack.class)
 public abstract class ItemStackDurabilityMixin {
 

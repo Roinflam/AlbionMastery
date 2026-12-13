@@ -11,10 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 「装了但不支持」的来源：启动时日志各写一行，有管理员权限的玩家进服时在聊天栏提示一次。
- * 平台在玩家登录时调 {@link #onLogin}、停服后调 {@link #clear}。
- */
+// 平台在玩家登录时调 onLogin，停服后调 clear
 public final class SourceGateNotice {
 
     private static final Set<UUID> NOTIFIED = ConcurrentHashMap.newKeySet();
@@ -22,9 +19,7 @@ public final class SourceGateNotice {
     private SourceGateNotice() {
     }
 
-    /**
-     * 启动日志。返回有没有「装了但不支持」的来源，没有的话平台不用挂登录提示。
-     */
+    // 没有「装了但不支持」的来源时返回 false，平台就不用挂登录提示
     public static boolean logUnsupported() {
         List<SourceStatus> unsupported = SourceGate.unsupported();
         String platform = SourceGate.platform();

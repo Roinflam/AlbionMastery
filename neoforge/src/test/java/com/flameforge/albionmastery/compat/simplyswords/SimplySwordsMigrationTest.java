@@ -98,10 +98,6 @@ class SimplySwordsMigrationTest {
         return tag;
     }
 
-    /**
-     * 样例存档：剑类里三件满级简易刀剑武器 + 一件满级铁剑，类型 30 级，突破点 3 + 4 = 7 全部花掉；
-     * 斧类一件满级巨斧；细剑两边都有记录；武士刀上配了独立特化；另有一件别的模组的武士刀不该被搬。
-     */
     private MasteryData sample() {
         long max = weaponMax();
         CompoundTag root = new CompoundTag();
@@ -179,7 +175,6 @@ class SimplySwordsMigrationTest {
         SimplySwordsMigration.Result first = SimplySwordsMigration.migrate(data, snapshot, TYPE_OF, "sample");
         CompoundTag afterFirst = data.serializeNBT();
 
-        // 单件
         assertEquals(5, first.moves().size());
         for (String id : List.of("iron_katana", "iron_longsword", "watcher_claymore", "iron_greataxe", "iron_rapier")) {
             assertEquals(0L, data.getWeaponXp(vm("simplyswords:" + id)), id);
@@ -194,7 +189,6 @@ class SimplySwordsMigrationTest {
         assertEquals(max / 5, data.getWeaponXp(vm("othermod:fancy_katana")));
         assertEquals(max / 4, data.getWeaponXp(vm("minecraft:diamond_axe")));
 
-        // 类型层、来源层：新来源加上搬来的，原版近战不扣
         assertEquals(typeXpFor(30), data.getTypeXp(SWORD));
         assertEquals(typeXpFor(5), data.getTypeXp(AXE));
         assertEquals(typeXpFor(2) + max / 3, data.getTypeXp(WeaponKeys.typeKey(SS, "rapier")));
@@ -213,7 +207,6 @@ class SimplySwordsMigrationTest {
         assertEquals(TEMPERED, data.getSpecialization(SWORD, 1));
         assertNull(data.getSpecialization(SWORD, 2));
 
-        // 特化：武士刀的独立配置取消，铁剑的留着；特化等级（改装点）不动
         assertEquals(java.util.Set.of(vm("simplyswords:iron_katana")), first.clearedOverrides());
         assertFalse(data.hasWeaponOverride(vm("simplyswords:iron_katana")));
         assertFalse(data.hasWeaponOverride(ss("simplyswords:iron_katana")));
@@ -232,13 +225,11 @@ class SimplySwordsMigrationTest {
         assertTrue(ironSwordAfter < ironSwordBefore);
         int vmModAfter = SpecPoints.modPointsAvailable(data, VM, snapshot);
 
-        // 再跑一遍：什么都不变
         SimplySwordsMigration.Result second = SimplySwordsMigration.migrate(data, snapshot, TYPE_OF, "sample");
         assertFalse(second.changed());
         assertFalse(second.needsNotice());
         assertEquals(afterFirst, data.serializeNBT());
 
-        // 再从同一份存档重新读一次跑两遍，结果和第一次一样
         MasteryData again = sample();
         SimplySwordsMigration.migrate(again, snapshot, TYPE_OF, "sample");
         SimplySwordsMigration.migrate(again, snapshot, TYPE_OF, "sample");
@@ -363,7 +354,6 @@ class SimplySwordsMigrationTest {
         data.deserializeNBT(root);
         data.recomputeLevels(snapshot.weaponCurve(), snapshot.typeCurve(), snapshot.overallCurve());
 
-        // 枪械来源把段位给的改装点全部花掉
         String tacz = WeaponKeys.PROVIDER_TACZ_GUN;
         int budget = SpecPoints.modPointsTotal(data, tacz, snapshot);
         assertTrue(budget > 0);

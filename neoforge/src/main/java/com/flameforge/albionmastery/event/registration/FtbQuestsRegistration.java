@@ -11,7 +11,7 @@ public final class FtbQuestsRegistration {
     }
 
     public static void register(IEventBus modBus) {
-        // recheck 自己判 LOADED，没启用时是空操作，和以前直接调一样
+        // recheck 自己判 LOADED，没启用时是空操作
         MasteryRankTracker.setQuestRechecker(FtbQuestsCompat::recheck);
         FtbQuestsNeoForge.init(modBus);
     }

@@ -68,7 +68,6 @@ class SlashBladeGateTest {
         // 1.4.x 跟的是 1.20.1 的上游，刀状态的取法对不上
         install("1.21.1-1.4.5-Resharped-1.9.65", true, "fabric");
         assertEquals(SourceStatus.Reason.OUT_OF_RANGE, SourceGate.status(SourceGateRules.SLASHBLADE).reason());
-        // NeoForge 上的区间不受 Fabric 那条影响
         install("2.0.2-1.21.1", true, "neoforge");
         assertEquals(SourceRule.DEFAULT_TIER, SourceGate.tier(SourceGateRules.SLASHBLADE));
     }

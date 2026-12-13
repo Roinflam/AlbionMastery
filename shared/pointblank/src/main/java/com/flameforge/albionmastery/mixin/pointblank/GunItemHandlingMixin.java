@@ -13,12 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 换弹、掏枪、散布、弹匣按特化缩放。只挂 1.9.6～2.2.0 三个平台描述符都一样的成员。
- *
- * <p>换弹、掏枪的时长只在客户端的枪状态机里取（毫秒，换弹每个阶段各取一次）；散布两端都取，
- * 服务端按同一个种子复算弹道，两边乘的是同一个倍率。弹匣没有持枪人，换弹的两个入口带着玩家，进出之间记下来。
- */
+// 只挂 1.9.6～2.2.0 三个平台描述符都一样的成员
+// 换弹、掏枪的时长只在客户端枪状态机里取；散布两端都取，服务端按同一个种子复算弹道，两边要乘同一个倍率；弹匣没有持枪人，换弹的两个入口带着玩家，进出之间记下来
 @Mixin(GunItem.class)
 public abstract class GunItemHandlingMixin {
 

@@ -34,7 +34,6 @@ public final class NeoForgePlatformAttributes implements PlatformAttributes {
         REGISTRY.register(modBus);
     }
 
-    // 只有玩家会有特化，别的生物不加
     public static void onAttributeModification(EntityAttributeModificationEvent event) {
         for (SpecVisualAttributes.Entry entry : SpecVisualAttributes.ALL) {
             event.add(EntityType.PLAYER, entry.get());

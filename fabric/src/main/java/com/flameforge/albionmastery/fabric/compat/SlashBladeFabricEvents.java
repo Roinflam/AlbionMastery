@@ -11,10 +11,8 @@ import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 
-/**
- * 拔刀剑（SlashBlade: Refabricated）在 Fabric 上的入口，算数在 {@link SlashBladeCombat}。
- * Fabric 闸门只放行跟上游 1.9 以后的版本，拔刀技只听 PERFORM_SLASH_ART。
- */
+// Fabric 闸门只放行跟上游 1.9 以后的版本
+// 拔刀技只听 PERFORM_SLASH_ART
 final class SlashBladeFabricEvents {
 
     private SlashBladeFabricEvents() {

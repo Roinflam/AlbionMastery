@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// 只有玩家会有特化，和 Forge 版一样只加给玩家
 @Mixin(Player.class)
 public abstract class PlayerAttributesMixin {
 

@@ -12,10 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 
-/**
- * 法术伤害的倍率，乘在 {@code SpellImpacts} 交给 {@code target.hurt} 的数值上，相当于法术本身打得更重，
- * 护甲照常减。和近战同一套：专精加成 × 特化伤害 × 条件倍率 × 暴击 × 连击。法术不发命中经验，只拿击杀经验。
- */
+// 乘在 SpellImpacts 交给 target.hurt 的数值上，护甲照常减
+// 法术不发命中经验，只拿击杀经验
 public final class SpellEngineDamage {
 
     private SpellEngineDamage() {

@@ -5,50 +5,33 @@ import net.minecraft.network.FriendlyByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 特化的养成规则：几个槽、每个槽的门槛、每级系数和价格、点数怎么来、段位减免、退点冷却。
- *
- * <p>和特化数值一样以服务端配置为准，跟着配置快照一起下发，客户端界面上显示的门槛、点数、每级数值
- * 和服务端实际判定用的是同一份数。
- *
- * <p>槽位按「普通、突破、普通、突破」排：奇数槽装普通版，偶数槽装突破版。
- * 只开一个槽时没有突破槽，这个槽直接用特化当前最强的那一版（突破过就用突破版）。
- */
+// 和特化数值一样跟着配置快照下发，客户端界面显示的门槛、点数和服务端判定用同一份数；
+// 槽位按普通、突破、普通、突破排，只开一个槽时没有突破槽，直接用特化当前最强的一版
 public final class SpecRules {
 
-    /** 普通版 / 突破版最多分几级。 */
     public static final int MAX_LEVELS = 10;
 
     public final int slotCount;
-    /** 槽 1：武器要到等级上限的百分之几。 */
     public final int slot1WeaponPercent;
-    /** 槽 2（突破）：类型要到等级上限的百分之几。 */
     public final int slot2TypePercent;
-    /** 槽 3（普通）：来源要到等级上限的百分之几。 */
     public final int slot3SourcePercent;
-    /** 槽 4（突破）：类型要到等级上限的百分之几。 */
     public final int slot4TypePercent;
-    /** 类型到这个进度后，类型下所有武器跳过槽 1 的武器门槛；0 表示不豁免。 */
     public final int typeBypassPercent;
     private final double[] normalScale;
     private final double[] breakthroughScale;
     private final int[] normalCost;
     private final int[] breakthroughCost;
-    /** 来源满级时给多少改装点（按等级线性给，向下取整）。 */
     public final int modPointsAtMaxSource;
-    /** 类型满级时给多少突破点。 */
     public final int breakthroughPointsAtMaxType;
     public final int rankModPointStart;
     public final int rankModPointEvery;
     public final int rankModPointMax;
-    /** 类型里每有一把满级武器加几个突破点。 */
     public final int maxedWeaponBreakthroughPoint;
     public final int maxedWeaponBreakthroughPointMax;
     public final int rankReductionStart;
     public final int rankReductionEvery;
     public final int rankReductionPercentPerStep;
     public final int rankReductionMaxPercent;
-    /** 段位减免要求这把武器所在的类型里已经有几把满级武器。 */
     public final int rankReductionMaxedWeaponsInType;
     public final int respecCooldownSeconds;
 
@@ -89,43 +72,21 @@ public final class SpecRules {
     public static final double[] DEFAULT_NORMAL_SCALE = {0.2D, 0.35D, 0.5D, 0.65D, 0.8D};
     public static final double[] DEFAULT_BREAKTHROUGH_SCALE = {0.88D, 0.96D, 1.04D, 1.12D, 1.2D};
 
-    /**
-     * @return 默认规则（配置还没加载、或者老服务端没下发时用）
-     */
+    // 配置还没加载、或老服务端没下发时用
     public static SpecRules createDefault() {
         return new SpecRules(4, 100, 70, 40, 100, 100,
                 DEFAULT_NORMAL_SCALE, DEFAULT_BREAKTHROUGH_SCALE, new int[]{1, 1, 1, 1, 1}, new int[]{1, 1, 1, 1, 1},
                 20, 10, 3, 3, 10, 1, 5, 3, 2, 5, 50, 1, 86400);
     }
 
-    // 槽位
-
-    /**
-     * 这个槽装的是不是突破版。只开一个槽时没有突破槽。
-     *
-     * @param slot 槽位
-     * @return 偶数槽且槽数大于 1 时为 true
-     */
     public boolean isBreakthroughSlot(int slot) {
         return this.slotCount > 1 && slot % 2 == 0;
     }
 
-    /**
-     * 只开一个槽：唯一的槽用特化当前最强的一版。
-     *
-     * @return 槽数为 1 时为 true
-     */
     public boolean singleSlot() {
         return this.slotCount == 1;
     }
 
-    /**
-     * 按「等级上限的百分比」算出实际等级。
-     *
-     * @param percent  百分比
-     * @param maxLevel 等级上限
-     * @return 等级；百分比为 0 时返回 0（不设门槛）
-     */
     public static int levelOf(int percent, int maxLevel) {
         if (percent <= 0) {
             return 0;
@@ -133,22 +94,14 @@ public final class SpecRules {
         return Math.max(1, (int) Math.ceil(maxLevel * percent / 100.0D));
     }
 
-    // 等级、系数、价格
-
-    /** @return 普通版最高几级 */
     public int normalMax() {
         return this.normalScale.length;
     }
 
-    /** @return 突破版最高几级 */
     public int breakthroughMax() {
         return this.breakthroughScale.length;
     }
 
-    /**
-     * @param level 普通版等级，1 起
-     * @return 这一级的系数；0 级返回 0
-     */
     public double normalScale(int level) {
         if (level <= 0) {
             return 0.0D;
@@ -156,10 +109,6 @@ public final class SpecRules {
         return this.normalScale[Math.min(level, this.normalScale.length) - 1];
     }
 
-    /**
-     * @param star 突破等级，1 起
-     * @return 这一级的系数；0 级返回 0
-     */
     public double breakthroughScale(int star) {
         if (star <= 0) {
             return 0.0D;
@@ -167,26 +116,14 @@ public final class SpecRules {
         return this.breakthroughScale[Math.min(star, this.breakthroughScale.length) - 1];
     }
 
-    /**
-     * @param level 要升到的普通版等级，1 起
-     * @return 升这一级要几个改装点
-     */
     public int normalCost(int level) {
         return level <= 0 || level > this.normalCost.length ? 0 : this.normalCost[level - 1];
     }
 
-    /**
-     * @param star 要升到的突破等级，1 起
-     * @return 升这一级要几个突破点
-     */
     public int breakthroughCost(int star) {
         return star <= 0 || star > this.breakthroughCost.length ? 0 : this.breakthroughCost[star - 1];
     }
 
-    /**
-     * @param level 普通版等级
-     * @return 升到这一级一共花了几个改装点
-     */
     public int normalSpent(int level) {
         int sum = 0;
         for (int i = 1; i <= Math.min(level, this.normalCost.length); i++) {
@@ -195,10 +132,6 @@ public final class SpecRules {
         return sum;
     }
 
-    /**
-     * @param star 突破等级
-     * @return 突破到这一级一共花了几个突破点
-     */
     public int breakthroughSpent(int star) {
         int sum = 0;
         for (int i = 1; i <= Math.min(star, this.breakthroughCost.length); i++) {
@@ -207,32 +140,19 @@ public final class SpecRules {
         return sum;
     }
 
-    /** @return 普通版每级系数的副本 */
     public double[] normalScales() {
         return this.normalScale.clone();
     }
 
-    /** @return 突破版每级系数的副本 */
     public double[] breakthroughScales() {
         return this.breakthroughScale.clone();
     }
 
-    // 点数和段位
-
-    /**
-     * @param sourceLevel 来源等级
-     * @param maxLevel    等级上限
-     * @return 来源等级给的改装点
-     */
     public int modPointsFromLevel(int sourceLevel, int maxLevel) {
         return (int) ((long) Math.max(0, Math.min(sourceLevel, maxLevel)) * this.modPointsAtMaxSource
                 / Math.max(1, maxLevel));
     }
 
-    /**
-     * @param rank 段位
-     * @return 段位给每个来源加的改装点
-     */
     public int modPointsFromRank(int rank) {
         if (rank < this.rankModPointStart || this.rankModPointMax <= 0) {
             return 0;
@@ -241,32 +161,17 @@ public final class SpecRules {
         return (int) Math.min(this.rankModPointMax, steps);
     }
 
-    /**
-     * @param typeLevel 类型等级
-     * @param maxLevel  等级上限
-     * @return 类型等级给的突破点
-     */
     public int breakthroughPointsFromLevel(int typeLevel, int maxLevel) {
         return (int) ((long) Math.max(0, Math.min(typeLevel, maxLevel)) * this.breakthroughPointsAtMaxType
                 / Math.max(1, maxLevel));
     }
 
-    /**
-     * @param maxedWeapons 类型里的满级武器数
-     * @return 满级武器给的突破点
-     */
     public int breakthroughPointsFromMaxed(int maxedWeapons) {
         long points = (long) Math.max(0, maxedWeapons) * this.maxedWeaponBreakthroughPoint;
         return (int) Math.min(this.maxedWeaponBreakthroughPointMax, points);
     }
 
-    /**
-     * 段位能把槽 1 的武器门槛减掉几级（没算「类型里要有几把满级武器」这条，那条看玩家数据）。
-     *
-     * @param rank     段位
-     * @param maxLevel 等级上限
-     * @return 减几级
-     */
+    // 不含「类型里要有几把满级武器」这条，那条看玩家数据
     public int rankReductionLevels(int rank, int maxLevel) {
         if (rank < this.rankReductionStart || this.rankReductionPercentPerStep <= 0) {
             return 0;
@@ -275,8 +180,6 @@ public final class SpecRules {
         long percent = Math.min(this.rankReductionMaxPercent, steps * this.rankReductionPercentPerStep);
         return (int) (maxLevel * percent / 100L);
     }
-
-    // 网络
 
     public void write(FriendlyByteBuf buf) {
         buf.writeVarInt(this.slotCount);
@@ -352,14 +255,6 @@ public final class SpecRules {
         return values;
     }
 
-    // 配置文本解析
-
-    /**
-     * 把「0.2, 0.35, 0.5」这种配置文本读成系数表。读不出来的项跳过；一项都读不出来时返回 null。
-     *
-     * @param text 配置文本
-     * @return 系数表
-     */
     public static double[] parseScale(String text) {
         List<Double> values = new ArrayList<>();
         if (text != null) {
@@ -387,12 +282,6 @@ public final class SpecRules {
         return out;
     }
 
-    /**
-     * 把「1, 1, 2」这种配置文本读成价格表。
-     *
-     * @param text 配置文本
-     * @return 价格表；一项都读不出来时返回 null
-     */
     public static int[] parseCost(String text) {
         double[] values = parseScale(text);
         if (values == null) {
@@ -405,12 +294,6 @@ public final class SpecRules {
         return out;
     }
 
-    /**
-     * 配置文本能不能读成至少一项（配置校验用）。
-     *
-     * @param value 配置值
-     * @return 能读出来返回 true
-     */
     public static boolean validList(Object value) {
         return value instanceof String text && parseScale(text) != null;
     }
@@ -428,9 +311,7 @@ public final class SpecRules {
         return out;
     }
 
-    /**
-     * 价格表和系数表一样长：短了用最后一项补，长了截掉。最低 0（白送）。
-     */
+    // 短了用最后一项补，长了截掉；最低 0，即白送
     private static int[] sanitizeCost(int[] values, int length) {
         int[] out = new int[length];
         for (int i = 0; i < length; i++) {

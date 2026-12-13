@@ -8,10 +8,7 @@ import javax.annotation.Nullable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * 闸门的 NeoForge 实现。只用 {@link LoadingModList#get()}，Mixin 插件阶段和模组构造阶段都能用，
- * 两边看到的是同一份模组清单，判断结果一致。
- */
+// 只用 LoadingModList.get()，Mixin 插件阶段和模组构造阶段都能用，两边看到的是同一份模组清单
 public final class SourceGateNeoForge implements SourceEnvironment {
 
     public static final SourceGateNeoForge INSTANCE = new SourceGateNeoForge();

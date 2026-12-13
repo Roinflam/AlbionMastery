@@ -15,9 +15,6 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 新生魔艺的客户端来源：把注册表里所有启用的符文列成节点，图标就是符文物品。
- */
 public final class ArsNouveauProvider implements IWeaponProvider {
 
     public static final ArsNouveauProvider INSTANCE = new ArsNouveauProvider();
@@ -60,7 +57,6 @@ public final class ArsNouveauProvider implements IWeaponProvider {
             }
             ResourceLocation id = entry.getKey();
             ItemStack icon = part.getGlyph() == null ? ItemStack.EMPTY : new ItemStack(part.getGlyph());
-            // 符文物品的名字就是符文的名字，直接用，省得猜它的语言键
             Component name = icon.isEmpty() ? Component.literal(part.getName()) : icon.getHoverName();
             String type = ArsNouveauSupport.typeOf(part);
             out.add(new WeaponEntry(
@@ -78,7 +74,7 @@ public final class ArsNouveauProvider implements IWeaponProvider {
 
     @Override
     public Component typeName(String type) {
-        // 形态 / 增幅 / 其它三类是本模组自己定的，走自己的语言键；学派也允许用语言键覆盖
+        // 形态 / 增幅 / 其它三类是本模组自己定的，学派名也允许用语言键覆盖
         String key = "albionmastery.type." + providerId() + "." + type;
         if (I18n.exists(key)) {
             return Component.translatable(key);

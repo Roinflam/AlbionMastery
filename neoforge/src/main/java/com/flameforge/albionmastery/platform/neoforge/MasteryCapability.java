@@ -13,27 +13,14 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
-/**
- * 玩家专精数据挂在玩家实体上的方式。
- *
- * <p>1.21.1 没有实体 Capability，改用 NeoForge 的数据附件；类名沿用 1.20.1，两个分支里取数据的入口
- * 都是 {@code MasteryHelper.get(Player)}。
- *
- * <ul>
- *     <li>存档位置：{@code neoforge:attachments} 下的 {@code albionmastery:mastery}，内容是
- *     {@link MasteryData#serializeNBT()} 的根，和 1.20.1 {@code ForgeCaps} 下同名键里的一字不差；</li>
- *     <li>第一次 {@code getData} 时自动建一份空数据；</li>
- *     <li>死亡重生、出末地时由 NeoForge 整份复制（{@code copyOnDeath}），复制走 {@link MasteryData#copyFrom}：
- *     默认的「写出再读回」会丢掉不进存档的瞬态标记，而且读回不重算等级，到下一次全量同步之前等级全是 0。</li>
- * </ul>
- */
+// 1.21.1 没有实体 Capability，改用数据附件，类名沿用 1.20.1
+// 存档键是 neoforge:attachments 下的 albionmastery:mastery，内容和 1.20.1 ForgeCaps 下同名键一字不差；死亡重生、出末地走 MasteryData#copyFrom：默认的写出再读回会丢掉瞬态标记，且读回不重算等级，到下一次全量同步之前等级全是 0
 public final class MasteryCapability {
 
-    /** 附件注册表。 */
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AmMod.MOD_ID);
 
-    /** 玩家专精数据。注册名 {@code mastery}，也就是存档里的键 {@code albionmastery:mastery}。 */
+    // 注册名同时是存档里的键 albionmastery:mastery
     public static final Supplier<AttachmentType<MasteryData>> MASTERY = ATTACHMENTS.register("mastery",
             () -> AttachmentType.builder(MasteryData::new)
                     // 不用 serializable(...)：它要 MasteryData 实现带 HolderLookup.Provider 参数的 INBTSerializable，
@@ -63,11 +50,6 @@ public final class MasteryCapability {
     private MasteryCapability() {
     }
 
-    /**
-     * 把附件注册表挂到本模组的事件总线上。模组构造时调用。
-     *
-     * @param modBus 本模组的事件总线
-     */
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
     }

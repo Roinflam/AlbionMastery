@@ -13,9 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 玩家的攻击前和受伤两段。{@code Player.actuallyHurt} 不调 super，局部变量的序号同 {@link LivingEntityHooksMixin}。
- */
+// 局部变量序号同 LivingEntityHooksMixin
 @Mixin(Player.class)
 public abstract class PlayerHooksMixin {
 

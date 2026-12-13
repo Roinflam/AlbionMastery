@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** 弹药 HUD 的弹匣上限，非官方移植 1.1.6 / 1.1.8 的 {@code handleCacheCount} 比 1.2 多一个 {@code boolean}。 */
+// 非官方移植 1.1.6 / 1.1.8 的 handleCacheCount 比 1.2 多一个 boolean 参数
 @Mixin(GunHudOverlay.class)
 public abstract class GunHudAmmoMixinPort {
 

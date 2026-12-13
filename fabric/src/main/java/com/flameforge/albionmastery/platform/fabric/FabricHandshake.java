@@ -18,10 +18,8 @@ import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 
 import java.util.function.Consumer;
 
-/**
- * 配置阶段的协议号核对。NeoForge 按登记的版本串自动核对，Fabric 没有这一步，没装本模组的客户端也进得来，
- * 所以服务端排一个配置任务：发自己的协议号，等客户端回同一个数才放行；没登记握手包（没装）或对不上就断开。
- */
+// NeoForge 按登记的版本串自动核对，Fabric 没有这一步，没装本模组的客户端也进得来
+// 所以服务端排一个配置任务：发自己的协议号，等客户端回同一个数才放行；没登记握手包（没装）或对不上就断开
 public final class FabricHandshake {
 
     // 协议号只有几个字符，读的时候卡上限，畸形包不至于让服务端分配大缓冲

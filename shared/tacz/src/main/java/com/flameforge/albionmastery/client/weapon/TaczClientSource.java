@@ -4,7 +4,7 @@ import com.flameforge.albionmastery.client.ReloadAnimSync;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.source.ClientSourceAdapter;
 
-/** TACZ 的客户端清单。登记处只引用 {@link #create}，专用服上不会加载到客户端的类。 */
+// 登记处只引用 create，专用服上不会加载到客户端的类
 public final class TaczClientSource {
 
     private TaczClientSource() {

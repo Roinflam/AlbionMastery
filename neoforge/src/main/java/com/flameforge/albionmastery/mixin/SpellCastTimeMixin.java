@@ -13,21 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import io.redspace.ironsspellbooks.api.spells.CastType;
 
-/**
- * 铁魔法施法时间（前摇）按特化缩放。
- *
- * <p>补的是什么：{@code AbstractSpell.getEffectiveCastTime(等级, 施法者)} 是最终的吟唱 / 前摇时长，
- * 施法者身上的施法速度属性已经算在里面了。在返回值上再乘特化倍率。两端都会调（客户端做进度条，
- * 服务端做判定），各按各的数据算。只对玩家生效。
- */
+// getEffectiveCastTime 是最终的吟唱 / 前摇时长（施法速度属性已算在里面），在返回值上再乘特化倍率；两端都会调（客户端做进度条，服务端做判定），各按各的数据算，只对玩家生效
 @Mixin(value = AbstractSpell.class, remap = false)
 public abstract class SpellCastTimeMixin {
 
-    /**
-     * @param spellLevel   法术等级
-     * @param caster       施法者
-     * @param callbackInfo 携带原始施法时间（tick）的回调
-     */
     @Inject(method = "getEffectiveCastTime(ILnet/minecraft/world/entity/LivingEntity;)I", at = @At("RETURN"),
             cancellable = true, require = 0, expect = 1)
     private void albionmastery$scaleCastTime(int spellLevel, LivingEntity caster,
@@ -40,7 +29,6 @@ public abstract class SpellCastTimeMixin {
         }
         double factor = SpecializationEffects.forWeapon(player,
                 IronsSpellsSupport.ofSpell((AbstractSpell) (Object) this)).castTime();
-        // 双重施法补放的那一次：引导时间再乘配置里的系数（默认减半）
         if (!player.level().isClientSide() && SpellCombatHandler.isEchoCasting(player)) {
             factor *= MasteryConfig.COMMON.doubleCastTimeFactor.get();
         }

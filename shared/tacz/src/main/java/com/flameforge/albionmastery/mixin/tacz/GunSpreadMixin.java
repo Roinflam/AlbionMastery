@@ -11,13 +11,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Slice;
 
-/**
- * 散布特化，TACZ 1.1.7 起的写法：{@code shootOnce} 先按射手姿态从配件缓存取 {@code GunProperties.INACCURACY}，
- * 乘过热系数、过一遍脚本修正，最后 {@code Math.max(0, 散布)}。在这个 max 的结果上乘特化倍率。
- *
- * <p>只在 1.1.7 及以后的版本档应用。更早的版本没有 {@code GunProperties}，切片起点找不到会退化成整段方法，
- * 落到别的 {@code Math.max} 上，所以旧版另写在 {@code GunShootMixin114} / {@code GunShootMixin115}。
- */
+// TACZ 1.1.7 起的写法：shootOnce 按射手姿态从配件缓存取 GunProperties.INACCURACY，乘过热系数、过脚本修正，最后 Math.max(0, 散布)
+// 在这个 max 的结果上乘特化倍率；只在 1.1.7 及以后的版本档应用
+// 更早没有 GunProperties，切片起点找不到会退化成整段方法、落到别的 Math.max 上，所以旧版另写在 GunShootMixin114 / GunShootMixin115
 @Mixin(value = ModernKineticGunScriptAPI.class)
 public abstract class GunSpreadMixin {
 

@@ -4,15 +4,12 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 简易刀剑的武器种类怎么认，照抄它的 WeaponImplicitRegistry.resolveWeaponType：那个方法是私有的，1.56 及更早也没有。
- * 不碰物品注册表，迁移的检查要在没有游戏环境的单测里跑。
- */
+// 照抄它的 WeaponImplicitRegistry.resolveWeaponType：那个方法是私有的，1.56 及更早也没有
+// 不碰物品注册表，迁移的检查要在没有游戏环境的单测里跑
 final class SimplySwordsKinds {
 
     static final String TYPE_OTHER = "other";
 
-    /** 标签的登记顺序，同一件物品打了几个种类标签时取第一个。 */
     static final List<String> TAG_ORDER = List.of(
             "rapier", "cutlass", "sai", "dagger", "claymore", "longsword", "greathammer", "hammer", "katana",
             "spear", "glaive", "halberd", "warglaive", "chakram", "scythe", "greataxe", "twinblade");
@@ -62,7 +59,6 @@ final class SimplySwordsKinds {
         return UNIQUE_KINDS.get(path);
     }
 
-    /** 它自己的剑（命名空间 simplyswords、没打种类标签）按名字归哪类。 */
     static String kindOfOwnSword(String path) {
         String unique = UNIQUE_KINDS.get(path);
         if (unique != null) {

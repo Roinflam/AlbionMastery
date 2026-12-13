@@ -4,11 +4,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/**
- * {@link DevMixinAudit} 的客户端那一半：第一次打开主界面时跑一次审计。
- *
- * <p>单独一个类，专用服上不会加载到这里引用的客户端类。
- */
+// 单独一个类：专用服不能加载到这里引用的客户端类
 final class DevMixinAuditClient {
 
     private DevMixinAuditClient() {

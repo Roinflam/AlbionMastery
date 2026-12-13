@@ -7,16 +7,8 @@ import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
 
-/**
- * 伤害归属裁决：一次伤害只裁一次，各来源的战斗处理器和特化处理器读同一份结论。
- *
- * <p>两样结论分开给：{@link #weapon} 是特化效果认的那件武器，按 {@link SourceAdapter#attributeOrder()}
- * 依次问各来源，第一个表态的说了算；{@link #handledBy} 是某个来源的战斗处理器在这一下上会不会动，
- * 由那个来源自己的 {@link SourceAdapter#handles} 判。
- *
- * <p>只留最近一次的现场：同一 tick 里同一个伤害源、同一个受击方算同一次伤害。受伤事件先后几层监听
- * 拿到的是同一个伤害源对象，跨 tick 不复用，免得别的模组缓存起来反复用的伤害源拿到旧结论。
- */
+// 两样结论分开给：weapon 是特化效果认的那件武器，按 attributeOrder 依次问各来源，第一个表态的说了算；handledBy 由各来源自己的 handles 判
+// 只留最近一次的现场：同一 tick 里同一个伤害源、同一个受击方算同一次伤害；跨 tick 不复用，免得别的模组缓存起来反复用的伤害源拿到旧结论
 public final class DamageVerdict {
 
     @Nullable
@@ -63,7 +55,7 @@ public final class DamageVerdict {
         return of(source, victim, attacker).handledBy(providerId);
     }
 
-    /** 停服、换世界时丢掉留着的现场，不让它攥着实体不放。 */
+    // 停服、换世界时清掉，免得攥着实体不放
     public static void clear() {
         last = null;
         lastSource = null;

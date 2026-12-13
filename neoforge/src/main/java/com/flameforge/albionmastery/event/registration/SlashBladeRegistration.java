@@ -9,7 +9,6 @@ import com.flameforge.albionmastery.weapon.source.SourceGateNeoForge;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** 拔刀剑的 NeoForge 事件订阅；来源本身在 shared 的 {@code compat.slashblade.SlashBladeRegistration} 里登记。 */
 public final class SlashBladeRegistration {
 
     private static final String EVENT = "mods.flammpfeil.slashblade.event.SlashBladeEvent$";

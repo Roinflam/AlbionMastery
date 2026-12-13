@@ -13,11 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * 独特武器技能打伤害的几个入口：调用期间记下「玩家 + 武器 + 受击方」，并把传进去的伤害按技能伤害维度缩放。
- * 打伤害的那一句在 lambda 里，所以包整个方法。带 SpellScalingProfile 的两个重载转调这里两个，不另包，免得乘两遍；
- * 带 ServerPlayer 的 applyDelegatedWeaponHit 同理。1.70 之前没有这些方法，require = 0 下整段不生效。
- */
+// 打伤害的那一句在 lambda 里，所以包整个方法；带 SpellScalingProfile 的两个重载转调这里两个，不另包，免得乘两遍，带 ServerPlayer 的 applyDelegatedWeaponHit 同理
+// 1.70 之前没有这些方法，require = 0 下整段不生效
 @Mixin(SimplySwordsAPI.class)
 public abstract class SimplySwordsApiMixin {
 

@@ -18,39 +18,22 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import javax.annotation.Nullable;
 
-/**
- * 罗盘里管理按钮发来的操作（C2S），只作用于发包的人自己。
- *
- * <p>按钮只在客户端认为自己有权限时才画出来，但那只是界面；
- * 服务端每个包都重新判一次权限等级，没权限的包直接丢掉。
- */
+// 按钮只在客户端认为有权限时才画出来，但那只是界面；服务端每个包都重新判一次权限等级，没权限的直接丢掉。
 public class C2SAdminActionPacket implements CustomPacketPayload {
 
-    /** 负载 ID。 */
     public static final CustomPacketPayload.Type<C2SAdminActionPacket> TYPE =
             new CustomPacketPayload.Type<>(AMIds.of("admin_action"));
 
-    /** 需要的权限等级，和指令一致。 */
     public static final int PERMISSION_LEVEL = 2;
 
-    /** 键的最大长度，和武器键的上限一致。 */
     private static final int MAX_KEY = 256;
 
-    /**
-     * 操作种类。
-     */
     public enum Action {
-        /** 设某一个节点的等级；value 小于 0 表示满级。 */
         SET_LEVEL,
-        /** 某一个节点的等级加减 value 级。 */
         ADJUST_LEVEL,
-        /** 整个来源或整个类型设成同一个等级；value 小于 0 表示满级。 */
         SET_SUBTREE,
-        /** 全部设成同一个等级；value 小于 0 表示满级。 */
         SET_ALL,
-        /** 发一件武器对应的物品。 */
         GIVE_WEAPON,
-        /** 清掉特化切换冷却。 */
         CLEAR_COOLDOWN
     }
 
@@ -59,14 +42,6 @@ public class C2SAdminActionPacket implements CustomPacketPayload {
     private final String typeKey;
     private final int value;
 
-    /**
-     * 构造网络包。
-     *
-     * @param action  操作
-     * @param key     目标节点的键（来源 ID、类型键或武器键），不需要时传空串
-     * @param typeKey 武器所属的类型键，只有武器节点需要，其余传空串
-     * @param value   等级或增减量
-     */
     public C2SAdminActionPacket(Action action, String key, String typeKey, int value) {
         this.action = action;
         this.key = key == null ? "" : key;
@@ -74,11 +49,6 @@ public class C2SAdminActionPacket implements CustomPacketPayload {
         this.value = value;
     }
 
-    /**
-     * 写入缓冲区。
-     *
-     * @param buf 目标缓冲区
-     */
     public void encode(FriendlyByteBuf buf) {
         buf.writeEnum(this.action);
         buf.writeUtf(this.key, MAX_KEY);
@@ -86,23 +56,11 @@ public class C2SAdminActionPacket implements CustomPacketPayload {
         buf.writeInt(this.value);
     }
 
-    /**
-     * 从缓冲区读取。
-     *
-     * @param buf 源缓冲区
-     * @return 网络包
-     */
     public static C2SAdminActionPacket decode(FriendlyByteBuf buf) {
         return new C2SAdminActionPacket(buf.readEnum(Action.class), buf.readUtf(MAX_KEY), buf.readUtf(MAX_KEY),
                 buf.readInt());
     }
 
-    /**
-     * 服务端处理（主线程）。
-     *
-     * @param packet 网络包
-     * @param player 发包的玩家，取不到时为 null
-     */
     public static void handle(C2SAdminActionPacket packet, @Nullable ServerPlayer player) {
         if (player == null) {
             return;
@@ -122,11 +80,6 @@ public class C2SAdminActionPacket implements CustomPacketPayload {
         }
     }
 
-    /**
-     * 执行操作。
-     *
-     * @return 给玩家看的一句反馈；单个节点改等级不用说话（客户端会弹升级提示），返回 null
-     */
     private Component apply(ServerPlayer player, MasteryData data) {
         int level = this.value < 0 ? MasteryAdmin.MAX : this.value;
         switch (this.action) {

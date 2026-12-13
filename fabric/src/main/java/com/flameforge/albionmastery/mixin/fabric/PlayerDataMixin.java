@@ -12,12 +12,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 玩家的专精数据，存在玩家 NBT 顶层的 {@code albionmastery:mastery}。不用 Fabric API 的数据附件（1.20.1 上还是实验接口）。
- *
- * <p>读档时自己的键不在，就按 Forge（{@code ForgeCaps}）→ NeoForge（{@code neoforge:attachments}）的顺序找一份导入，
- * 换加载器的老存档进度不丢；自己的键在时一概不动。另外两个平台按同一条规则认这里的键。
- */
+// 不用 Fabric API 的数据附件，1.20.1 上还是实验接口；存在玩家 NBT 顶层的 albionmastery:mastery
+// 读档时自己的键不在，就按 ForgeCaps → neoforge:attachments 的顺序导入一份，换加载器的老存档进度不丢；自己的键在时一概不动
+// 另外两个平台按同一条规则认这里的键
 @Mixin(Player.class)
 public abstract class PlayerDataMixin implements MasteryHolder {
 

@@ -32,21 +32,10 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
 
-/**
- * 简易刀剑改成独立来源以前，它的武器记在原版近战下面（{@code vanilla_melee/simplyswords:xxx}，类型是剑、斧、其它）。
- * 登录时把这些记录搬到新来源，不然看上去像进度没了。
- *
- * <p>不用版本标记，每次登录都跑：判据是「原版近战下还有能被本来源认走的单件记录」，搬一条删一条，
- * 搬完再跑什么都不做；来源被关掉的那段时间里又记回原版近战的，下次启用时接着搬过来、经验累加。
- * <ul>
- *     <li>单件：整条搬到新键；新键上已经有记录（两边都练过）的，经验相加、按单件上限封顶。</li>
- *     <li>新来源的来源层、类型层加上搬来的单件经验（各自封顶）。原版近战的来源层、原类型层不扣。</li>
- *     <li>单件上的独立特化是原版近战那一族的，搬过去对不上来源，直接取消（特化等级记在来源上，点数不受影响）。</li>
- *     <li>原类型少了满级单件，突破点可能变少；花超了的类型照 {@code SpecMigration.refundOverspent} 的做法整份退回。</li>
- *     <li>合并让段位下降、某个来源的改装点因此花超的，同样整份退回，单独提示一次。</li>
- * </ul>
- * 改动先在序列化出来的 NBT 上做，再整份读回去：{@code MasteryData} 没有删单件记录的口子，读回去等于存档重进一次。
- */
+// 简易刀剑改成独立来源以前，武器记在原版近战下面（vanilla_melee/simplyswords:xxx），登录时搬到新来源，不然看上去像进度没了；不用版本标记，每次登录都跑，判据是原版近战下还有能被本来源认走的单件记录，搬一条删一条，来源被关掉期间又记回原版近战的，下次启用时接着搬
+// 两边都有记录的单件经验相加、按单件上限封顶；来源层、类型层加上搬来的单件经验（各自封顶），原版近战的来源层、原类型层不扣
+// 单件上的独立特化是原版近战那一族的，搬过去对不上来源，直接取消（特化等级记在来源上，点数不受影响）；原类型少了满级单件、合并让段位下降而花超的，照 SpecMigration.refundOverspent 整份退回，改装点的单独提示一次
+// 改动先在序列化出来的 NBT 上做，再整份读回去：MasteryData 没有删单件记录的口子，读回去等于存档重进一次
 public final class SimplySwordsMigration {
 
     private SimplySwordsMigration() {
@@ -69,7 +58,7 @@ public final class SimplySwordsMigration {
         }
     }
 
-    /** 登录时调，要排在 {@code SpecMigration.onLogin} 之前。 */
+    // 要排在 SpecMigration.onLogin 之前
     public static void onLogin(ServerPlayer player) {
         MasteryData data = MasteryHelper.get(player);
         if (data == null) {
@@ -85,7 +74,6 @@ public final class SimplySwordsMigration {
         }
     }
 
-    /** 物品现在归本来源的话，给出它在本来源下的类型；不归本来源、物品已不存在返回 null。 */
     @Nullable
     static String typeOfItem(ResourceLocation id) {
         return BuiltInRegistries.ITEM.getOptional(id).map(item -> {
@@ -95,11 +83,7 @@ public final class SimplySwordsMigration {
         }).orElse(null);
     }
 
-    /**
-     * 搬一份玩家数据。只改数据、写日志，不发消息。
-     *
-     * @param typeOf 物品 id → 本来源下的类型，不归本来源返回 null
-     */
+    // 只改数据、写日志，不发消息
     public static Result migrate(MasteryData data, MasteryConfig.Snapshot snapshot,
                                  Function<ResourceLocation, String> typeOf, String player) {
         data.recomputeLevels(snapshot.weaponCurve(), snapshot.typeCurve(), snapshot.overallCurve());

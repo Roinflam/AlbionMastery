@@ -11,10 +11,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-/** 照登记表登记 payload；处理器默认在主线程跑，等同 1.20.1 的 {@code consumerMainThread}。 */
+// 处理器默认在主线程跑，等同 1.20.1 的 consumerMainThread
 public final class NeoForgeAmNet implements AmNet {
 
-    /** 在模组构造阶段调。 */
     public static void register(IEventBus modBus) {
         modBus.addListener(NeoForgeAmNet::onRegisterPayloads);
     }
@@ -40,11 +39,7 @@ public final class NeoForgeAmNet implements AmNet {
         PacketDistributor.sendToServer((CustomPacketPayload) message);
     }
 
-    /**
-     * NeoForge 发包前会查对面有没有协商过这个包，没有就抛异常；别的模组用普通 {@link ServerPlayer}
-     * 加假连接做的假人也会走登录、重生这些同步，所以先判一下，收不了的直接跳过。
-     * 1.20.1 的 SimpleChannel 不查这个，照发不误。
-     */
+    // NeoForge 发包前会查对面有没有协商过这个包，没有就抛异常；别的模组用普通 ServerPlayer 加假连接做的假人也会走登录、重生这些同步，所以先判一下，收不了的直接跳过
     @Override
     public void sendTo(ServerPlayer player, Object message) {
         CustomPacketPayload payload = (CustomPacketPayload) message;

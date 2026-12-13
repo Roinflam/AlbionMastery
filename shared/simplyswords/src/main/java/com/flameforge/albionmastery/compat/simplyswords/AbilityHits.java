@@ -20,13 +20,8 @@ import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.Iterator;
 
-/**
- * 独特武器技能伤害的调用记录：SimplySwordsAPI 那几个打伤害的方法执行期间，记下「玩家 + 武器 + 受击方」。
- *
- * <p>它的武器打击类技能用的是 {@code playerAttack(player)}，按伤害源看和亲手挥砍一模一样，
- * 只能靠这份记录认出来。伤害裁决看到攻击者、受击方都对得上的记录，就把这一下记给记录里的武器、走技能伤害，
- * 近战处理器不再算。受击方要对得上：调用期间别的模组以玩家为攻击者打到旁边的目标，不算这把武器的技能。
- */
+// 它的武器打击类技能用 playerAttack(player)，按伤害源看和亲手挥砍一模一样，只能靠这份记录认出来；裁决看到攻击者、受击方都对得上的记录，就记给记录里的武器、走技能伤害，近战处理器不再算
+// 受击方要对得上：调用期间别的模组以玩家为攻击者打到旁边的目标，不算这把武器的技能
 public final class AbilityHits {
 
     private static final ThreadLocal<ArrayDeque<Frame>> FRAMES = ThreadLocal.withInitial(ArrayDeque::new);
@@ -41,10 +36,7 @@ public final class AbilityHits {
     public record Frame(ServerPlayer player, ResolvedWeapon weapon, LivingEntity target, float damage) {
     }
 
-    /**
-     * 技能打伤害之前调。返回 null 表示这一下与本模组无关（不是玩家放的、武器不是简易刀剑），照原样打。
-     * 返回的记录必须交给 {@link #end}。
-     */
+    // 返回 null 表示这一下与本模组无关，照原样打；返回的记录必须交给 end
     @Nullable
     public static Frame begin(@Nullable LivingEntity owner, @Nullable ItemStack stack, @Nullable LivingEntity target,
                               float damage) {
@@ -70,11 +62,8 @@ public final class AbilityHits {
         }
     }
 
-    /**
-     * 不经 SimplySwordsAPI、自己 {@code target.hurt(playerAttack)} 的技能（余烬之刃、余烬鞭刃、星之刃……）：
-     * 打之前都会先过 {@code HelperMethods.applyAbilityDamageEnchantments}，在那里按技能伤害缩放并记一条只在本 tick 有效的记录，
-     * 随后那次 hurt 由 {@link #find} 认出来。已经在 API 调用里的（API 内部也调它）不再乘。
-     */
+    // 不经 SimplySwordsAPI、自己 target.hurt(playerAttack) 的技能（余烬之刃、星之刃……）打之前都会先过 HelperMethods.applyAbilityDamageEnchantments，在那里按技能伤害缩放并记一条只在本 tick 有效的记录，随后那次 hurt 由 find 认出来
+    // 已经在 API 调用里的不再乘，API 内部也调它
     public static float onAbilityDamage(@Nullable ItemStack stack, @Nullable Entity target, DamageSource source,
                                         float damage) {
         if (!(source.getDirectEntity() instanceof ServerPlayer player) || source.getEntity() != player
@@ -99,7 +88,6 @@ public final class AbilityHits {
         return frame.damage();
     }
 
-    /** 这一下是不是正在打的某次技能：攻击者、受击方都对得上，从最里层的调用往外找。 */
     @Nullable
     public static Frame find(ServerPlayer attacker, @Nullable LivingEntity victim) {
         if (victim == null) {
@@ -143,7 +131,7 @@ public final class AbilityHits {
                 * ComboTracker.hit(player, target, spec);
     }
 
-    /** 技能冷却乘技能冷却维度；有冷却的技能缩到最后至少还剩 1 tick。 */
+    // 有冷却的技能缩到最后至少还剩 1 tick
     public static int scaleCooldown(int ticks, @Nullable ItemStack stack, @Nullable LivingEntity actor) {
         if (ticks <= 0 || stack == null || stack.isEmpty() || actor == null) {
             return ticks;

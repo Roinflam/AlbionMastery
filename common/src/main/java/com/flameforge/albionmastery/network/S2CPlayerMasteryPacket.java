@@ -16,46 +16,28 @@ import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 
-/**
- * 某名玩家的整份专精数据（S2C），分片发送。
- *
- * <p>原版给单个包定了 1 MB 的死上限（{@code ClientboundCustomPayloadPacket}），Forge 不会自动拆，
- * 超了服务端直接抛异常。一个人几千件武器的记录逼近这个数是有可能的，所以这里做两件事：
- * <ol>
- *     <li>先把 NBT 用 gzip 压一遍——键名高度重复，压完通常只剩原来的一两成；</li>
- *     <li>再按 {@value #CHUNK_SIZE} 字节切片，一片一个包，客户端收齐后拼回来解压。</li>
- * </ol>
- * 同一条通道上的包按发送顺序到达，片的顺序天然有保证，包里带序号只是为了校验和防错。
- *
- * <p>客户端收到后走和读档同一个 {@code deserializeNBT}，键校验、特化校验完全是同一套。
- */
+// 原版单包有 1 MB 死上限，不会自动拆，超了直接抛异常；所以先 gzip 压缩再切片，客户端收齐后拼回解压
+// 同一通道的包按发送顺序到达，包里的序号只用来校验
 public class S2CPlayerMasteryPacket implements CustomPacketPayload {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("AlbionMastery");
 
-    /** 负载 ID。 */
     public static final CustomPacketPayload.Type<S2CPlayerMasteryPacket> TYPE =
             new CustomPacketPayload.Type<>(AMIds.of("player_mastery"));
 
-    /** 名字最大长度。 */
     private static final int MAX_NAME = 48;
 
-    /**
-     * 每片的字节数。留够余量：1 MB 上限还要装包头、UUID、名字这些，
-     * 而且 Forge 的通道 ID 也占几十字节。
-     */
+    // 留余量：1 MB 上限里还要装包头、UUID、名字和 Forge 的通道 ID
     private static final int CHUNK_SIZE = 900_000;
 
-    /** 单片最多接受的字节数，只用来挡异常包。 */
     private static final int MAX_CHUNK = CHUNK_SIZE + 1024;
 
-    /** 一次传输最多多少片：64 片 × 900 KB ≈ 55 MB 压缩后的数据，正常数据远到不了这个数。 */
+    // 64 片 × 900 KB ≈ 55 MB 压缩后的数据，正常数据到不了
     private static final int MAX_CHUNKS = 64;
 
-    /** 传输编号自增，客户端靠它区分「这一片属于哪一次传输」。 */
     private static int transferCounter = 0;
 
-    /** 「请求太频繁」回包用的传输号，正常传输号从 0 往上数，碰不上。 */
+    // 正常传输号从 0 往上数，碰不上 -1
     public static final int TRANSFER_TOO_FAST = -1;
 
     private final UUID uuid;
@@ -77,14 +59,7 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
         this.chunk = chunk;
     }
 
-    /**
-     * 把一份数据压缩、切片，做成一串包。
-     *
-     * @param uuid 玩家 UUID
-     * @param name 玩家名
-     * @param data 专精数据的 NBT
-     * @return 按顺序发送的包列表；压缩失败时返回一个「没找到」的包，让客户端给个提示而不是干等
-     */
+    // 压缩失败回一个「没找到」的包，免得客户端干等
     public static List<S2CPlayerMasteryPacket> of(UUID uuid, String name, CompoundTag data) {
         byte[] bytes;
         try {
@@ -112,16 +87,6 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
         return packets;
     }
 
-    /**
-     * 「没找到这个人」的回包。
-     *
-     * @param uuid 玩家 UUID
-     * @return 网络包
-     */
-    /**
-     * @param uuid 请求的玩家
-     * @return 「请求太频繁」的回包
-     */
     public static S2CPlayerMasteryPacket tooFast(UUID uuid) {
         return new S2CPlayerMasteryPacket(uuid, "", false, TRANSFER_TOO_FAST, 0, 1, new byte[0]);
     }
@@ -130,11 +95,6 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
         return new S2CPlayerMasteryPacket(uuid, "", false, 0, 0, 1, new byte[0]);
     }
 
-    /**
-     * 写入缓冲区。
-     *
-     * @param buf 目标缓冲区
-     */
     public void encode(FriendlyByteBuf buf) {
         buf.writeUUID(this.uuid);
         buf.writeUtf(this.name, MAX_NAME);
@@ -145,12 +105,6 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
         buf.writeByteArray(this.chunk);
     }
 
-    /**
-     * 从缓冲区读取。
-     *
-     * @param buf 源缓冲区
-     * @return 网络包
-     */
     public static S2CPlayerMasteryPacket decode(FriendlyByteBuf buf) {
         UUID uuid = buf.readUUID();
         String name = buf.readUtf(MAX_NAME);
@@ -166,7 +120,7 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
         return new S2CPlayerMasteryPacket(uuid, name, found, transferId, chunkIndex, chunkCount, chunk);
     }
 
-    /** 客户端收到后拼片；由客户端入口登记，专用服务端上一直是 null。 */
+    // 由客户端入口登记，专用服务端上一直是 null
     @FunctionalInterface
     public interface Receiver {
         void accept(UUID uuid, String name, boolean found, int transfer, int chunkIndex, int chunkCount,
@@ -180,11 +134,6 @@ public class S2CPlayerMasteryPacket implements CustomPacketPayload {
         receiver = value;
     }
 
-    /**
-     * 主线程处理：交给客户端拼片。只会在客户端被调用。
-     *
-     * @param packet 网络包
-     */
     public static void handle(S2CPlayerMasteryPacket packet) {
         Receiver target = receiver;
         if (target != null) {

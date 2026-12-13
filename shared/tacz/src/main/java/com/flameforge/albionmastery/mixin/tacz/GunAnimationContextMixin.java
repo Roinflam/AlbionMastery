@@ -15,15 +15,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 枪械动画状态机看到的弹匣容量和点射间隔，和实际（服务端）用的保持一致。
- *
- * <ul>
- *     <li>弹匣容量：管式装填的霰弹枪按「最大容量 − 当前弹数」决定逐发装填循环几次。
- *         扩容之后动画按原容量播完就回到待机，服务端却还在一发一发往里装（开火被拒）；缩容时反过来多播几次。</li>
- *     <li>点射间隔：动画里用来控制点射节奏。</li>
- * </ul>
- */
+// 弹匣容量要和服务端用的一致：管式装填的霰弹枪按最大容量 − 当前弹数决定逐发装填循环几次，扩容后动画按原容量播完就回待机，服务端却还在一发发往里装（开火被拒）；缩容则反过来多播几次
+// 点射间隔用来控制动画里的点射节奏，同理
 @Mixin(value = GunAnimationStateContext.class)
 public abstract class GunAnimationContextMixin {
 

@@ -26,12 +26,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * 防具的基础加成：按专精比例放大这件防具自带的属性（速度类除外），以玩家身上的临时修饰符实现。
- *
- * <p>每个「部位 + 属性 + 运算方式」一个固定编号，换装、升级后重算，脱下即移除。
- * 修饰符是临时的，不进存档，登录、重生、换维度后重新挂。
- */
+// 每个「部位 + 属性 + 运算方式」一个固定编号，换装、升级后重算，脱下即移除；
+// 修饰符是临时的、不进存档，登录、重生、换维度后重新挂。
 public final class ArmorBonus {
 
     public static final int ALL_SLOTS = (1 << ArmorSupport.SLOTS.length) - 1;
@@ -68,16 +64,13 @@ public final class ArmorBonus {
         }
     }
 
-    /** 标了脏的部位，按 {@link ArmorSupport#SLOTS} 的下标各占一位；没标过返回 0。 */
+    // 按 ArmorSupport.SLOTS 的下标各占一位
     public static int consumeDirty(ServerPlayer player) {
         Integer slots = DIRTY.remove(player.getUUID());
         return slots == null ? 0 : slots;
     }
 
-    /**
-     * @param stale 要重新读物品属性的部位（位含义同 {@link #consumeDirty}）；其余部位的物品对象和加成比例都没变时，
-     *              沿用上次算好的修饰符
-     */
+    // stale 的位含义同 consumeDirty，其余部位没变就沿用上次算好的修饰符
     public static void refresh(ServerPlayer player, int stale) {
         MasteryData data = MasteryHelper.get(player);
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
@@ -172,7 +165,6 @@ public final class ArmorBonus {
         return planned;
     }
 
-    /** 战痕：总护甲乘一层比例。 */
     public static void setScarArmor(ServerPlayer player, double ratio) {
         setTransient(player, Attributes.ARMOR, SCAR_ID, ratio, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }

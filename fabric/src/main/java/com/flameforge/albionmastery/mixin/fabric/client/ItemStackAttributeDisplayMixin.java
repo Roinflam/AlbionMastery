@@ -14,11 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NeoForge 的 ItemAttributeModifierEvent。Fabric API 在 1.21.1 上没有对应的回调；NeoForge 是在两个
- * forEachModifier 里改用补丁出来的 getAttributeModifiers() 再发事件，这里包住同一处取组件的调用。
- * 组件为空时原版退回物品的默认修饰符，改写也从那份起算，返回非空的结果后原版就走组件那条分支。
- */
+// Fabric API 在 1.21.1 上没有 NeoForge 的 ItemAttributeModifierEvent 对应的回调；NeoForge 是在两个 forEachModifier 里改用补丁出来的 getAttributeModifiers() 再发事件，这里包住同一处取组件的调用
+// 组件为空时原版退回物品的默认修饰符，改写也从那份起算，返回非空的结果后原版就走组件那条分支
 @Mixin(ItemStack.class)
 public abstract class ItemStackAttributeDisplayMixin {
 

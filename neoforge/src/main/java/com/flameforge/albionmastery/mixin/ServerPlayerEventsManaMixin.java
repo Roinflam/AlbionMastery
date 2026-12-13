@@ -9,9 +9,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 右键施法物品时的「够不够蓝」判断按实际价格算（见 {@link SpellManaCheckMixin}）。
- */
 @Mixin(value = ServerPlayerEvents.class, remap = false)
 public abstract class ServerPlayerEventsManaMixin {
 

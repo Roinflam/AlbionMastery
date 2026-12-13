@@ -16,15 +16,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 子弹穿透数按特化增加。
- *
- * <p>补的是什么：TACZ 的子弹在构造时从配件缓存读 {@code PIERCE}（能打穿几个目标，1 = 不穿透），
- * 之后命中一个减一个。这里在「带射手的那个构造器」末尾再加上特化给的额外穿透数。
- * 爆炸弹不穿透（TACZ 自己也是这么处理的），不加。
- *
- * <p>子弹只在服务端生成，穿透数随生成包发给客户端，客户端不用另算。
- */
+// TACZ 子弹构造时从配件缓存读 PIERCE（1 = 不穿透），命中一个减一个；这里在带射手的那个构造器末尾加上特化给的额外穿透数，爆炸弹不穿透（TACZ 自己也这么处理），不加
+// 子弹只在服务端生成，穿透数随生成包发给客户端，客户端不用另算
 @Mixin(value = EntityKineticBullet.class)
 public abstract class GunPierceMixin {
 
@@ -34,9 +27,6 @@ public abstract class GunPierceMixin {
     @Shadow
     private boolean explosion;
 
-    /**
-     * 构造完成后追加穿透数。
-     */
     @Inject(
             method = "<init>(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;"
                     + "Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;"

@@ -33,14 +33,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * 11 个包每种若干样本逐个编码：「包名#序号 字节数 SHA-256 往返 [≤4 KB 的十六进制]」。
- * 往返是解码后再编码一次，字节相同记 rt=same。
- *
- * <p>带服务端配置快照的同步包里有 {@code Map.copyOf} 出来的表，JDK 每次启动打乱它的遍历顺序，字节一次一个样；
- * 所以另记 canon：解码出来的对象按字段逐个展开、表按键排好序之后的哈希（展开的全文在 packets/ 下）。
- * 两次导出对比时看 canon，字节哈希只对不带这种表的包有意义。
- */
+// 带服务端配置快照的同步包里有 Map.copyOf 出来的表，JDK 每次启动打乱遍历顺序，字节一次一个样
+// 所以另记 canon（展开后表按键排序的哈希），两次导出对比看 canon，字节哈希只对不带这种表的包有意义
 final class BaselinePackets {
 
     private static final UUID A = UUID.fromString("00000000-0000-4000-8000-0000000000a1");

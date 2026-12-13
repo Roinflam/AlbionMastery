@@ -11,10 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Slice;
 
-/**
- * TACZ 1.1.5～1.1.6 的散布和弹速。这两版 {@code shootOnce} 用各 Modifier 的 {@code ID} 常量当键取属性，
- * 切片从读 {@code InaccuracyModifier.ID} / {@code AmmoSpeedModifier.ID} 开始，之后第一处就是要改的那次。
- */
+// 1.1.5～1.1.6 的 shootOnce 用各 Modifier 的 ID 常量当键取属性，切片从读 InaccuracyModifier.ID / AmmoSpeedModifier.ID 开始，之后第一处就是要改的那次
 @Mixin(value = ModernKineticGunScriptAPI.class, remap = false)
 public abstract class GunShootMixin115 {
 

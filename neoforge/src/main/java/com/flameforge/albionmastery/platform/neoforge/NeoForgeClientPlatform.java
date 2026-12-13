@@ -15,7 +15,7 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
         return EffectiveSide.get().isClient();
     }
 
-    /** 要在本模组构造期间调（{@link ModLoadingContext} 按当前在构造的模组认）。 */
+    // ModLoadingContext 按当前在构造的模组认，所以要在本模组构造期间调
     @Override
     public void registerConfigScreen(UnaryOperator<Screen> factory) {
         ModLoadingContext.get().registerExtensionPoint(IConfigScreenFactory.class,

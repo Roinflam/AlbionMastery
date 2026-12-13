@@ -13,10 +13,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 即时命中、慢速投射物、投掷物打到实体都进 {@code hurtEntity}：进出之间记下这一枪，
- * 里面那次 {@code hurt} 按专精和特化放大、发命中经验。1.9.6～2.2.0、三个平台描述符相同。
- */
+// 即时命中、慢速投射物、投掷物打到实体都进 hurtEntity，进出之间记下这一枪；1.9.6～2.2.0、三个平台描述符相同
 @Mixin(HurtingItem.class)
 public abstract class HurtingItemMixin {
 

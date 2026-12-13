@@ -21,31 +21,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * 往期榜单指令：{@code /albionmastery leaderboard history <day|week|month> [期号]}，
- * 挂在 {@link MasteryCommand} 的根下面（权限等级 2）。
- *
- * <p>日 / 周 / 月榜一换期就从头算，按期发奖的服主得能查到上一期的最终名次。
- * 榜单在换期那一刻自动存档（见 {@link MasteryLeaderboard}），这里只负责读出来。
- */
+// 日 / 周 / 月榜一换期就从头算，按期发奖得能查到上一期的最终名次。
+// 榜单在换期那一刻自动存档（见 MasteryLeaderboard），这里只读。
 public final class MasteryLeaderboardCommand {
 
-    /** 帮助里列出的指令。左边是用法，右边是说明的语言键。 */
     static final String[][] HELP = {
             {"/albionmastery leaderboard history <day|week|month> [期号]", "command.albionmastery.help_board_history"},
     };
 
-    /** 聊天栏里列前几名，完整的看存档文件。 */
     private static final int CHAT_TOP = 10;
 
     private MasteryLeaderboardCommand() {
     }
 
-    /**
-     * 把指令挂到根指令下。
-     *
-     * @param root {@code /albionmastery}
-     */
     public static void attach(LiteralArgumentBuilder<CommandSourceStack> root) {
         LiteralArgumentBuilder<CommandSourceStack> history = Commands.literal("history");
         for (LeaderboardPeriod period : LeaderboardPeriod.values()) {
@@ -68,11 +56,6 @@ public final class MasteryLeaderboardCommand {
         return SharedSuggestionProvider.suggest(list.stream().map(MasteryLeaderboard.PastPeriod::key), builder);
     }
 
-    /**
-     * 输出某一期的前几名；不给期号就是最近结束的那一期。
-     *
-     * @return 这一期有进展的人数（查不到为 0）
-     */
     private static int show(CommandContext<CommandSourceStack> context, LeaderboardPeriod period, String key) {
         CommandSourceStack source = context.getSource();
         MinecraftServer server = source.getServer();
@@ -116,9 +99,6 @@ public final class MasteryLeaderboardCommand {
         return shown.participants();
     }
 
-    /**
-     * 「可查的期：……」，每个期号点一下就查那一期。
-     */
     private static Component keyList(LeaderboardPeriod period, List<MasteryLeaderboard.PastPeriod> list) {
         MutableComponent keys = Component.empty();
         for (int i = 0; i < list.size(); i++) {
@@ -135,11 +115,7 @@ public final class MasteryLeaderboardCommand {
                 .withStyle(ChatFormatting.GRAY);
     }
 
-    /**
-     * 范围名（日榜 / 周榜 / 月榜）。
-     *
-     * <p>指令输出都带中文兜底：专用服不加载模组的语言文件，服主多半在控制台里查，没有兜底只会看到一串语言键。
-     */
+    // 指令输出都带中文兜底：专用服不加载模组的语言文件，在控制台里查只会看到一串语言键
     private static Component periodName(LeaderboardPeriod period) {
         String fallback = switch (period) {
             case DAY -> "日榜";

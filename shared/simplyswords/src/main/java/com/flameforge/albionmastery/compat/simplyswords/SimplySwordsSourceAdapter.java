@@ -75,10 +75,7 @@ public final class SimplySwordsSourceAdapter implements SourceAdapter {
                 && !AbilityHits.isAbilityHit(hit.attacker(), hit.victim());
     }
 
-    /**
-     * 没有调用记录的技能伤害（它有不少地方直接 {@code target.hurt}）：主手是本来源武器、伤害类型是
-     * {@code indirect_magic} 或铁魔法学派、直接来源是玩家本人。别的来源认得的伤害（附属法术、魔艺这类）先让给它们。
-     */
+    // 没有调用记录的技能伤害（不少地方直接 target.hurt）：主手是本来源武器、伤害类型是 indirect_magic 或铁魔法学派、直接来源是玩家本人；别的来源认得的伤害（附属法术、魔艺这类）先让给它们
     private boolean isFallbackAbilityHit(HitContext hit) {
         DamageSource source = hit.source();
         if (source.getDirectEntity() != hit.attacker() || !hit.heldIs(providerId())) {

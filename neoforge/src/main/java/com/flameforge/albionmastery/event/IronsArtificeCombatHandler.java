@@ -33,33 +33,13 @@ import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 
-/**
- * 铁枪（Iron's Arms 'n Artifice）的战斗事件处理。
- *
- * <p>全部走事件，一个 Mixin 都没有：
- * <ul>
- *     <li>射速、装填、后坐、散射、弹速、穿透、跳弹、追踪、人物反冲、耗弹概率改在铁枪自己的
- *     {@link ComposeShotEvent} 里。这个事件两端都发（客户端判断开火冷却、画准星、写物品提示，
- *     服务端真开火、开始装填），两端各用各的专精数据，开火节奏、准星和提示都跟着变，
- *     服务端不会把客户端「开快了」的那一枪丢掉。修饰是叠在铁枪的组件表上的，和改装件、帽子的修饰互不干扰。</li>
- *     <li>命中经验和伤害加成挂原版的受伤事件：子弹实体带着是哪把枪。改装件的爆炸、闪电、魂火
- *     直接来源也是子弹，只加伤害、不给命中经验。</li>
- *     <li>击杀补弹挂死亡事件，直接改枪上的弹匣组件，改完由原版物品同步发给客户端。</li>
- * </ul>
- * 只认「射手是玩家」：厄械师、快枪手和被塞了枪的骷髅打出来的子弹一概不碰。
- *
- * <p>方法签名里有铁枪的事件类，没装铁枪时不能让事件总线去反射它，由主类判断装了才手动注册。
- */
+// 射速、装填等改在铁枪自己的 ComposeShotEvent 里：两端都发，两端各用各的专精数据，服务端不会丢客户端开快了的那一枪
+// 只认射手是玩家；签名里有铁枪的事件类，没装时不能让事件总线去反射它，由主类判断装了才手动注册
 public final class IronsArtificeCombatHandler {
 
     private IronsArtificeCombatHandler() {
     }
 
-    /**
-     * 组装这一枪：把特化的手感维度叠到铁枪的组件表上。
-     *
-     * @param event 组装事件
-     */
     @SubscribeEvent
     public static void onComposeShot(ComposeShotEvent event) {
         if (!(event.getEntity() instanceof Player player)) {
@@ -107,15 +87,8 @@ public final class IronsArtificeCombatHandler {
         profile.modifyValue(type, new ValueModifier(amount, ValueModifier.Operation.ADD, ValueModifier.Type.NEUTRAL));
     }
 
-    /**
-     * 子弹命中：发命中经验、乘伤害加成。
-     *
-     * <p>直接命中按「加成生效前」的伤害发经验，霰弹每颗弹丸、霜冻碎片各算一次（合起来就是总伤害），
-     * 和 TACZ 一个口径。爆炸、闪电、魂火是从子弹的原始伤害算出来的另一次受伤，各自乘一遍，
-     * 不会重复；它们不给命中经验，不然一发黑火药炸一群就刷出一大笔。
-     *
-     * @param event 受伤事件
-     */
+    // 直接命中按「加成生效前」的伤害发经验，霰弹每颗弹丸、霜冻碎片各算一次，和 TACZ 一个口径
+    // 爆炸、闪电、魂火是从子弹原始伤害算出来的另一次受伤，各自乘一遍；它们不给命中经验，不然一发黑火药炸一群就刷出一大笔
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onBulletHurt(LivingHurtEvent event) {
         DamageSource source = event.getSource();
@@ -166,16 +139,7 @@ public final class IronsArtificeCombatHandler {
         }
     }
 
-    /**
-     * 按一次直接命中发经验。受伤事件里已经过了无敌帧和无敌目标的判断，这里再挡一遍盔甲架和不能伤害的玩家。
-     *
-     * @param player     射手
-     * @param data       射手的专精数据
-     * @param weapon     那把枪
-     * @param hurt       被打中的实体
-     * @param baseAmount 加成生效前的伤害
-     * @param snapshot   数值配置快照
-     */
+    // 受伤事件里已经过了无敌帧和无敌目标的判断，这里再挡一遍盔甲架和不能伤害的玩家
     private static void awardXpForHit(ServerPlayer player, MasteryData data, ResolvedWeapon weapon,
                                       LivingEntity hurt, float baseAmount, MasteryConfig.Snapshot snapshot) {
         LivingEntity living = hurt;
@@ -194,16 +158,8 @@ public final class IronsArtificeCombatHandler {
         MasteryHelper.awardXp(data, weapon, Math.max(1L, Math.round(raw)), snapshot);
     }
 
-    /**
-     * 击杀补弹：按期望补进手上那把枪的弹匣。
-     *
-     * <p>应补 = 弹匣容量 × 比例（杀怪再乘 {@code killRefillMobRatio}），整数部分直接补，小数部分按概率补 1 发。
-     * TACZ 那边是「至少补 1 发」，放到容量只有 1 的燧发枪上等于每杀一只就免装填，所以这里按期望算。
-     * 补满时正在装填就把装填取消，和铁枪牛仔帽的瞬间装填一个做法；没补满的话装填照常完成，
-     * 铁枪装完时按缺几发补几发，不会装超。
-     *
-     * @param event 死亡事件
-     */
+    // 应补 = 弹匣容量 × 比例（杀怪再乘 killRefillMobRatio），整数部分直接补，小数部分按概率补 1 发；TACZ 是至少补 1 发，放到容量只有 1 的燧发枪上等于每杀一只就免装填，所以这里按期望算
+    // 补满时正在装填就取消装填；没补满则装填照常完成，铁枪装完按缺几发补几发，不会装超
     @SubscribeEvent
     public static void onBulletKill(LivingDeathEvent event) {
         DamageSource source = event.getSource();
@@ -249,13 +205,6 @@ public final class IronsArtificeCombatHandler {
         }
     }
 
-    /**
-     * 在玩家手里找打出这颗子弹的那把枪（按物品认）。
-     *
-     * @param player 玩家
-     * @param fired  子弹记着的枪
-     * @return 那把枪；两只手都不是返回 null
-     */
     private static ItemStack findHeldGun(ServerPlayer player, ResolvedWeapon fired) {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = player.getItemInHand(hand);

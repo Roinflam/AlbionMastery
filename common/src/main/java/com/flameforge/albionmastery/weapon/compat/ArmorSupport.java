@@ -18,10 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 通用防具：继承原版 {@code ArmorItem} 的物品，以及能穿进护甲槽、在该槽带非速度属性的物品。
- * 类型按部位分（头盔 / 胸甲 / 护腿 / 靴子），单件 = 物品。鞘翅、南瓜、头颅这类不带属性的不算。
- */
+// 继承 ArmorItem，或能穿进护甲槽且在该槽带非速度属性的物品；鞘翅、南瓜、头颅这类不带属性的不算
 public final class ArmorSupport {
 
     public static final String TYPE_HEAD = "head";
@@ -70,7 +67,6 @@ public final class ArmorSupport {
         return null;
     }
 
-    /** 名字里带 speed 的属性（移动、攻击、游泳、飞行速度）不吃防具加成。 */
     public static boolean isSpeed(Holder<Attribute> attribute) {
         return attribute.unwrapKey().map(key -> key.location().getPath().contains("speed")).orElse(true);
     }
@@ -94,7 +90,6 @@ public final class ArmorSupport {
         return id == null ? null : ResolvedWeapon.of(WeaponKeys.PROVIDER_ARMOR, id, typeOf(slot));
     }
 
-    /** 穿在对应部位上的这件防具；部位不对（头盔拿在手里之类）返回 null。 */
     @Nullable
     public static ResolvedWeapon worn(ItemStack stack, EquipmentSlot slot) {
         return slotOf(stack) == slot ? resolve(stack) : null;

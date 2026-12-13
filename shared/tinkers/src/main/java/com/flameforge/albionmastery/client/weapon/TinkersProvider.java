@@ -13,9 +13,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * 匠魂近战武器的客户端来源：中圈按武器形态分（剑、匕首、巨刃、斧、锤、长柄），不按材料。
- */
 public final class TinkersProvider implements IWeaponProvider {
 
     public static final TinkersProvider INSTANCE = new TinkersProvider();
@@ -41,7 +38,6 @@ public final class TinkersProvider implements IWeaponProvider {
     @Override
     public void collect(List<WeaponEntry> out) {
         int sort = 0;
-        // 直接遍历注册表本身，不再复制一份临时表
         for (Item registered : Platform.get().items()) {
             ItemStack stack = TinkersSupport.displayStack(registered);
             if (!TinkersSupport.isTinkersWeapon(stack)) {

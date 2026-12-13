@@ -10,28 +10,11 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 让「还能不能换弹」的判断也认扩容后的弹匣容量。
- *
- * <p>为什么要单独补这一处：{@code canReload} 是拿「当前弹药」和「弹匣容量」比大小，
- * 用的还是原始容量。扩容弹匣把上限从 30 提到 60 之后，如果这里不改，
- * 玩家装到 30 发就会被判定为「已经满了」，再也按不动换弹键——
- * 表现出来就是「扩容了但装不满」，非常难查。
- *
- * <p>这个方法带 {@code LivingEntity} 参数，正好是我们需要的玩家上下文。
- * MixinExtras 允许处理方法在原值后面接着声明目标方法的参数，直接拿来用。
- */
+// canReload 拿当前弹药和弹匣容量比大小，用的是原始容量；扩容弹匣把上限从 30 提到 60 后不改这里，装到 30 发就被判成已满、再按不动换弹键，表现为扩容了但装不满
+// 这个方法带 LivingEntity 参数，正好是需要的玩家上下文
 @Mixin(value = AbstractGunItem.class)
 public abstract class GunCanReloadMixin {
 
-    /**
-     * 把判断用的弹匣容量换成应用特化之后的值。
-     *
-     * @param original 原始容量
-     * @param entity   持枪实体
-     * @param stack    枪械物品堆
-     * @return 应用特化之后的容量
-     */
     @ModifyExpressionValue(
             method = "canReload(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)Z",
             at = @At(

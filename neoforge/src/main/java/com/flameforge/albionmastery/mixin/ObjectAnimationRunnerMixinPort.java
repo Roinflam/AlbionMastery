@@ -8,11 +8,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 非官方移植的 1.1.6 / 1.1.8 还是 1.1.x 的写法：{@code run()}、{@code update()}、{@code updateSoundOnly()}
- * 各取一次 {@code System.nanoTime()}，共用 lastUpdateNs，三处都换成按倍速走的虚拟时间。
- * 倍速本身由共用的 {@code ObjectAnimationRunnerMixin} 在造 Runner 时定好，1.2 起的取时方式也在那边。
- */
+// 非官方移植 1.1.6 / 1.1.8 还是 1.1.x 的写法：run()、update()、updateSoundOnly() 各取一次 System.nanoTime()，共用 lastUpdateNs，三处都换成按倍速走的虚拟时间
+// 倍速由共用的 ObjectAnimationRunnerMixin 在造 Runner 时定好
 @Mixin(ObjectAnimationRunner.class)
 public abstract class ObjectAnimationRunnerMixinPort {
 

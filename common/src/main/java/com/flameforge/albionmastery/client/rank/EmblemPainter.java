@@ -1,126 +1,71 @@
 package com.flameforge.albionmastery.client.rank;
 
-/**
- * 段位徽章的几何与上色。
- *
- * <p>只管算顶点，不碰任何渲染接口：每个顶点的位置和颜色算好后交给 {@link Sink}，
- * 由 {@link RankEmblem} 接到 Tesselator 上。拆成纯 Java 是为了能脱离游戏单独出图、检查造型。
- *
- * <p>没有贴图，金属感全靠逐顶点颜色：
- * <ul>
- *     <li>光从左上来，整体左上亮、右下暗；</li>
- *     <li>星芒、菱形、羽片拆成刻面，每个刻面按自己外边的朝向受光，中线是一道亮棱，像切割过的金属；</li>
- *     <li>边框外沿受光、内沿背光，看起来是凸起的一圈；釉面反过来，看起来是凹进去的；</li>
- *     <li>外框先垫一层放大一圈的暗色剪影当描边，纹章先垫一层错开的投影，任何底色上都能看清轮廓。</li>
- * </ul>
- *
- * <p>造型的递进：前四组（启蒙者 ~ 探求者）是一枚圆章，只换中间的纹章；从巡猎者起外轮廓开始变——
- * 四芒、双翼、六角、龙鳞八芒、日轮十二芒、双方八角星，最后宗师加轮环、至崇宗师加冠；
- * 传奇是虚空紫的底配一圈流动的棱镜光。同一组的三段只换金属色，白银在边框上多四颗铆钉，黄金八颗。
- *
- * <p>坐标统一用「单位坐标」：徽章中心为原点，半边长为 1，y 朝下（和屏幕一致）。
- * 整个类只在渲染线程用，状态放在字段里反复用，画一次不产生任何新对象。
- */
+// 只算顶点、不碰渲染接口，由 RankEmblem 把 Sink 接到 Tesselator 上；拆成纯 Java 是为了能脱离游戏单独出图、检查造型。没有贴图，金属感全靠逐顶点颜色。
+// 坐标用单位坐标：中心为原点，半边长 1，y 朝下。只在渲染线程用，状态放字段里复用，画一次不产生新对象。
 final class EmblemPainter {
 
-    /**
-     * 顶点去向。
-     */
     interface Sink {
 
-        /**
-         * 收一个顶点。每三个顶点是一个三角形。
-         *
-         * @param x    屏幕 X
-         * @param y    屏幕 Y
-         * @param argb 颜色
-         */
         void vertex(float x, float y, int argb);
     }
 
-    /** 金属种类，顺序和 {@code MasteryRank.Metal} 一致。 */
+    // 顺序和 MasteryRank.Metal 一致
     static final int METAL_NONE = 0;
     static final int METAL_BRONZE = 1;
     static final int METAL_SILVER = 2;
     static final int METAL_GOLD = 3;
     static final int METAL_LEGENDARY = 4;
 
-    /** 传奇段位在 {@link #MEDALLION} 里的下标。 */
     static final int TIER_LEGENDARY = 10;
 
-    /**
-     * 每种金属的五级色阶：最暗 / 暗 / 中 / 亮 / 高光。顶点按「亮度」在这五级之间插值。
-     */
     private static final int[][] RAMPS = {
-            // 0 段：灰褐，没有金属光泽
             {0xFF0F0C08, 0xFF2E281F, 0xFF5A5040, 0xFF8A7D63, 0xFFB8AA8A},
-            // 青铜
             {0xFF1E0F06, 0xFF5A3218, 0xFFA2622F, 0xFFDDA06A, 0xFFFFE2C0},
-            // 白银：偏冷一点，和黄金一眼分开
             {0xFF12161B, 0xFF4E5864, 0xFF98A3B0, 0xFFD9E0E8, 0xFFFFFFFF},
-            // 黄金
             {0xFF1F1405, 0xFF6E4A0E, 0xFFC9961F, 0xFFFFD45A, 0xFFFFF6D0},
-            // 传奇：虚空紫，边框另外叠棱镜色
             {0xFF0B0614, 0xFF2E1650, 0xFF7A4FD0, 0xFFC4A8FF, 0xFFF4EEFF},
     };
 
-    /** 段位名文字用的主色，下标同金属种类。 */
     static final int[] PRIMARY = {0xFF9C8E70, 0xFFE3A56C, 0xFFDCE3EC, 0xFFFFD65E, 0xFFC9A8FF};
 
-    /** 高光色，下标同金属种类。传奇用青色，和紫色主色拉开。 */
+    // 传奇用青色，和紫色主色拉开
     static final int[] ACCENT = {0xFFC8BC9E, 0xFFFFDDB8, 0xFFFFFFFF, 0xFFFFF4C2, 0xFF8FF2FF};
 
-    /**
-     * 每组圆章的半径。外轮廓越复杂，圆章让出的地方越多，整体占的面积大致相当。
-     * 下标 0~9 是十组，10 是传奇。
-     */
+    // 外轮廓越复杂，圆章让出的地方越多，整体占的面积大致相当。下标 0~9 是十组，10 是传奇。
     private static final float[] MEDALLION = {
             0.86F, 0.86F, 0.86F, 0.84F, 0.78F, 0.60F, 0.72F, 0.70F, 0.66F, 0.62F, 0.68F
     };
 
-    /** 苍鹰飞羽的长度和半宽，自上而下。 */
     private static final float[] WING_LENGTH = {0.62F, 0.60F, 0.56F, 0.48F};
     private static final float[] WING_WIDTH = {0.165F, 0.16F, 0.15F, 0.13F};
 
-    /** 釉面半径占圆章半径的比例，剩下的是金属边框。 */
     private static final float ENAMEL = 0.80F;
 
-    /** 低于这个像素尺寸就去掉细节（细线、铆钉、内圈阴影），不然 12~16 像素时糊成一团。 */
+    // 低于这个像素尺寸就去掉细节，不然 12~16 像素时糊成一团
     static final float DETAIL_SIZE = 20.0F;
 
-    // 光照
-
-    /** 光的方向（指向光源）：左上。 */
     private static final float LIGHT_U = -0.70710677F;
     private static final float LIGHT_V = -0.70710677F;
 
-    /** 整体由左上到右下的明暗幅度。 */
     private static final float FACE_GRAD = 0.20F;
 
-    /** 刻面朝向带来的明暗幅度。 */
     private static final float FACET = 0.22F;
 
-    /** 刻面中心那条棱额外提亮多少。 */
     private static final float RIDGE = 0.07F;
 
-    /** 扫光的强度和半宽（单位坐标里沿对角线量）。 */
     private static final float GLOSS = 0.34F;
     private static final float GLOSS_WIDTH = 0.42F;
-
-    // 各部件的基础亮度
 
     private static final float LEVEL_SIGIL = 0.70F;
     private static final float LEVEL_FRAME = 0.52F;
     private static final float LEVEL_RIM = 0.60F;
 
-    /** 外框描边色。 */
     private static final int OUTLINE = 0xD8050302;
 
     private static final float UP = (float) (-Math.PI / 2.0D);
     private static final float DOWN = (float) (Math.PI / 2.0D);
     private static final float PI = (float) Math.PI;
 
-    /** 整圈的查表分段数，画圆不用现算三角函数。 */
     private static final int TABLE = 96;
     private static final float[] COS = new float[TABLE + 1];
     private static final float[] SIN = new float[TABLE + 1];
@@ -133,8 +78,6 @@ final class EmblemPainter {
         }
     }
 
-    // 每次绘制的状态
-
     private Sink sink;
     private float originX;
     private float originY;
@@ -146,27 +89,12 @@ final class EmblemPainter {
     private int[] ramp = RAMPS[0];
     private boolean detail;
 
-    /** 剪影模式：所有顶点统一用 {@link #silhouetteColor}，用来垫描边和投影。 */
     private boolean silhouette;
     private int silhouetteColor;
     private float inflate;
     private float offsetU;
     private float offsetV;
 
-    /**
-     * 画一枚徽章。
-     *
-     * @param sink       顶点去向
-     * @param tier       组号：-1 = 0 段，0~9 = 十组，{@link #TIER_LEGENDARY} = 传奇
-     * @param metal      金属种类
-     * @param cx         中心 X
-     * @param cy         中心 Y
-     * @param size       整体边长
-     * @param alpha      整体透明度
-     * @param time       动画时间（秒），只影响传奇的流光和至崇宗师的宝石呼吸
-     * @param glossPhase 扫光进度 0~1，小于 0 表示不扫
-     * @param flash      向白色闪的程度 0~1，晋升动画用
-     */
     void paint(Sink sink, int tier, int metal, float cx, float cy, float size, float alpha,
                float time, float glossPhase, float flash) {
         this.sink = sink;
@@ -189,7 +117,6 @@ final class EmblemPainter {
             float m = MEDALLION[index];
             float e = m * ENAMEL;
 
-            // 外框：先垫放大一圈的暗色剪影当描边，再画金属本体
             outlinePass();
             frame(index, metal);
             solid();
@@ -197,7 +124,6 @@ final class EmblemPainter {
 
             medallion(m, metal);
 
-            // 纹章：先垫一层错开的投影，再画本体，浮在釉面上
             shadowPass();
             sigil(index, metal, e);
             solid();
@@ -211,11 +137,6 @@ final class EmblemPainter {
         }
     }
 
-    // 各组造型
-
-    /**
-     * 0 段：一个暗淡的空心记号，表示还没有段位。
-     */
     private void paintUnranked() {
         this.silhouette = true;
         this.silhouetteColor = 0x80000000;
@@ -227,12 +148,6 @@ final class EmblemPainter {
         band(0.0F, 0.0F, 0.15F, 0.31F, 4, UP, 0.56F, 0.12F);
     }
 
-    /**
-     * 圆章本体：暗边、内凹的釉面、凸起的金属边框。
-     *
-     * @param m     圆章半径
-     * @param metal 金属种类
-     */
     private void medallion(float m, int metal) {
         float e = m * ENAMEL;
         // 外沿一圈暗边：亮天空、雪地上也能看出徽章的轮廓
@@ -240,33 +155,22 @@ final class EmblemPainter {
         disc(0.0F, 0.0F, m, 0.0F, 0.0F, 0.0F);
         solid();
         if (metal == METAL_LEGENDARY) {
-            // 虚空：中心透出一点紫光，四周沉到黑
             disc(0.0F, 0.0F, e, 0.03F, 0.30F, -0.03F);
         } else {
-            // 釉面内凹：左上被边框挡住偏暗、右下偏亮
             disc(0.0F, 0.0F, e, 0.13F, 0.05F, -0.08F);
         }
         band(0.0F, 0.0F, e, m, 0, 0.0F, metal == METAL_GOLD ? LEVEL_RIM + 0.04F : LEVEL_RIM, 0.30F);
         if (this.detail) {
-            // 边框在釉面上投下的一圈阴影
             band(0.0F, 0.0F, e * 0.93F, e, 0, 0.0F, 0.02F, 0.0F);
         }
     }
 
-    /**
-     * 圆章外面的轮廓。前四组没有。
-     *
-     * @param tier  组号
-     * @param metal 金属种类
-     */
     private void frame(int tier, int metal) {
         switch (tier) {
             case 4 -> {
-                // 巡猎者：四个方位各伸出一枚锋刃
                 star(0.0F, 0.0F, 4, 0.98F, 0.62F, UP, LEVEL_FRAME);
             }
             case 5 -> {
-                // 苍鹰：两翼各四片飞羽，从肩部扇形张开、向上扬起，正上方是鹰首
                 for (int side = -1; side <= 1; side += 2) {
                     for (int k = 3; k >= 0; k--) {
                         float angle = -1.08F + 0.33F * k;
@@ -280,7 +184,6 @@ final class EmblemPainter {
                 kite(0.0F, -0.70F, UP, 0.26F, 0.22F, 0.15F, LEVEL_FRAME + 0.08F);
             }
             case 6 -> {
-                // 猎虎：一块切面六角板
                 star(0.0F, 0.0F, 6, 0.96F, 0.96F * 0.8660254F, UP, LEVEL_FRAME);
                 if (this.detail && !this.silhouette) {
                     for (int k = 0; k < 6; k++) {
@@ -291,12 +194,10 @@ final class EmblemPainter {
                 }
             }
             case 7 -> {
-                // 天龙：长短交错的十六枚鳞刺
                 star(0.0F, 0.0F, 8, 0.84F, 0.56F, UP + PI / 8.0F, LEVEL_FRAME - 0.14F);
                 star(0.0F, 0.0F, 8, 0.99F, 0.58F, UP, LEVEL_FRAME);
             }
             case 8 -> {
-                // 圣者：十二道日芒，外加一圈光轮
                 for (int k = 0; k < 6; k++) {
                     float angle = UP + PI / 6.0F + PI / 3.0F * k;
                     blade((float) Math.cos(angle) * 0.46F, (float) Math.sin(angle) * 0.46F,
@@ -312,7 +213,6 @@ final class EmblemPainter {
                 }
             }
             case 9 -> {
-                // 大师一组：两块方板叠成八角星；宗师加轮环，至崇宗师再加冠和一圈细光芒
                 if (metal >= METAL_GOLD) {
                     for (int k = 0; k < 8; k++) {
                         float angle = UP + PI / 8.0F + PI / 4.0F * k;
@@ -333,7 +233,6 @@ final class EmblemPainter {
                     }
                 }
                 if (metal >= METAL_GOLD) {
-                    // 冠：正上方一根长尖、两侧两根副尖，比八角星的尖角更亮
                     blade(0.0F, -0.50F, UP, 0.50F, 0.085F, LEVEL_FRAME + 0.24F);
                     for (int side = -1; side <= 1; side += 2) {
                         float angle = UP + PI / 8.0F * side;
@@ -343,7 +242,6 @@ final class EmblemPainter {
                 }
             }
             case TIER_LEGENDARY -> {
-                // 传奇：一圈虚空紫的光晕，斜向四芒衬在下面，棱镜环压在上面，正向四芒刺穿棱镜环
                 if (this.detail && !this.silhouette) {
                     glow(0.0F, 0.0F, 1.0F, 0x806A3CC8);
                 }
@@ -352,23 +250,14 @@ final class EmblemPainter {
                 star(0.0F, 0.0F, 4, 1.0F, 0.34F, UP, 0.84F);
             }
             default -> {
-                // 前四组只有圆章
             }
         }
     }
 
-    /**
-     * 釉面上的纹章。
-     *
-     * @param tier  组号
-     * @param metal 金属种类
-     * @param e     釉面半径
-     */
     private void sigil(int tier, int metal, float e) {
         float level = LEVEL_SIGIL;
         switch (tier) {
             case 0 -> {
-                // 启蒙者：地平线上的一点火光
                 kite(0.0F, -0.10F * e, UP, 0.70F * e, 0.42F * e, 0.22F * e, level);
                 if (this.detail) {
                     bar(-0.50F * e, 0.56F * e, 0.50F * e, 0.56F * e, 0.07F * e, level - 0.06F);
@@ -377,7 +266,6 @@ final class EmblemPainter {
                 }
             }
             case 1 -> {
-                // 信徒：一枚切面三角，中间一只眼
                 star(0.0F, 0.08F * e, 3, 0.74F * e, 0.37F * e, UP, level);
                 if (!this.silhouette) {
                     disc(0.0F, 0.08F * e, 0.13F * e, 0.06F, 0.0F, -0.04F);
@@ -387,13 +275,11 @@ final class EmblemPainter {
                 }
             }
             case 2 -> {
-                // 门徒：三角框里嵌一枚圆
                 float inner = this.detail ? 0.46F * e : 0.34F * e;
                 band(0.0F, 0.04F * e, inner, 0.78F * e, 3, UP, level, 0.26F);
                 disc(0.0F, 0.04F * e, inner * 0.40F, level + 0.08F, 0.14F, 0.16F);
             }
             case 3 -> {
-                // 探求者：罗盘，南北长、东西短，背后衬一层斜向的短芒
                 star(0.0F, 0.0F, 4, 0.56F * e, 0.12F * e, UP + PI / 4.0F, level - 0.26F);
                 starAlternating(0.0F, 0.0F, 4, 0.86F * e, 0.52F * e, 0.15F * e, UP, level);
                 if (this.detail && !this.silhouette) {
@@ -401,7 +287,6 @@ final class EmblemPainter {
                 }
             }
             case 4 -> {
-                // 巡猎者：箭头 + 两道军衔折纹
                 float tipV = -0.80F * e;
                 float notchV = -0.30F * e;
                 float barbU = 0.50F * e;
@@ -417,14 +302,12 @@ final class EmblemPainter {
                 }
             }
             case 5 -> {
-                // 苍鹰：俯冲的鹰，身子是一枚朝下的尖刃，两翼向后收成 V
                 float w = this.detail ? 0.075F * e : 0.11F * e;
                 bar(-0.66F * e, -0.44F * e, -0.05F * e, 0.08F * e, w, level - 0.06F);
                 bar(0.05F * e, 0.08F * e, 0.66F * e, -0.44F * e, w, level - 0.06F);
                 kite(0.0F, 0.0F, DOWN, 0.70F * e, 0.42F * e, 0.17F * e, level);
             }
             case 6 -> {
-                // 猎虎：三道爪痕
                 float angle = 2.15F;
                 float du = (float) Math.cos(angle);
                 float dv = (float) Math.sin(angle);
@@ -436,7 +319,6 @@ final class EmblemPainter {
                 }
             }
             case 7 -> {
-                // 天龙：竖瞳
                 lens(0.0F, 0.0F, 0.86F * e, 0.46F * e, level, 0.12F);
                 if (!this.silhouette) {
                     disc(0.0F, 0.0F, 0.30F * e, level - 0.24F, 0.10F, 0.10F);
@@ -447,7 +329,6 @@ final class EmblemPainter {
                 }
             }
             case 8 -> {
-                // 圣者：六芒星里一簇火
                 if (this.detail) {
                     band(0.0F, 0.0F, 0.60F * e, 0.84F * e, 3, UP, level - 0.04F, 0.22F);
                     band(0.0F, 0.0F, 0.60F * e, 0.84F * e, 3, DOWN, level - 0.04F, 0.22F);
@@ -457,7 +338,6 @@ final class EmblemPainter {
                 }
             }
             case 9 -> {
-                // 大师一组：菱形里套三角，中间一颗宝石——前面几组的图形都在里面
                 if (this.detail) {
                     band(0.0F, 0.0F, 0.64F * e, 0.86F * e, 4, UP, level - 0.04F, 0.24F);
                     band(0.0F, 0.04F * e, 0.36F * e, 0.56F * e, 3, UP, level, 0.24F);
@@ -471,14 +351,12 @@ final class EmblemPainter {
                 }
             }
             case TIER_LEGENDARY -> {
-                // 传奇：一大一小两枚四芒星叠成八芒，中心一点白光，轻轻闪烁
                 float twinkle = 1.0F + 0.05F * (float) Math.sin(this.time * PI * 2.0F / 2.6F);
                 star(0.0F, 0.0F, 4, 0.58F * e, 0.13F * e, UP + PI / 4.0F, 0.72F);
                 star(0.0F, 0.0F, 4, 0.90F * e * twinkle, 0.15F * e, UP, 0.92F);
                 if (!this.silhouette) {
                     disc(0.0F, 0.0F, 0.09F * e, 1.05F, 0.0F, 0.0F);
                     if (this.detail) {
-                        // 虚空里几点星光，各自错开节奏闪
                         for (int k = 0; k < 8; k++) {
                             float angle = UP + PI / 8.0F + PI / 4.0F * k;
                             float radius = (k & 1) == 0 ? 0.66F * e : 0.48F * e;
@@ -494,13 +372,6 @@ final class EmblemPainter {
         }
     }
 
-    /**
-     * 白银、黄金在边框上加铆钉：白银四颗、黄金八颗。
-     *
-     * @param m     圆章半径
-     * @param e     釉面半径
-     * @param metal 金属种类
-     */
     private void studs(float m, float e, int metal) {
         int count;
         float start;
@@ -521,11 +392,6 @@ final class EmblemPainter {
         }
     }
 
-    // 绘制模式
-
-    /**
-     * 正常上色。
-     */
     private void solid() {
         this.silhouette = false;
         this.inflate = 0.0F;
@@ -533,9 +399,7 @@ final class EmblemPainter {
         this.offsetV = 0.0F;
     }
 
-    /**
-     * 描边：图形放大一圈、统一涂暗色。至少放大 0.6 像素，小尺寸下也有一道看得见的暗边。
-     */
+    // 至少放大 0.6 像素，小尺寸下也要有一道看得见的暗边
     private void outlinePass() {
         this.silhouette = true;
         this.silhouetteColor = OUTLINE;
@@ -544,9 +408,6 @@ final class EmblemPainter {
         this.offsetV = 0.0F;
     }
 
-    /**
-     * 投影：图形往右下错开一点、涂最暗的那级颜色。
-     */
     private void shadowPass() {
         this.silhouette = true;
         this.silhouetteColor = withAlpha(this.ramp[0], 0.85F);
@@ -556,11 +417,6 @@ final class EmblemPainter {
         this.offsetV = offset * 1.2F;
     }
 
-    // 图元（单位坐标）
-
-    /**
-     * 刻面：中心点和外缘一条边组成的三角形，按这条边朝外的方向受光，中心那一角加一道亮棱。
-     */
     private void facet(float cu, float cv, float pu, float pv, float qu, float qv, float level) {
         float eu = qu - pu;
         float ev = qv - pv;
@@ -570,7 +426,6 @@ final class EmblemPainter {
         }
         float nu = ev / length;
         float nv = -eu / length;
-        // 法线朝向背离中心的一侧
         if (nu * ((pu + qu) * 0.5F - cu) + nv * ((pv + qv) * 0.5F - cv) < 0.0F) {
             nu = -nu;
             nv = -nv;
@@ -581,27 +436,10 @@ final class EmblemPainter {
         put(qu, qv, lit);
     }
 
-    /**
-     * 切面星形。
-     *
-     * @param points   角数
-     * @param outer    尖角半径
-     * @param inner    凹角半径
-     * @param rotation 第一个尖角的方向
-     */
     private void star(float u, float v, int points, float outer, float inner, float rotation, float level) {
         starAlternating(u, v, points, outer, outer, inner, rotation, level);
     }
 
-    /**
-     * 切面星形，奇偶尖角长短不同（罗盘）。
-     *
-     * @param points   角数
-     * @param outerA   偶数号尖角半径
-     * @param outerB   奇数号尖角半径
-     * @param inner    凹角半径
-     * @param rotation 第一个尖角的方向
-     */
     private void starAlternating(float u, float v, int points, float outerA, float outerB, float inner,
                                  float rotation, float level) {
         float half = PI / points;
@@ -620,14 +458,6 @@ final class EmblemPainter {
         }
     }
 
-    /**
-     * 切面菱形：沿 {@code angle} 方向前长后短，四个刻面。
-     *
-     * @param angle     朝向
-     * @param front     中心到前尖的距离
-     * @param back      中心到后尖的距离
-     * @param halfWidth 半宽
-     */
     private void kite(float u, float v, float angle, float front, float back, float halfWidth, float level) {
         float du = (float) Math.cos(angle);
         float dv = (float) Math.sin(angle);
@@ -648,9 +478,6 @@ final class EmblemPainter {
         facet(u, v, ru, rv, fu, fv, level);
     }
 
-    /**
-     * 刃 / 羽片：从 (u, v) 出发朝 {@code angle} 伸出去的菱形，最宽处在三成长度。
-     */
     private void blade(float u, float v, float angle, float length, float halfWidth, float level) {
         float du = (float) Math.cos(angle);
         float dv = (float) Math.sin(angle);
@@ -658,9 +485,6 @@ final class EmblemPainter {
                 length * 0.72F, length * 0.28F, halfWidth, level);
     }
 
-    /**
-     * 粗线：沿中线分成两半，各按自己那一侧的朝向受光，中线是一道棱。
-     */
     private void bar(float u1, float v1, float u2, float v2, float halfWidth, float level) {
         float du = u2 - u1;
         float dv = v2 - v1;
@@ -695,13 +519,6 @@ final class EmblemPainter {
         put(a1 - pu, b1 - pv, right);
     }
 
-    /**
-     * 圆。
-     *
-     * @param r     半径
-     * @param dome  中心额外提亮（鼓起来的感觉）
-     * @param edge  边缘按朝光方向的明暗幅度：正数是凸、负数是凹
-     */
     private void disc(float u, float v, float r, float level, float dome, float edge) {
         float rr = r + this.inflate;
         int step = stepFor(rr);
@@ -717,15 +534,6 @@ final class EmblemPainter {
         }
     }
 
-    /**
-     * 环 / 多边形框。
-     *
-     * @param r0       内半径
-     * @param r1       外半径
-     * @param sides    边数，0 表示圆环
-     * @param rotation 多边形第一个角的方向
-     * @param bevel    倒角明暗：外沿朝光的一侧亮、内沿反过来
-     */
     private void band(float u, float v, float r0, float r1, int sides, float rotation, float level, float bevel) {
         float ri = Math.max(0.0F, r0 - this.inflate);
         float ro = r1 + this.inflate;
@@ -765,9 +573,6 @@ final class EmblemPainter {
         }
     }
 
-    /**
-     * 杏仁形（两段抛物线围成），龙瞳用。
-     */
     private void lens(float u, float v, float halfWidth, float halfHeight, float level, float edge) {
         float hw = halfWidth + this.inflate * 1.6F;
         float hh = halfHeight + this.inflate;
@@ -794,9 +599,6 @@ final class EmblemPainter {
         }
     }
 
-    /**
-     * 柔光：中心是给定颜色，往外渐隐到透明。
-     */
     private void glow(float u, float v, float r, int argb) {
         int step = stepFor(r);
         int edge = argb & 0x00FFFFFF;
@@ -807,9 +609,6 @@ final class EmblemPainter {
         }
     }
 
-    /**
-     * 传奇的棱镜环：沿圆周铺一圈色相，随时间转动。
-     */
     private void prismBand(float r0, float r1) {
         if (this.silhouette) {
             band(0.0F, 0.0F, r0, r1, 0, 0.0F, 0.0F, 0.0F);
@@ -849,18 +648,10 @@ final class EmblemPainter {
         put(u3, v3, l3);
     }
 
-    // 上色与输出
-
-    /**
-     * 按亮度上色后输出一个顶点。
-     */
     private void put(float u, float v, float level) {
         emit(u, v, colorAt(u, v, level));
     }
 
-    /**
-     * 现成颜色再叠上闪白后输出。
-     */
     private void emitShaded(float u, float v, int argb) {
         emit(u, v, this.silhouette ? this.silhouetteColor
                 : this.flash > 0.0F ? lerpColor(argb, 0xFFFFFFFF, this.flash) : argb);
@@ -873,9 +664,6 @@ final class EmblemPainter {
                 (a << 24) | (argb & 0x00FFFFFF));
     }
 
-    /**
-     * 某个位置、某个基础亮度的颜色：叠上左上到右下的渐变、扫光和闪白。
-     */
     private int colorAt(float u, float v, float level) {
         if (this.silhouette) {
             return this.silhouetteColor;
@@ -905,9 +693,6 @@ final class EmblemPainter {
         return lerpColor(this.ramp[index], this.ramp[index + 1], p - index);
     }
 
-    /**
-     * 按屏幕半径挑查表步长：半径越大分段越多。
-     */
     private int stepFor(float radius) {
         float pixels = radius * this.unit;
         if (pixels < 5.0F) {
@@ -930,32 +715,15 @@ final class EmblemPainter {
         return length < 1.0E-5F ? 0.0F : (u * LIGHT_U + v * LIGHT_V) / length;
     }
 
-    // 颜色工具（不依赖游戏类，出图检查时也能用）
-
     static float clamp01(float value) {
         return value < 0.0F ? 0.0F : Math.min(1.0F, value);
     }
 
-    /**
-     * 把颜色的透明度乘上一个系数。
-     *
-     * @param argb  原色
-     * @param scale 系数，0~1
-     * @return 新颜色
-     */
     static int withAlpha(int argb, float scale) {
         int a = (int) (((argb >>> 24) & 0xFF) * clamp01(scale));
         return (a << 24) | (argb & 0x00FFFFFF);
     }
 
-    /**
-     * 两色线性插值（含透明度）。
-     *
-     * @param from 起始色
-     * @param to   目标色
-     * @param t    0~1
-     * @return 混合色
-     */
     static int lerpColor(int from, int to, float t) {
         float k = clamp01(t);
         int a = (int) (((from >>> 24) & 0xFF) + (((to >>> 24) & 0xFF) - ((from >>> 24) & 0xFF)) * k);
@@ -965,14 +733,6 @@ final class EmblemPainter {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    /**
-     * HSV 转不透明 ARGB。
-     *
-     * @param hue        色相，任意实数，取小数部分
-     * @param saturation 饱和度 0~1
-     * @param value      明度 0~1
-     * @return 颜色
-     */
     static int hsv(float hue, float saturation, float value) {
         float h = (hue - (float) Math.floor(hue)) * 6.0F;
         float s = clamp01(saturation);

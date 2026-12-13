@@ -23,7 +23,7 @@ public final class FabricPlatform implements Platform {
     @Nullable
     private static volatile MinecraftServer server;
 
-    /** 主入口调一次。Fabric 没有「当前服务器」的全局取法，生命周期事件里存一份。 */
+    // Fabric 没有「当前服务器」的全局取法，在生命周期事件里存一份
     public static void trackServer() {
         ServerLifecycleEvents.SERVER_STARTING.register(s -> server = s);
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> server = null);

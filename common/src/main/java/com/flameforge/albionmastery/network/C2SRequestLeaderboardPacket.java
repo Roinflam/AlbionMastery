@@ -12,37 +12,21 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import javax.annotation.Nullable;
 
-/**
- * 客户端请求排行榜（C2S）。
- *
- * <p>带时间范围和排序方式两个序号，外加一个可选的搜索词。返回多少行、多久能请求一次全由服务端配置说了算，
- * 客户端发得再勤也只会被限流丢掉。
- */
+// 返回多少行、多久能请求一次全由服务端配置说了算，客户端发得再勤也只会被限流丢掉。
 public class C2SRequestLeaderboardPacket implements CustomPacketPayload {
 
-    /** 负载 ID。 */
     public static final CustomPacketPayload.Type<C2SRequestLeaderboardPacket> TYPE =
             new CustomPacketPayload.Type<>(AMIds.of("request_leaderboard"));
 
-    /** 搜索词最长多少个字符：玩家名最多 16 个，完整的 UUID 是 36 个。 */
+    // 玩家名最多 16 个字符，完整的 UUID 是 36 个
     public static final int MAX_QUERY = 36;
 
-    /** 时间范围的序号。 */
     private final int periodOrdinal;
 
-    /** 排序方式的序号。 */
     private final int sortOrdinal;
 
-    /** 搜索词：玩家名的一部分或 UUID 的开头；空串表示不搜，看整张榜。 */
     private final String query;
 
-    /**
-     * 构造网络包。
-     *
-     * @param period 想要的时间范围
-     * @param sort   想要的排序方式
-     * @param query  搜索词，空串表示看整张榜
-     */
     public C2SRequestLeaderboardPacket(LeaderboardPeriod period, LeaderboardSort sort, String query) {
         this(period.ordinal(), sort.ordinal(), query);
     }
@@ -53,44 +37,22 @@ public class C2SRequestLeaderboardPacket implements CustomPacketPayload {
         this.query = clip(query);
     }
 
-    /**
-     * 去掉首尾空白并截到上限，写包时超长会直接抛异常，得在这里先截。
-     *
-     * @param query 原始搜索词
-     * @return 处理后的搜索词
-     */
+    // 写包时超长会直接抛异常，得在这里先截。
     private static String clip(String query) {
         String trimmed = query == null ? "" : query.trim();
         return trimmed.length() > MAX_QUERY ? trimmed.substring(0, MAX_QUERY) : trimmed;
     }
 
-    /**
-     * 写入缓冲区。
-     *
-     * @param buf 目标缓冲区
-     */
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(this.periodOrdinal);
         buf.writeVarInt(this.sortOrdinal);
         buf.writeUtf(this.query, MAX_QUERY);
     }
 
-    /**
-     * 从缓冲区读取。
-     *
-     * @param buf 源缓冲区
-     * @return 网络包
-     */
     public static C2SRequestLeaderboardPacket decode(FriendlyByteBuf buf) {
         return new C2SRequestLeaderboardPacket(buf.readVarInt(), buf.readVarInt(), buf.readUtf(MAX_QUERY));
     }
 
-    /**
-     * 服务端处理：限流、建榜、回包。
-     *
-     * @param packet 网络包
-     * @param player 发包的玩家，取不到时为 null
-     */
     public static void handle(C2SRequestLeaderboardPacket packet, @Nullable ServerPlayer player) {
         if (player == null) {
             return;
@@ -102,13 +64,13 @@ public class C2SRequestLeaderboardPacket implements CustomPacketPayload {
         }
         LeaderboardPeriod period = LeaderboardPeriod.byOrdinal(packet.periodOrdinal);
         LeaderboardSort sort = LeaderboardSort.byOrdinal(packet.sortOrdinal);
-        // 日 / 周 / 月榜只有专用服务端才开：单人和开局域网的世界一天开几次、开多久都说不准，
-        // 「今天涨了多少」没什么意义。客户端会按回包里的标记把那排按钮藏起来
+        // 日 / 周 / 月榜只有专用服务端才开：单人和局域网的世界一天开几次、开多久都说不准，「今天涨了多少」没有意义。
+        // 客户端按回包里的标记把那排按钮藏起来
         boolean periodsEnabled = server.isDedicatedServer();
         if (!periodsEnabled) {
             period = LeaderboardPeriod.ALL;
         }
-        // 段位只在总榜有意义（增量榜里的等级之和是差值，换算成段位会误导），客户端不会这么请求，这里只是兜底
+        // 段位只在总榜有意义（增量榜里的等级之和是差值，换算成段位会误导）；客户端不会这么请求，这里只是兜底
         if (!sort.supports(period)) {
             sort = LeaderboardSort.defaultFor(period);
         }

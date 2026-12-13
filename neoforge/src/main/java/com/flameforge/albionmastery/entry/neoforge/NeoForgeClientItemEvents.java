@@ -16,9 +16,6 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 import java.util.List;
 
-/**
- * 物品提示框和属性栏的 NeoForge 订阅，转调 {@link MasteryTooltipHandler}、{@link MasteryAttributeHandler}。
- */
 @EventBusSubscriber(modid = AmMod.MOD_ID, value = Dist.CLIENT)
 public final class NeoForgeClientItemEvents {
 

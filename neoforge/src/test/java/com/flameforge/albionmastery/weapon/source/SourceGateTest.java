@@ -78,7 +78,6 @@ class SourceGateTest {
         // Geomancy Plus 要铁魔法启用且自己也装着
         assertFalse(SourceGateMixins.shouldApply("com.gametechbc.gtbcs_geomancy_plus.spells.geo.SeismicSurfSpell",
                 "com.flameforge.albionmastery.mixin.range.SeismicSurfSpellRangeMixin"));
-        // 原版目标不归任何来源
         assertTrue(SourceGateMixins.shouldApply("net.minecraft.world.item.CrossbowItem",
                 "com.flameforge.albionmastery.mixin.CrossbowDrawMixin"));
     }

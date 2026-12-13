@@ -9,9 +9,7 @@ import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * COMMON 配置加载、重载之后要做的事。平台在自己的配置事件里判断是 COMMON 那份后转调。
- */
+// 平台在自己的配置事件里判断是 COMMON 那份后转调
 public final class MasteryConfigEvents {
 
     private MasteryConfigEvents() {
@@ -24,11 +22,8 @@ public final class MasteryConfigEvents {
         DimensionXpBonus.reload();
     }
 
-    /**
-     * 等级上限或曲线变了，排行榜上存的「满级数」这些概况就得按新曲线重算。
-     * 重载事件可能来自文件监视线程，也可能是 save() 在当前线程同步发出的；SavedData 不能在别的线程上碰，
-     * 一律用 server.execute 丢回主线程去做（在主线程上调用时直接执行）。
-     */
+    // 重载事件可能来自文件监视线程，也可能是 save() 在当前线程同步发出的；
+    // SavedData 不能在别的线程上碰，一律用 server.execute 丢回主线程。
     public static void onCommonReloaded() {
         MinecraftServer server = Platform.get().currentServer();
         if (server == null) {

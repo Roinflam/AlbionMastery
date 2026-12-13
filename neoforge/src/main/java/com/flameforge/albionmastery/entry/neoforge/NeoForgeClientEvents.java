@@ -19,18 +19,14 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
-/**
- * NeoForge 总线上的客户端订阅，转调 {@link AmClientEntry}。
- */
 @EventBusSubscriber(modid = AmMod.MOD_ID, value = Dist.CLIENT)
 public final class NeoForgeClientEvents {
 
     private NeoForgeClientEvents() {
     }
 
-    /** 模组构造阶段由入口在客户端调一次。 */
     public static void init() {
-        // 施法倍速的补挂原先排在各来源 tick 之前，挂成第一个钩子保持先后
+        // 施法倍速的补挂要排在各来源 tick 之前，所以挂成第一个钩子
         AmClientEntry.addTickHook(CastSpeedSync::tick);
         AmClientEntry.addClearHook(CastSpeedSync::clear);
         AmClientEntry.init();
@@ -69,7 +65,7 @@ public final class NeoForgeClientEvents {
             }
         }
 
-        /** 放在所有 HUD 层最上面；自己注册的层不跟着 F1 隐藏，由入口那边判断。 */
+        // 自己注册的层不跟着 F1 隐藏，由入口那边判断
         @SubscribeEvent
         public static void onRegisterLayers(RegisterGuiLayersEvent event) {
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(AmMod.MOD_ID, "overlay"),

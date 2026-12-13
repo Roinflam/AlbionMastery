@@ -45,52 +45,17 @@ import com.flameforge.albionmastery.event.damage.LivingHurtEvent;
 import com.flameforge.albionmastery.mastery.spec.SpecMoveSpeed;
 import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
 
-/**
- * 铁魔法法术的伤害加成。
- *
- * <p>本体法术的基础倍率（专精加成 × 特化强度）不在这里：它乘在「法术强度」上（{@code AbstractSpellPowerMixin}），
- * 伤害、治疗、控制时长、提示框显示一起吃到。这里的受伤事件只负责
- * 必须知道目标才能算的那几层：条件倍率、暴击、连击。
- * 附属法术的基础倍率不进强度（强度会放大它们的范围和召唤数量），在受伤事件里乘到伤害上，治疗和时长不加。
- *
- * <p>专精加成还会按配置比例折一份到冷却和法力上（{@code IronsSpellsSupport.masteryReductionFactor}），
- * 传送、净化这类没有数值的法术靠这个体现等级。
- *
- * <p>效果持续时间：铁魔法本体的增益 / 减益时长几乎全是「法术强度 × 20 tick」，强度涨了时长自然涨。
- * 少数时长只按等级写死的（多在附属里）列在配置 {@code spellEffectDurationSpells} 里，
- * 效果加到身上那一刻（{@code MobEffectEvent.Added}）按专精倍率延长，两条路互不重叠。
- *
- * <p><b>不在这里发经验</b>：经验统一是「手里拿着东西、周围有怪死」那一套，在
- * {@code MasteryExperienceHook} 里，法术也一样——拿着书，书里每个法术都拿击杀经验。
- *
- * <p>特化里法术专属的三项也在这里生效：
- * <ul>
- *     <li>法力消耗：{@code SpellOnCastEvent}，施放前改 mana cost；</li>
- *     <li>冷却时间：冷却挂上去之前改时长（{@link #cooldownFor}）。3.15 起由 {@code SpellCooldownHandler}
- *         接冷却事件调进来，更早的版本没有这个事件，由 {@code LegacySpellCooldownMixin} 调；</li>
- *     <li>法术等级：{@code ModifySpellLevelEvent}，铁魔法算法术等级时统一走它。
- *         等级会间接放大范围和实体数量，运行快照里这一项恒为 0，这里实际不再加等级。</li>
- * </ul>
- * 这几个事件在客户端也会触发（用于预测和显示），所以取数据走 {@code forWeapon}，两端各读各的。
- *
- * <p>这个类的方法签名里有铁魔法的事件类，没装铁魔法时不能碰它，所以不用
- * {@code @EventBusSubscriber} 自动注册，而是主类里判断装了才手动注册。
- */
+// 基础倍率（专精加成 × 特化强度）乘在法术强度上（AbstractSpellPowerMixin），伤害、治疗、时长、提示框一起吃到；这里的受伤事件只算要知道目标才能算的条件倍率、暴击、连击。经验不在这里发，统一在 MasteryExperienceHook
+// 附属法术的基础倍率不进强度（强度会放大它们的范围和召唤数量），在受伤事件里乘到伤害上，治疗和时长不加
+// 效果时长：本体多是「法术强度 × 20 tick」随强度涨；少数按等级写死的（多在附属里）列在 spellEffectDurationSpells，效果加上身时（MobEffectEvent.Added）按专精倍率延长，两条路不重叠
+// 法力、冷却、法术等级这几个事件在客户端也触发，所以取数走 forWeapon，两端各读各的；签名里有铁魔法的事件类，主类判断装了才手动注册
 public final class SpellCombatHandler {
 
     private SpellCombatHandler() {
     }
 
-    /**
-     * 法术伤害按「看目标」的那几层特化缩放：条件倍率、暴击、连击。
-     *
-     * <p>挂在通用的受伤事件上、按伤害源是不是铁魔法的法术伤害来认，而不是铁魔法自己的法术伤害事件：
-     * 地震、火山爆发、召唤出来的武器和生物是直接造成伤害的，不发那个事件，以前这几层对它们都不生效；
-     * 那个事件又发在友伤判定之前，被挡掉的伤害也会叠连击、掷暴击。受伤事件只在伤害真的要结算时才来。
-     * 附属用自己伤害类型打的伤害没有法术信息，交给 {@code AddonSpellDamage} 去认。
-     *
-     * @param event 受伤事件
-     */
+    // 挂在通用受伤事件上、按伤害源是不是铁魔法的法术伤害来认，不用铁魔法自己的法术伤害事件：地震、火山爆发、召唤物是直接造成伤害的，不发那个事件；那个事件又发在友伤判定之前，被挡掉的伤害也会叠连击、掷暴击
+    // 附属用自己伤害类型打的伤害没有法术信息，交给 AddonSpellDamage 去认
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onSpellHurt(LivingHurtEvent event) {
         float amount = event.getAmount();
@@ -122,8 +87,7 @@ public final class SpellCombatHandler {
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
         SpecializationValues spec = SpecializationEffects.forData(data, weapon, snapshot);
 
-        // 本体法术的专精加成和特化强度倍率已经在 AbstractSpellPowerMixin 里乘进法术强度了，
-        // 这里只乘「看目标」才知道的那几层：条件倍率、暴击、连击。再乘一遍基础倍率就是双倍。
+        // 本体法术的基础倍率已在 AbstractSpellPowerMixin 里乘进法术强度，这里再乘就是双倍，只乘看目标才知道的条件倍率、暴击、连击
         // 附属法术的倍率不进强度（强度会放大它们的范围和召唤数量），基础倍率在这里乘到伤害上
         double multiplier = SpecializationEffects.conditionalMultiplier(spec, player, target, null)
                 * SpecializationEffects.critMultiplier(spec, player.getRandom())
@@ -136,15 +100,8 @@ public final class SpellCombatHandler {
         }
     }
 
-    /**
-     * 开始吟唱：把施法倍速挂成会同步的属性，别人才能按同一个速度看到施法动作。
-     *
-     * <p>为什么不在 {@code SpellOnCastEvent} 里做：那个事件是「吟唱完、法术真正放出去」时才触发的，
-     * 而施法动作在吟唱一开始就播了——等到那时候再写，属性永远慢一整次施法。
-     * 这个事件在铁魔法发「开始吟唱」的包之前触发，正好赶得上。
-     *
-     * @param event 施法前事件
-     */
+    // 不在 SpellOnCastEvent 里做：它在吟唱完、法术真正放出去时才触发，而施法动作一开始吟唱就播了，那时再写属性永远慢一整次施法
+    // 这个事件在铁魔法发「开始吟唱」的包之前触发，赶得上
     @SubscribeEvent
     public static void onSpellPreCast(SpellPreCastEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer caster)) {
@@ -152,7 +109,7 @@ public final class SpellCombatHandler {
         }
         ResourceLocation spellId = ResourceLocation.tryParse(event.getSpellId());
         AbstractSpell spell = spellId == null ? null : SpellRegistry.getSpell(spellId);
-        // 只有长吟唱才有前摇动作；瞬发和持续引导的施法时间我们本来就不改
+        // 只有长吟唱才有前摇动作；瞬发和持续引导的施法时间不改
         if (spell == null || spell.getCastType() != CastType.LONG) {
             SpecMoveSpeed.refreshCastSpeed(caster, 1.0D);
             return;
@@ -167,11 +124,6 @@ public final class SpellCombatHandler {
         SpecMoveSpeed.refreshCastSpeed(caster, castTime);
     }
 
-    /**
-     * 施法时按特化缩放法力消耗。
-     *
-     * @param event 施法事件
-     */
     @SubscribeEvent
     public static void onSpellCast(SpellOnCastEvent event) {
         // 这个事件不可取消，不用问 isCanceled
@@ -194,7 +146,6 @@ public final class SpellCombatHandler {
                     spellId, event.getCastSource(), event.getEntity().level().isClientSide() ? "客户端" : "服务端",
                     spec.manaCost(), spec.doubleCast());
         }
-        // 特化倍率 × 专精折扣（后者让没有数值的法术也能感觉到等级涨了）
         double factor = spec.manaCost() * IronsSpellsSupport.masteryReductionFactor(
                 event.getEntity(), weapon,
                 SpecializationEffects.snapshotFor(event.getEntity()).spellMasteryManaShare);
@@ -205,29 +156,20 @@ public final class SpellCombatHandler {
         queueDoubleCast(event, spell, spec);
     }
 
-    /** 等着下一 tick 补放的双重施法。 */
     private static final Deque<PendingCast> PENDING_CASTS = new ArrayDeque<>();
 
-    /** 正在进行的补放：它结束时挂的那次冷却要取消。玩家 UUID -&gt; 记录。 */
     private static final java.util.Map<UUID, EchoRecord> ECHO_COOLDOWN_SKIP = new java.util.HashMap<>();
 
-    /** 补放开始后多久之内结束才算（tick）：吟唱最长的法术也在这之内放完。 */
+    // 吟唱最长的法术也能在这之内放完
     private static final long ECHO_COOLDOWN_WINDOW = 400L;
 
-    /** 一次补放：哪个法术、记录什么时候过期（世界 tick）。 */
     private record EchoRecord(AbstractSpell spell, long expiresAt) {
     }
 
-    /** 玩家正在施法时，补放隔几 tick 再试一次、最多试几次。 */
     private static final int ECHO_RETRY_TICKS = 5;
     private static final int ECHO_MAX_RETRIES = 8;
 
-    /**
-     * 服务端关掉时清空补放队列：单人世界里退出再进一个游戏时间更早的存档，
-     * 旧队首永远不到期，后面的补放全被卡住，还一直攥着上一个世界的玩家。
-     *
-     * @param event 服务端停止事件
-     */
+    // 服务端关掉时清空：单人世界退出再进一个游戏时间更早的存档，旧队首永远不到期，后面的补放全被卡住，还攥着上一个世界的玩家
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         PENDING_CASTS.clear();
@@ -235,20 +177,8 @@ public final class SpellCombatHandler {
         AddonSpellDamage.clear();
     }
 
-    /**
-     * 双重施法：这次施放成功后，按概率排一次免费的补放。
-     *
-     * <p>补放走的是和玩家按键一样的完整流程（{@code attemptInitiateCast}）：有引导的照样引导，
-     * 引导时间乘配置里的系数（默认减半），施法条、动画、音效都和正常施法一样。
-     * 用 {@code CastSource.COMMAND}：铁魔法对这个来源不扣法力、不算冷却。
-     * 持续引导类和召唤类不补（见 {@link #canDoubleCast}）。
-     * 补放本身也会触发施法事件，靠来源是 COMMAND 认出来跳过，不会无限套娃。
-     * 不在事件里直接放，排到下一 tick：事件触发时铁魔法还在这次施放的中间，立刻再放会打架。
-     *
-     * @param event 施法事件
-     * @param spell 法术
-     * @param spec  特化数值
-     */
+    // 补放走和玩家按键一样的完整流程（attemptInitiateCast），用 CastSource.COMMAND：铁魔法对这个来源不扣法力、不算冷却；补放本身也触发施法事件，靠来源是 COMMAND 认出来跳过，不会套娃
+    // 不在事件里直接放，排到下一 tick：事件触发时铁魔法还在这次施放的中间，立刻再放会打架
     private static void queueDoubleCast(SpellOnCastEvent event, @Nullable AbstractSpell spell,
                                         SpecializationValues spec) {
         if (spell == null || spec.doubleCast() <= 0.0D || event.getCastSource() == CastSource.COMMAND) {
@@ -278,14 +208,9 @@ public final class SpellCombatHandler {
         }
     }
 
-    /** 第一次施放到自动补放之间隔多少 tick（0.2 秒），让两发看得出是两发。 */
+    // 0.2 秒，让两发看得出是两发
     private static final int DOUBLE_CAST_DELAY_TICKS = 4;
 
-    /**
-     * 下一 tick 把排好的补放真正放出去。
-     *
-     * @param event 服务端 tick 事件
-     */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (PENDING_CASTS.isEmpty() || event.getServer() == null) {
@@ -293,7 +218,6 @@ public final class SpellCombatHandler {
         }
         long now = event.getServer().overworld().getGameTime();
         List<PendingCast> deferred = new ArrayList<>();
-        // 队列按入队顺序，到时间的在前面；碰到第一个没到时间的就停，剩下的下 tick 再看
         while (!PENDING_CASTS.isEmpty() && PENDING_CASTS.peek().dueTick() <= now) {
             PendingCast pending = PENDING_CASTS.poll();
             ServerPlayer player = pending.player();
@@ -309,7 +233,6 @@ public final class SpellCombatHandler {
                 }
                 continue;
             }
-            // 施法物品：饰品栏的书优先，没有就主手（卷轴 / 附魔武器）
             ItemStack castingItem = IronsSpellsSupport.equippedSpellbook(player);
             if (castingItem.isEmpty()) {
                 castingItem = player.getMainHandItem();
@@ -340,40 +263,18 @@ public final class SpellCombatHandler {
         PENDING_CASTS.addAll(deferred);
     }
 
-    /**
-     * 一次排队的补放。
-     *
-     * @param player 施法者
-     * @param spell  法术
-     * @param level  法术等级
-     */
     private record PendingCast(ServerPlayer player, AbstractSpell spell, int level, String slot, long dueTick,
                                int attempts) {
     }
 
-    /** 正在补放的玩家，给施法时间 Mixin 看。 */
     private static final Set<UUID> ECHO_CASTING = new HashSet<>();
 
-    /**
-     * 这个玩家此刻是不是在补放（引导时间要乘系数）。
-     *
-     * @param player 玩家
-     * @return 是返回 true
-     */
     public static boolean isEchoCasting(net.minecraft.world.entity.player.Player player) {
         return ECHO_CASTING.contains(player.getUUID());
     }
 
-    /**
-     * 这个法术能不能双重施法。
-     *
-     * <p>持续引导类（按住持续放的）不补：补放会让玩家平白进入一段引导。
-     * 召唤类不补：召唤物翻倍是另一个量级的强度，而且很多召唤法术有数量上限、补放会把前一批替掉。
-     * 召唤类按类名认（铁魔法和附属的召唤法术类名都带 Summon），类名里没有的在配置里点名。
-     *
-     * @param spell 法术
-     * @return 能返回 true
-     */
+    // 持续引导类不补：补放会让玩家平白进入一段引导
+    // 召唤类不补：召唤物翻倍强度差一个量级，很多召唤法术有数量上限、补放会把前一批替掉；按类名认（带 Summon），类名里没有的在配置里点名
     private static boolean canDoubleCast(AbstractSpell spell) {
         if (spell.getCastType() == CastType.CONTINUOUS) {
             return false;
@@ -385,9 +286,6 @@ public final class SpellCombatHandler {
         return id == null || !MasteryConfig.COMMON.doubleCastExcludedSpells.get().contains(id.toString());
     }
 
-    /**
-     * 这次冷却是不是双重施法补放结束时挂的那一次；是就消耗掉记录，调用方应取消这次冷却。
-     */
     public static boolean consumeEchoCooldown(net.minecraft.world.entity.player.Player entity, AbstractSpell spell,
                                               CastSource source) {
         if (source != CastSource.COMMAND || entity.level().isClientSide()) {
@@ -401,9 +299,6 @@ public final class SpellCombatHandler {
         return false;
     }
 
-    /**
-     * 冷却挂上去之前按特化和专精折扣缩放时长（tick）。
-     */
     public static int cooldownFor(net.minecraft.world.entity.player.Player entity, AbstractSpell spell, int cooldown) {
         if (cooldown <= 0) {
             return cooldown;
@@ -415,11 +310,6 @@ public final class SpellCombatHandler {
         return factor == 1.0D ? cooldown : Math.max(1, (int) Math.round(cooldown * factor));
     }
 
-    /**
-     * 算法术等级时按特化加等级。
-     *
-     * @param event 法术等级事件
-     */
     @SubscribeEvent
     public static void onModifySpellLevel(ModifySpellLevelEvent event) {
         if (event.getEntity() == null) {
@@ -433,17 +323,8 @@ public final class SpellCombatHandler {
         }
     }
 
-    /**
-     * 配置里点名的法术：效果加到身上时按专精倍率延长持续时间。
-     *
-     * <p>效果和法术怎么对上号：效果的来源实体正在施法就按它，否则被加效果的实体自己正在施法
-     * （自己给自己上增益）就按它。两边都不在施法说明是别的东西上的效果，不动。
-     *
-     * <p>延长用的是 {@code MobEffectInstance.update}：只在新时长更长时覆盖，等级不变，
-     * 和原版效果刷新走同一条路，不会把隐藏效果之类的字段弄乱。
-     *
-     * @param event 效果添加事件
-     */
+    // 效果和法术对号：效果来源实体正在施法就按它，否则被加效果的实体自己正在施法（自己给自己上增益）就按它；两边都不在施法说明是别的东西上的效果，不动
+    // 延长用 MobEffectInstance.update：只在新时长更长时覆盖，等级不变，和原版效果刷新走同一条路，不会弄乱隐藏效果之类的字段
     @SubscribeEvent
     public static void onEffectAdded(MobEffectEvent.Added event) {
         LivingEntity target = event.getEntity();
@@ -488,15 +369,8 @@ public final class SpellCombatHandler {
         }
     }
 
-    /**
-     * 是不是施法状态类的效果（铁魔法用效果来标记「正在吟唱」「正在循环」这类状态）。
-     *
-     * <p>这些的时长就是施法时长本身，延长了会让施法卡住，必须跳过。按 ID 的写法认：
-     * 以 {@code _cast} / {@code _loop} 结尾，或者含 {@code casting} / {@code resource}。
-     *
-     * @param effectId 效果 ID
-     * @return 是施法状态效果返回 true
-     */
+    // 施法状态类的效果（铁魔法用效果标记「正在吟唱」「正在循环」）时长就是施法时长本身，延长了会让施法卡住，必须跳过
+    // 按 ID 认：以 _cast / _loop 结尾，或含 casting / resource
     private static boolean isCastStateEffect(ResourceLocation effectId) {
         String path = effectId.getPath();
         return path.endsWith("_cast") || path.endsWith("_loop")

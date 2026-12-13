@@ -10,12 +10,8 @@ import net.minecraft.world.entity.player.Player;
 
 import javax.annotation.Nullable;
 
-/**
- * 手感类特化：各 Mixin 包住对 {@code GunData.get(GunProp)} 的调用后转到这里，按属性改返回值。
- *
- * <p>{@code GunData.get} 本身带缓存、拿不到持枪人，所以不在它身上改，只在手上有实体的调用点改。
- * 属性的原始值是装箱的 Integer / Double，原样按 Object 进、按 Object 出；不是本模组关心的属性直接放过。
- */
+// GunData.get 本身带缓存、拿不到持枪人，所以不在它身上改，只在手上有实体的调用点改
+// 属性原始值是装箱的 Integer / Double，原样按 Object 进、按 Object 出；不是本模组关心的属性直接放过
 public final class SuperbWarfareHandling {
 
     // 拉栓的开始（GunData.startBolt）拿不到人，由外层 FireKeyMessage.handleGunBolt 把人登记进来
@@ -40,7 +36,6 @@ public final class SuperbWarfareHandling {
                 || prop == GunProp.FINISH_TIME;
     }
 
-    /** 换弹、装填这一侧（{@code GunEventHandler}、{@code GunData} 里带实体的方法）读到的属性。 */
     public static Object reloadSide(GunProp<?, ?> prop, Object original, @Nullable Entity shooter, GunData data) {
         if (prop == GunProp.MAGAZINE) {
             return scaleMagazine(original, values(shooter, data));
@@ -94,7 +89,6 @@ public final class SuperbWarfareHandling {
         return scaleTicks(original, values(player, data).boltTime());
     }
 
-    /** 开火后的枪身后坐（把人往后推）和枪声半径，服务端 {@code GunItem} 里读。 */
     public static Object shotSide(GunProp<?, ?> prop, Object original, @Nullable Entity shooter, GunData data) {
         if (prop == GunProp.RECOIL) {
             return scaleDouble(original, values(shooter, data).recoil());
@@ -105,7 +99,6 @@ public final class SuperbWarfareHandling {
         return original;
     }
 
-    /** 客户端开火、镜头后坐读到的属性：射速、后坐（推人和镜头上下左右的抖动）。 */
     public static Object clientSide(GunProp<?, ?> prop, Object original, Player player, GunData data) {
         if (prop == GunProp.RPM) {
             if (!(original instanceof Integer rpm) || rpm <= 0) {
@@ -120,10 +113,7 @@ public final class SuperbWarfareHandling {
         return original;
     }
 
-    /**
-     * 客户端算出来的目标散布乘特化倍率。腰射、开镜两个倍率按开镜进度插值，和它自己把开镜散布率按开镜进度
-     * 插进去的算法一致；算好的散布随开火包发给服务端，服务端用这个数生成弹道。
-     */
+    // 腰射、开镜两个倍率按开镜进度插值，和它自己把开镜散布率插进去的算法一致；算好的散布随开火包发给服务端，服务端用这个数生成弹道
     public static double spread(double spread, Player player, GunData data, double zoomProgress) {
         SpecializationValues values = values(player, data);
         if (values.hipSpread() == 1.0D && values.aimSpread() == 1.0D) {

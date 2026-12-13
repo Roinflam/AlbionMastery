@@ -2,9 +2,7 @@ package com.flameforge.albionmastery.platform;
 
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * 发网络包。包类和编码在本模组里，通道、包编号、版本握手由平台实现管。
- */
+// 通道、包编号、版本握手由平台实现管，包类和编码在本模组里
 public interface AmNet {
 
     static AmNet get() {

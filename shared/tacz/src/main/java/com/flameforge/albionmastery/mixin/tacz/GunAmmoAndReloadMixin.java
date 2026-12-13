@@ -12,23 +12,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 把枪械特化的弹匣容量与换弹速度接进 TACZ 的换弹逻辑。
- *
- * <p>补的是什么：{@code ModernKineticGunScriptAPI} 是 TACZ 换弹状态机的数据入口，
- * 弹匣上限、还需要装多少发、往弹匣里放多少发、换弹进行到哪一步了，全部经过这个类。
- * 更妙的是它自带 {@code shooter} 字段——弹匣容量那个工具方法
- * （{@code AttachmentDataUtils.getAmmoCountWithAttachment}）本身<b>拿不到玩家</b>，
- * 而特化是按玩家算的，所以不能直接去改那个工具方法，必须挑有玩家上下文的调用点下手。
- *
- * <p>为什么用 MixinExtras 的 {@code @ModifyExpressionValue} / {@code @ModifyReturnValue}
- * 而不是 {@code @Redirect}：这两个注解是可叠加的，多个模组挂在同一处会串成一条链，
- * 各改各的。同一台服务端上如果还有别的模组改 TACZ 的弹匣（比如自家的 KuvaLich），
- * 用 {@code @Redirect} 就会抢同一个调用点直接崩，用这两个则是乘上去，谁也不妨碍谁。
- *
- * <p>TACZ 更新后方法签名可能变，所以 {@code require = 0}：注入不上就是特化不生效，
- * 不至于让整个模组起不来。
- */
+// ModernKineticGunScriptAPI 是换弹状态机的数据入口，自带 shooter；AttachmentDataUtils.getAmmoCountWithAttachment 拿不到玩家
+// 而特化按玩家算，所以不改那个工具方法，改有玩家上下文的调用点
+// 用 MixinExtras 的 @ModifyExpressionValue / @ModifyReturnValue 不用 @Redirect：前者可叠加，别的模组改同一处时各改各的，@Redirect 会抢同一调用点
+// TACZ 更新后方法签名可能变，所以 require = 0：注入不上只是特化不生效，不至于模组起不来
 @Mixin(value = ModernKineticGunScriptAPI.class)
 public abstract class GunAmmoAndReloadMixin {
 
@@ -38,15 +25,8 @@ public abstract class GunAmmoAndReloadMixin {
     @Shadow
     public abstract ItemStack getItemStack();
 
-    /**
-     * 弹匣容量：拦下这个类里每一次取「配件加成后的弹匣容量」的结果。
-     *
-     * <p>三个方法都要拦，少一个就会前后对不上——比如只改上限不改「还需装几发」，
-     * 换弹会在装满原始容量之后就停下来。{@code removeAmmoFromMagazine} 不读容量，不用拦。
-     *
-     * @param original 原始容量
-     * @return 应用特化之后的容量，至少 1
-     */
+    // 三个方法都要拦，少一个就前后对不上：只改上限不改「还需装几发」，换弹会在装满原始容量之后就停下来
+    // removeAmmoFromMagazine 不读容量，不用拦
     @ModifyExpressionValue(
             method = {"getNeededAmmoAmount()I", "getMaxAmmoCount()I", "putAmmoInMagazine(I)I"},
             at = @At(
@@ -66,22 +46,8 @@ public abstract class GunAmmoAndReloadMixin {
         return Math.max(1, (int) Math.round(original * values.magazine()));
     }
 
-    /**
-     * 换弹速度：让换弹状态机眼里的时间走得更快（或更慢）。
-     *
-     * <p><b>{@code getReloadTime()} 返回的不是「换弹要花多久」，而是「这次换弹已经过去了多少毫秒」</b>
-     * （{@code System.currentTimeMillis() - reloadTimestamp}）。TACZ 每 tick 拿这个已过去的时间去和
-     * 枪械数据里写死的 feed / cooldown 时长比大小，超过了就进入下一阶段。
-     * 所以想让换弹快 20%（倍率 0.8），要做的是让「已过去的时间」显得更长——
-     * 也就是<b>除以</b>倍率而不是乘。之前这里写成了乘，效果正好反了：倍率越小换弹越慢。
-     *
-     * <p>这里改的只是逻辑上的换弹进度（什么时候真正把子弹装进弹匣）。
-     * 客户端换弹动画是按真实时间播放的，本身不受这个数影响，由 {@code ObjectAnimationRunnerMixin}
-     * 用同一个倍率另外变速，两边才能对上。
-     *
-     * @param original 已经过去的毫秒数；0 表示当前没在换弹
-     * @return 按特化缩放之后的毫秒数
-     */
+    // getReloadTime() 返回的是这次换弹已经过去了多少毫秒，TACZ 拿它和枪械数据里的 feed / cooldown 时长比；想让换弹快就得让已过去的时间显得更长，所以是除以倍率不是乘
+    // 只改逻辑上的换弹进度，客户端换弹动画按真实时间播，由 ObjectAnimationRunnerMixin 用同一个倍率另外变速
     @ModifyReturnValue(method = "getReloadTime()J", at = @At("RETURN"), require = 0, expect = 2)
     private long albionmastery$applyReloadSpec(long original) {
         // 0 是「没在换弹」的信号，不能碰

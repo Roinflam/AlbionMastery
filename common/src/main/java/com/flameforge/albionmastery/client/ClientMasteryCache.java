@@ -24,74 +24,37 @@ import java.util.Map;
 import java.util.Set;
 import com.flameforge.albionmastery.weapon.compat.WeaponOverrides;
 
-/**
- * 客户端专精数据缓存。
- *
- * <p>客户端不做任何权威计算，只保存服务端下发的数据用于界面显示。
- * 配置快照同样来自服务端，因此界面上显示的加成与服务端实际结算的完全一致。
- */
+// 客户端不做权威计算，只存服务端下发的数据；配置快照也来自服务端，界面显示的加成才和服务端结算的一致。
 public final class ClientMasteryCache {
 
-    /** 本地缓存的专精数据。 */
     private static final MasteryData DATA = new MasteryData();
 
-    /** 服务端下发的数值配置快照。 */
     private static MasteryConfig.Snapshot snapshot = MasteryConfig.Snapshot.createDefault();
 
-    /** 一次全量同步里改动超过这么多条，就只弹来源那一层的提示。 */
     private static final int BULK_NOTIFY_LIMIT = 8;
 
-    /** 是否已经收到过至少一次全量同步。 */
     private static boolean synced = false;
 
     private ClientMasteryCache() {
     }
 
-    /**
-     * @return 本地缓存的专精数据
-     */
     public static MasteryData data() {
         return DATA;
     }
 
-    /**
-     * @return 服务端下发的数值配置快照
-     */
     public static MasteryConfig.Snapshot snapshot() {
         return snapshot;
     }
 
-    /**
-     * @return 是否已经收到过全量同步
-     */
     public static boolean isSynced() {
         return synced;
     }
 
-    /**
-     * 这份缓存是不是这个玩家的。
-     *
-     * <p>缓存里只有本机玩家自己的专精数据；客户端上别的玩家拿枪开火、拉栓时，TACZ 同样会走到那些
-     * 被特化改过的方法里，这时不能拿本机玩家的特化去套别人。
-     *
-     * @param player 玩家
-     * @return 是本机玩家返回 true
-     */
+    // 缓存里只有本机玩家自己的数据；别的玩家在客户端拿枪开火、拉栓时 TACZ 也会走到被特化改过的方法，不能拿本机的特化去套别人。
     public static boolean isLocalPlayer(net.minecraft.world.entity.player.Player player) {
         return player == net.minecraft.client.Minecraft.getInstance().player;
     }
 
-    /**
-     * 接收全量同步包。
-     *
-     * @param newSnapshot 服务端配置快照
-     * @param weapons     武器表
-     * @param types       类型表
-     * @param overalls    总体表
-     * @param specializations 特化选择表
-     * @param studyMultiplier 学习点倍率
-     * @param progress        特化等级、突破和退点冷却
-     */
     public static void acceptFullSync(MasteryConfig.Snapshot newSnapshot,
                                       Map<String, S2CSyncMasteryPacket.WeaponSync> weapons,
                                       Map<String, Long> types,
@@ -106,11 +69,8 @@ public final class ClientMasteryCache {
         Map<String, Integer> before = notify ? levelSnapshot() : Map.of();
 
         snapshot = newSnapshot;
-        // 武器补录表跟着服务端走：服主在配置里补了哪些武器，客户端按同一份认，
-        // 免得服务端算出的武器键和客户端对不上（那样界面上永远是 0 级）
-        // 只有这两张表真的变了才让武器清单作废：全量同步几乎每件事都会触发
-        //（切特化、重生、换维度、配置重载），而重建要遍历整个物品注册表，
-        // 代价会落在下一次 ensureBuilt()——正好是战斗里升级弹横幅的那一帧
+        // 武器补录表跟着服务端走：服主在配置里补的武器，客户端要按同一份认，否则服务端算出的武器键和客户端对不上（界面上永远 0 级）。
+        // 只有这两张表真的变了才让武器清单作废：全量同步几乎每件事都会触发，而重建要遍历整个物品注册表，代价会落在战斗里升级弹横幅的那一帧。
         if (WeaponOverrides.applyFromServer(newSnapshot.extraWeapons, newSnapshot.notWeapons)) {
             ClientWeaponRegistry.invalidate();
         }
@@ -136,14 +96,7 @@ public final class ClientMasteryCache {
         }
     }
 
-    /**
-     * 把当前所有条目的等级拍一张快照。
-     *
-     * <p>键加了一个字母前缀区分三层：三层的键格式不同，但没规定它们一定不重名，
-     * 混在一张表里不加前缀迟早出事。
-     *
-     * @return 键 -&gt; 等级
-     */
+    // 键加字母前缀区分三层：三层的键格式不同，但没规定不重名，混在一张表里不加前缀迟早出事。
     private static Map<String, Integer> levelSnapshot() {
         Map<String, Integer> levels = new HashMap<>();
         for (String key : DATA.getWeaponsView().keySet()) {
@@ -158,14 +111,8 @@ public final class ClientMasteryCache {
         return levels;
     }
 
-    /**
-     * 对比全量同步前后的等级，变了的都弹一条提示。
-     *
-     * <p>升降都提示：管理员用指令把等级调下去，玩家不该只看到数字悄悄变了。
-     * 同步前不存在的条目按 0 级算，这样新拿到的武器也会正常弹升级提示。
-     *
-     * @param before 同步前的等级快照
-     */
+    // 升降都提示：管理员用指令把等级调下去，玩家不该只看到数字悄悄变了。
+    // 同步前不存在的条目按 0 级算，新拿到的武器才会弹升级提示。
     private static void notifyChanges(Map<String, Integer> before) {
         List<LevelChange> changes = changesSince(before);
         if (changes.size() <= BULK_NOTIFY_LIMIT) {
@@ -174,8 +121,7 @@ public final class ClientMasteryCache {
             }
             return;
         }
-        // 管理员一键满级 / 清零会一次改掉上千条，逐条弹提示没法看：从上往下挑一层来弹。
-        // 有来源变了就只弹来源；来源没变（比如整类满级）就弹类型，最多弹上限那么多条
+        // 一键满级 / 清零会一次改掉上千条，逐条弹没法看：从来源、类型、武器里挑最上面有变化的一层，最多弹上限那么多条
         List<LevelChange> picked = new ArrayList<>();
         for (Tier tier : new Tier[]{Tier.OVERALL, Tier.TYPE, Tier.WEAPON}) {
             for (LevelChange change : changes) {
@@ -192,15 +138,7 @@ public final class ClientMasteryCache {
         }
     }
 
-    /**
-     * 同步前后等级变了的条目。
-     *
-     * <p>全量包不带经验为 0 的条目，清零之后它们直接从表里消失了，要从同步前的快照里补回来按 0 级算，
-     * 不然「清零」一条提示都没有。
-     *
-     * @param before 同步前的等级快照
-     * @return 变化列表，来源、类型、武器的顺序
-     */
+    // 全量包不带经验为 0 的条目，清零之后它们直接从表里消失，要从同步前的快照里补回来按 0 级算，不然「清零」一条提示都没有。
     private static List<LevelChange> changesSince(Map<String, Integer> before) {
         List<LevelChange> changes = new ArrayList<>();
         Set<String> present = new HashSet<>();
@@ -237,19 +175,9 @@ public final class ClientMasteryCache {
         }
     }
 
-    /**
-     * 一条等级变化。
-     */
     private record LevelChange(String key, Tier tier, int oldLevel, int newLevel) {
     }
 
-    /**
-     * 接收增量同步包。
-     *
-     * @param weapons  变动的武器表
-     * @param types    变动的类型表
-     * @param overalls 变动的总体表
-     */
     public static void acceptDelta(Map<String, S2CSyncMasteryPacket.WeaponSync> weapons,
                                    Map<String, Long> types,
                                    Map<String, Long> overalls) {
@@ -258,17 +186,7 @@ public final class ClientMasteryCache {
         synced = true;
     }
 
-    /**
-     * 应用一批经验变化。
-     *
-     * <p>升级提示完全在客户端判定：应用前后各读一次等级，涨了就弹。
-     * 这样服务端不用再为「升级」单独发一种包。
-     *
-     * @param weapons  武器表
-     * @param types    类型表
-     * @param overalls 总体表
-     * @param notify   是否弹升级提示
-     */
+    // 升级提示完全在客户端判定：应用前后各读一次等级，涨了就弹，服务端不用为升级单独发包。
     private static void applyDelta(Map<String, S2CSyncMasteryPacket.WeaponSync> weapons,
                                    Map<String, Long> types,
                                    Map<String, Long> overalls,
@@ -309,15 +227,9 @@ public final class ClientMasteryCache {
         notifySpecChanges(specBefore, specStatus(touchedTypes));
     }
 
-    /** 一次增量同步最多弹几条特化横幅（段位涨了会让每个来源都多一个改装点，别一下弹一屏）。 */
+    // 段位涨了会让每个来源都多一个改装点，别一下弹一屏
     private static final int SPEC_NOTIFY_LIMIT = 3;
 
-    /**
-     * 特化相关的几项计数：各来源一共多少改装点；这次涉及到的类型一共多少突破点、开了几个槽。
-     *
-     * @param typeKeys 这次同步涉及到的类型
-     * @return 带前缀的键（m 来源 / b 类型突破点 / s 类型槽数）到数量
-     */
     private static Map<String, Integer> specStatus(Set<String> typeKeys) {
         Map<String, Integer> status = new HashMap<>();
         if (!snapshot.enableSpecialization) {
@@ -339,9 +251,7 @@ public final class ClientMasteryCache {
         return status;
     }
 
-    /**
-     * 拿到新的改装点 / 突破点、开了新槽时弹横幅。只提示涨了的，掉了（管理员改等级）不提示。
-     */
+    // 只提示涨了的，掉了（管理员改等级）不提示
     private static void notifySpecChanges(Map<String, Integer> before, Map<String, Integer> after) {
         if (before.isEmpty()) {
             return;
@@ -378,7 +288,6 @@ public final class ClientMasteryCache {
                 }
                 default -> {
                     title = ClientWeaponRegistry.typeName(key);
-                    // 开了几个槽就是前几个槽开了（槽 1 的门槛是其余槽的前提），新开的是第 now 个
                     detail = Component.translatable("toast.albionmastery.spec_slot",
                             SpecTerms.slot(WeaponKeys.providerOf(key), newestSlot(key)));
                     WeaponTypeGroup group = ClientWeaponRegistry.typeGroup(key);
@@ -403,14 +312,6 @@ public final class ClientMasteryCache {
         return newest;
     }
 
-    /**
-     * 记录本批涉及到的所有键在应用之前的等级。
-     *
-     * @param weapons  武器表
-     * @param types    类型表
-     * @param overalls 总体表
-     * @return 键（带层级前缀）到旧等级的映射
-     */
     private static Map<String, Integer> snapshotLevels(Map<String, S2CSyncMasteryPacket.WeaponSync> weapons,
                                                        Map<String, Long> types,
                                                        Map<String, Long> overalls) {
@@ -427,16 +328,7 @@ public final class ClientMasteryCache {
         return before;
     }
 
-    /**
-     * 等级涨了就推一条提示。
-     *
-     * @param oldLevel 旧等级
-     * @param newLevel 新等级
-     * @param key      对应的专精键
-     * @param tier     所在层级
-     */
     private static void notifyIfLevelUp(Integer oldLevel, int newLevel, String key, Tier tier) {
-        // 升降都要提示，只有完全没变才跳过
         if (oldLevel == null || newLevel == oldLevel) {
             return;
         }
@@ -456,7 +348,6 @@ public final class ClientMasteryCache {
             case TYPE -> {
                 title = ClientWeaponRegistry.typeName(key);
                 tierName = Component.translatable(SpecTerms.bySource("toast.albionmastery.tier_type", WeaponKeys.providerOf(key)));
-                // 类型自己没有图标，就拿旗下武器的图标轮换
                 WeaponTypeGroup group = ClientWeaponRegistry.typeGroup(key);
                 if (group != null) {
                     collectIcons(group.weapons(), icons);
@@ -471,7 +362,6 @@ public final class ClientMasteryCache {
                 }
             }
         }
-        // 外圈（武器）最先显示，其次中圈（类型），内圈（来源）最后
         int priority = switch (tier) {
             case WEAPON -> 0;
             case TYPE -> 1;
@@ -480,14 +370,7 @@ public final class ClientMasteryCache {
         MasteryToastManager.push(priority, title, tierName, oldLevel, newLevel, icons);
     }
 
-    /**
-     * 从一批武器里挑出图标。
-     *
-     * <p>数量多时按等间隔抽样，而不是取前几个——不然总体层的提示永远只在同几把枪之间轮换。
-     *
-     * @param weapons 武器列表
-     * @param out     输出列表
-     */
+    // 数量多时按等间隔抽样而不是取前几个，不然总体层的提示永远只在同几把枪之间轮换。
     private static void collectIcons(List<WeaponEntry> weapons, List<ItemStack> out) {
         if (weapons.isEmpty()) {
             return;
@@ -502,21 +385,12 @@ public final class ClientMasteryCache {
         }
     }
 
-    /**
-     * 专精的三个层级。
-     */
     private enum Tier {
-        /** 单件武器。 */
         WEAPON,
-        /** 武器类型。 */
         TYPE,
-        /** 总体。 */
         OVERALL
     }
 
-    /**
-     * 断开连接时清空缓存，避免下次进服看到上一局的数据。
-     */
     public static void reset() {
         DATA.clear();
         DATA.clearDirty();

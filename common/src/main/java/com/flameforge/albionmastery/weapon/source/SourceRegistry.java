@@ -12,10 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * 武器来源登记表。各来源在模组构造阶段、过了闸门之后登记；原版近战和弓弩只用原版类，一直在表里。
- * 登记只在构造阶段发生，之后只读。
- */
+// 各来源在模组构造阶段、过了闸门之后登记，登记只发生在这时，之后只读
 public final class SourceRegistry {
 
     private static final Map<String, SourceAdapter> BY_ID = new LinkedHashMap<>();
@@ -36,7 +33,7 @@ public final class SourceRegistry {
         add(adapter);
     }
 
-    /** 客户端部分单独登记，取用时才创建，专用服上不会碰到客户端的类。 */
+    // 取用时才创建，专用服上不会碰到客户端的类
     public static synchronized void registerClient(Supplier<? extends ClientSourceAdapter> factory) {
         CLIENT.add(factory);
     }
@@ -61,7 +58,6 @@ public final class SourceRegistry {
         return BY_ID.containsKey(providerId);
     }
 
-    /** 按解析先后排好的全部来源。 */
     public static List<SourceAdapter> adapters() {
         return byOrder;
     }

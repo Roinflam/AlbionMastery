@@ -20,47 +20,22 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * 把特化的「持有时移速」做成玩家身上的一个移动速度属性修饰符；吃原版属性的近战
- * （见 {@link com.flameforge.albionmastery.weapon.WeaponKeys#VANILLA_ATTRIBUTE_MELEE_PROVIDERS}）
- * 的「攻击间隔」和「攻击距离」也在这里做成攻速、实体交互距离属性修饰符
- * （原版的攻击冷却和够不够得着就是这两个属性决定的）。
- *
- * <p>为什么挂在玩家身上而不是物品上：物品的属性修饰符是按物品算的、和玩家无关，
- * 而特化是玩家选的——同一把枪在两个人手里移速可能不一样。挂在玩家的属性实例上，
- * 主手换武器时重算一次就行。
- *
- * <p>为什么只在服务端做：{@code MOVEMENT_SPEED} 是会自动同步给客户端的属性，
- * 服务端加上修饰符，客户端的移动预测自然就跟着变了，不需要再发一遍包。
- *
- * <p>用固定 ID 的修饰符，每次刷新先按 ID 摘掉旧的再挂新的，永远不会叠加出两个。
- * 用 {@code ADD_MULTIPLIED_TOTAL}：数值是「在最终速度上乘 (1 + x)」，和其它模组的加速减速
- * 相乘而不是相加，不会和别人打架。
- *
- * <p>什么时候要刷新：主手物品变了、特化切换了、登录 / 重生 / 换维度（属性实例是新的）。
- * 调用点都在 {@code SpecializationCombatHandler} 和 {@code CommonEventHandler} 里。
- */
+// 挂在玩家身上而不是物品上：物品的属性修饰符和玩家无关，而特化是玩家选的，同一把枪在两个人手里移速可能不一样。
+// 只在服务端做：MOVEMENT_SPEED 会自动同步给客户端，不用再发包；用 ADD_MULTIPLIED_TOTAL 和其它模组的加减速相乘而不是相加；固定 ID，每次先摘旧的再挂新的，不会叠出两个。
 public final class SpecMoveSpeed {
 
-    /** 移速修饰符的 ID，只用来认自己挂的那一个。 */
     private static final ResourceLocation MODIFIER_ID = id("spec_move_speed");
 
-    /** 攻速修饰符的 ID。 */
     private static final ResourceLocation ATTACK_SPEED_ID = id("spec_attack_speed");
 
-    /** 攻击距离修饰符的 ID。 */
     private static final ResourceLocation REACH_ID = id("spec_entity_reach");
 
-    /** 拉弓倍速修饰符的 ID。 */
     private static final ResourceLocation DRAW_SPEED_ID = id("visual_draw_speed");
 
-    /** 近战倍速修饰符的 ID。 */
     private static final ResourceLocation MELEE_SPEED_ID = id("visual_melee_speed");
 
-    /** 换弹倍速修饰符的 ID。 */
     private static final ResourceLocation RELOAD_SPEED_ID = id("visual_reload_speed");
 
-    /** 施法倍速修饰符的 ID。 */
     private static final ResourceLocation CAST_SPEED_ID = id("visual_cast_speed");
 
     private SpecMoveSpeed() {
@@ -70,35 +45,26 @@ public final class SpecMoveSpeed {
         return ResourceLocation.fromNamespaceAndPath(AmMod.MOD_ID, path);
     }
 
-    /**
-     * 按玩家当前主手武器和特化重算移速修饰符。
-     *
-     * <p>算出来是 1.0（或者手上不是可专精武器）就只摘不挂，属性上不留任何东西。
-     *
-     * @param player 玩家
-     */
     public static void refresh(ServerPlayer player) {
         ItemStack main = player.getMainHandItem();
         ResolvedWeapon weapon = currentWeapon(player, main);
         SpecializationValues values = currentValues(player, weapon);
         String provider = weapon == null ? "" : weapon.providerId();
         apply(player, Attributes.MOVEMENT_SPEED, MODIFIER_ID, values.moveSpeed());
-        // 吃原版攻速属性的近战走这条：攻击间隔倍率 0.75 = 攻速 x(1/0.75)。
-        // 哪些来源吃这套属性由各来源的适配器说了算，新增来源只要登记一次，
-        // 不会再出现「匠魂被漏在外面、攻速特化是空操作」那种改了一半的情况
+        // 攻击间隔倍率 0.75 = 攻速 ×(1/0.75)。
+        // 哪些来源吃原版攻速属性由各来源的适配器说了算，加来源时登记一次即可，免得漏掉某个来源让攻速特化成了空操作
         SourceAdapter adapter = SourceRegistry.get(provider);
         boolean vanillaMelee = adapter != null ? adapter.usesVanillaMeleeAttributes()
                 : WeaponKeys.usesVanillaMeleeAttributes(provider);
         apply(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID,
                 vanillaMelee ? speedOf(values.attackInterval()) : 1.0D);
-        // 攻击距离同理只给吃原版属性的那几个来源：近战附属用自己的判定盒，
-        // 拔刀剑有自己的斩击范围，都不看这个属性。
+        // 攻击距离同理只给吃原版属性的来源：近战附属用自己的判定盒，拔刀剑有自己的斩击范围，都不看这个属性。
         // 原版的实体交互距离属性会同步给客户端，准星选中实体的距离跟着变
         apply(player, Attributes.ENTITY_INTERACTION_RANGE, REACH_ID,
                 vanillaMelee ? values.reach() : 1.0D);
 
-        // 下面三个是「画面该放多快」，会同步给所有看得见这个玩家的客户端（见 SpecVisualAttributes）。
-        // 拉弓那条同时也是拉弦计时本身的倍速，所以两端读的是同一个数
+        // 下面三个是「画面该放多快」，会同步给所有看得见这个玩家的客户端（见 SpecVisualAttributes）；
+        // 拉弓那条同时也是拉弦计时的倍速，所以两端读的是同一个数
         apply(player, SpecVisualAttributes.DRAW_SPEED.get(), DRAW_SPEED_ID,
                 BowSupport.isBowOrCrossbow(main) ? positive(values.drawSpeed()) : 1.0D);
         apply(player, SpecVisualAttributes.MELEE_SPEED.get(), MELEE_SPEED_ID,
@@ -113,15 +79,7 @@ public final class SpecMoveSpeed {
         }
     }
 
-    /**
-     * 正在使用的弓弩单独刷一次拉弓倍速。
-     *
-     * <p>副手也能拉弓，而上面那条是按主手算的。开始使用的那一刻按真正在用的那把重挂一次，
-     * 拉弦计时和所有人看到的画面就都按这把弓的特化走。
-     *
-     * @param player 玩家
-     * @param using  正在使用的物品
-     */
+    // 副手也能拉弓，而 refresh 按主手算；开始使用那一刻按真正在用的那把重挂一次
     public static void refreshDrawSpeed(ServerPlayer player, ItemStack using) {
         if (!BowSupport.isBowOrCrossbow(using)) {
             return;
@@ -131,47 +89,19 @@ public final class SpecMoveSpeed {
                 positive(values.drawSpeed()));
     }
 
-    /**
-     * 开始施法时按这个法术的施法时间特化刷新施法倍速。
-     *
-     * <p>施法前摇的动作按这个倍速播。为什么不在 {@link #refresh} 里按主手算：
-     * 法术可能是副手的卷轴放的，每个法术的配置也各不相同，只有开始施法的那一刻才知道是哪个。
-     *
-     * @param player     玩家
-     * @param timeFactor 施法时间倍率；1.0 表示不变
-     */
+    // 不在 refresh 里按主手算：法术可能是副手的卷轴放的，每个法术的配置也不同，只有开始施法那一刻才知道是哪个
     public static void refreshCastSpeed(ServerPlayer player, double timeFactor) {
         apply(player, SpecVisualAttributes.CAST_SPEED.get(), CAST_SPEED_ID, speedOf(timeFactor));
     }
 
-    /**
-     * 耗时倍率换成播放倍速：0.8 倍耗时 = 1.25 倍速。
-     *
-     * @param timeFactor 耗时倍率
-     * @return 倍速；倍率不合理时返回 1.0
-     */
     private static double speedOf(double timeFactor) {
         return timeFactor > 0.0D && Double.isFinite(timeFactor) ? 1.0D / timeFactor : 1.0D;
     }
 
-    /**
-     * 挡掉不合理的倍速。
-     *
-     * @param value 倍速
-     * @return 合理的倍速
-     */
     private static double positive(double value) {
         return value > 0.0D && Double.isFinite(value) ? value : 1.0D;
     }
 
-    /**
-     * 把某个属性上我们挂的修饰符更新成想要的倍率；倍率是 1 就只摘不挂。
-     *
-     * @param player     玩家
-     * @param attribute  属性
-     * @param id         修饰符 ID
-     * @param multiplier 想要的倍率
-     */
     private static void apply(ServerPlayer player, Holder<Attribute> attribute,
                               ResourceLocation id, double multiplier) {
         AttributeInstance instance = player.getAttribute(attribute);
@@ -181,8 +111,7 @@ public final class SpecMoveSpeed {
         AttributeModifier existing = instance.getModifier(id);
         double wanted = multiplier - 1.0D;
 
-        // 已经挂着同样的值就什么都不做：这个方法在主手 NBT 每次变化时都会被叫到，
-        // 枪械开一枪就变一次，不能每次都摘了重挂
+        // 已经挂着同样的值就什么都不做：主手 NBT 每次变化都会调到这里，枪械开一枪就变一次，不能每次摘了重挂
         if (existing != null && Math.abs(existing.amount() - wanted) < 1.0E-9D) {
             return;
         }
@@ -200,11 +129,6 @@ public final class SpecMoveSpeed {
                 player.getGameProfile().getName(), id, multiplier);
     }
 
-    /**
-     * 把玩家身上的修饰符摘掉（下线、关闭特化系统时用）。
-     *
-     * @param player 玩家
-     */
     public static void remove(ServerPlayer player) {
         AttributeInstance move = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (move != null && move.getModifier(MODIFIER_ID) != null) {
@@ -224,13 +148,6 @@ public final class SpecMoveSpeed {
         removeOne(player, SpecVisualAttributes.CAST_SPEED.get(), CAST_SPEED_ID);
     }
 
-    /**
-     * 摘掉某个属性上我们挂的修饰符。
-     *
-     * @param player    玩家
-     * @param attribute 属性
-     * @param id        修饰符 ID
-     */
     private static void removeOne(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance != null && instance.getModifier(id) != null) {
@@ -238,12 +155,6 @@ public final class SpecMoveSpeed {
         }
     }
 
-    /**
-     * 算玩家现在该有的移速倍率。
-     *
-     * @param player 玩家
-     * @return 倍率；手上不是可专精武器或没选特化时是 1.0
-     */
     private static SpecializationValues currentValues(ServerPlayer player,
                                                       @javax.annotation.Nullable ResolvedWeapon weapon) {
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
@@ -254,13 +165,6 @@ public final class SpecMoveSpeed {
         return SpecializationEffects.forData(data, weapon, snapshot);
     }
 
-    /**
-     * 这件物品解析成哪把武器。
-     *
-     * @param player 玩家
-     * @param stack  物品
-     * @return 武器；解析不出来或者特化系统关着返回 null
-     */
     @javax.annotation.Nullable
     private static ResolvedWeapon currentWeapon(ServerPlayer player, ItemStack stack) {
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();

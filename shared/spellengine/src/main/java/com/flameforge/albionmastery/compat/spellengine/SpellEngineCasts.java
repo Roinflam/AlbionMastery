@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** 每个玩家最近一次施放的法术，击杀经验按它发。只在服务端主线程用。 */
+// 击杀经验按这里记的最近一次施放来发
 public final class SpellEngineCasts {
 
     // 和铁魔法附属法术认法术的窗口一样长（30 秒）

@@ -10,31 +10,15 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * 维度经验加成。
- *
- * <p>去更危险的地方打怪应该更划算，所以按所在维度给一个整体倍率：
- * <ul>
- *     <li>主世界 ×1</li>
- *     <li>下界 ×1.5</li>
- *     <li>末地 ×2</li>
- *     <li>模组维度 ×2 —— 判定方式是「维度 ID 的命名空间不是 {@code minecraft}」，
- *         装什么维度模组都自动生效，不需要逐个登记</li>
- * </ul>
- *
- * <p>需要单独调某个维度的，用配置里的覆盖列表，优先级高于上面所有规则。
- */
+// 主世界 ×1、下界 ×1.5、末地 ×2；命名空间不是 minecraft 的一律按模组维度 ×2，装什么维度模组都自动生效，不用逐个登记
+// 配置里的覆盖列表优先级高于上面所有规则
 public final class DimensionXpBonus {
 
-    /** 覆盖列表解析后的结果，维度 ID -> 倍率。 */
     private static Map<String, Double> overrides = Map.of();
 
     private DimensionXpBonus() {
     }
 
-    /**
-     * 重新解析配置里的覆盖列表，在配置加载 / 重载时调用。
-     */
     public static void reload() {
         Map<String, Double> parsed = new HashMap<>();
         for (String raw : MasteryConfig.COMMON.dimensionXpMultipliers.get()) {
@@ -65,12 +49,6 @@ public final class DimensionXpBonus {
         }
     }
 
-    /**
-     * 查询某个维度的经验倍率。
-     *
-     * @param level 维度
-     * @return 倍率，查不到时为 1.0
-     */
     public static double multiplierFor(Level level) {
         if (level == null) {
             return 1.0D;
@@ -89,7 +67,6 @@ public final class DimensionXpBonus {
             return MasteryConfig.COMMON.endXpMultiplier.get();
         }
         if (!"minecraft".equals(id.getNamespace())) {
-            // 命名空间不是原版的，一律按模组维度算
             return MasteryConfig.COMMON.moddedDimensionXpMultiplier.get();
         }
         return 1.0D;

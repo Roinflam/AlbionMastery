@@ -16,25 +16,12 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * lrtactical 近战武器来源（刀包）。
- *
- * <p>清单来自 {@link LrTacticalAPI#getMeleeIndexes()}，也就是近战创造标签栏用的同一份数据；
- * 装了几个刀包就能读到几个刀包。
- *
- * <p>武器类型按<b>刀包</b>拆分（配置项 {@code splitMeleeByPack}，默认开启）：一个刀包一个类型节点，
- * 和拔刀剑的附属包一个口径，专精树上近战这一支不再只有孤零零的一层。
- * 关掉之后回到旧行为——所有近战共用一个「近战」类型。
- *
- * <p>拆分口径取自<b>服务端下发的配置快照</b>，不是客户端本地配置：类型键要和服务端算出来的一致，
- * 否则界面上的类型节点永远是 0 级。
- *
- * <p>注意：本类直接引用了 lrtactical 的类型，只有在
- * {@link WeaponResolver#isLrTacticalLoaded()} 为真时才允许被加载与调用。
- */
+// 清单取自 LrTacticalAPI.getMeleeIndexes()，和近战创造栏是同一份
+// 按刀包拆类型（splitMeleeByPack，默认开）：一个刀包一个类型节点；关掉后所有近战共用一个「近战」类型
+// 拆分口径取自服务端下发的配置快照，不是客户端本地配置：类型键要和服务端算出来的一致，否则类型节点永远是 0 级
+// 直接引用 lrtactical 的类，只有 WeaponResolver.isLrTacticalLoaded() 为真时才能加载和调用
 public final class LrTacticalMeleeProvider implements IWeaponProvider {
 
-    /** 单例。 */
     public static final LrTacticalMeleeProvider INSTANCE = new LrTacticalMeleeProvider();
 
     private LrTacticalMeleeProvider() {
@@ -69,7 +56,7 @@ public final class LrTacticalMeleeProvider implements IWeaponProvider {
             if (id == null || id.getPath().isEmpty()) {
                 continue;
             }
-            // 类型标识和服务端 LrTacticalSupport 用的是同一个函数，两边不会算出不同的键
+            // 类型标识和服务端 LrTacticalSupport 用同一个函数，两边不会算出不同的键
             String type = LrTacticalSupport.typeOf(id, splitByPack);
             ItemStack icon = createIcon(index);
             out.add(new WeaponEntry(
@@ -88,17 +75,14 @@ public final class LrTacticalMeleeProvider implements IWeaponProvider {
 
     @Override
     public Component typeName(String type) {
-        // 1) 本模组语言文件里的专用覆盖，优先级最高（用来给某个刀包起个好听的名字）
         String overrideKey = "albionmastery.type." + providerId() + "." + type;
         if (I18n.exists(overrideKey)) {
             return Component.translatable(overrideKey);
         }
-        // 2) 通用类型名，没拆分时的 melee 走这里
         String plainKey = "albionmastery.type." + type;
         if (I18n.exists(plainKey)) {
             return Component.translatable(plainKey);
         }
-        // 3) 刀包的命名空间通常就是一个已安装的模组，直接用模组名当分类名
         Optional<String> modName = Platform.get().modDisplayName(type);
         if (modName.isPresent() && !modName.get().isBlank()) {
             return Component.literal(modName.get());
@@ -106,12 +90,6 @@ public final class LrTacticalMeleeProvider implements IWeaponProvider {
         return Component.literal(type);
     }
 
-    /**
-     * 构造节点图标。
-     *
-     * @param index 近战武器索引
-     * @return 物品堆，失败时返回 {@link ItemStack#EMPTY}
-     */
     private static ItemStack createIcon(MeleeWeaponIndex<?> index) {
         try {
             ItemStack stack = index.createItemStack();
@@ -122,16 +100,7 @@ public final class LrTacticalMeleeProvider implements IWeaponProvider {
         }
     }
 
-    /**
-     * 解析显示名称。
-     *
-     * <p>{@code MeleeItem} 覆写了 {@code getDescriptionId(ItemStack)}，所以物品堆的悬浮名
-     * 就是刀包语言文件里配的那个名字，和创造栏完全一致。
-     *
-     * @param icon  图标物品堆
-     * @param index 近战武器索引
-     * @return 显示名称
-     */
+    // MeleeItem 覆写了 getDescriptionId(ItemStack)，物品堆的悬浮名就是刀包语言文件里配的名字，和创造栏一致
     private static Component resolveDisplayName(ItemStack icon, MeleeWeaponIndex<?> index) {
         if (!icon.isEmpty()) {
             return icon.getHoverName();

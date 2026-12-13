@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * 玩家的段位经验变了（服务端主线程）。参数和 Forge 版的 {@code MasteryRankChangedEvent} 相同；
+ * 玩家的段位经验变了，在服务端主线程触发。参数同 Forge 版的 {@code MasteryRankChangedEvent}；
  * 段位本身用 {@link MasteryRankApi} 按经验换算。
  */
 @FunctionalInterface
@@ -18,8 +18,6 @@ public interface MasteryRankChangedCallback {
                 }
             });
 
-    /**
-     * @param fromGameplay 是不是打怪练出来的（管理指令、改配置等为 false）
-     */
+    /** {@code fromGameplay} 为 false 表示变化来自管理指令、改配置等，不是打怪练出来的。 */
     void onRankChanged(ServerPlayer player, long oldRankXp, long newRankXp, boolean fromGameplay);
 }

@@ -15,11 +15,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 拆模块前后对照用的基准导出，只在开发运行里存在（neoforge 的 baseline 源码集，不进发布 jar）。
- * 带 -Dalbionmastery.baseline=<目录> 起专用服，起服完成后导出全部基准再停服：
- * {@code gradle :neoforge:runServer -PamBaseline=<绝对路径>}。
- */
+// 只在开发运行里存在（neoforge 的 baseline 源码集，不进发布 jar）
+// 起专用服后导出全部基准再停服：gradle :neoforge:runServer -PamBaseline=<绝对路径>
 @EventBusSubscriber(modid = AmMod.MOD_ID)
 public final class BaselineHook {
 

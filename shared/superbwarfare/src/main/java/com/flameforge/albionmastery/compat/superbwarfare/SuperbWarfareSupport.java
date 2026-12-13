@@ -26,12 +26,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Superb Warfare 枪械的解析和几样共用的小工具。只在闸门判它启用之后才会调到这里。
- *
- * <p>只用 0.8.9 和 0.8.9.2 两档都有的成员：载具武器的物品类在 0.8.9 叫 {@code VehicleGun}、0.8.9.2 改名
- * {@code VehicleGunItem}，空枪类 0.8.9 还没有，所以排除这几件按注册名认，不按类认。
- */
+// 只用 0.8.9 和 0.8.9.2 两档都有的成员
+// 载具武器的物品类 0.8.9 叫 VehicleGun、0.8.9.2 改名 VehicleGunItem，空枪类 0.8.9 还没有，所以排除这几件按注册名认，不按类认
 public final class SuperbWarfareSupport {
 
     public static final ResourceLocation VEHICLE_GUN = AMIds.of("superbwarfare", "vehicle_gun");
@@ -93,12 +89,8 @@ public final class SuperbWarfareSupport {
         return data != null && VEHICLE_GUN.equals(itemId(data.item));
     }
 
-    /**
-     * 子弹自己记的枪（{@code ProjectileEntity.gunItemId}，值是枪的翻译键）。只有手持枪的普通子弹记这个，
-     * 火箭、榴弹、导弹不记。
-     *
-     * @return 枪；载具武器打的子弹返回 {@link ResolvedWeapon} 以外的结论，见 {@link #isVehicleBullet}
-     */
+    // gunItemId 的值是枪的翻译键；只有手持枪的普通子弹记这个，火箭、榴弹、导弹不记
+    // 载具武器打的子弹没有枪，见 isVehicleBullet
     @Nullable
     public static ResolvedWeapon fromBulletId(@Nullable Entity direct) {
         if (!(direct instanceof ProjectileEntity bullet)) {
@@ -132,7 +124,6 @@ public final class SuperbWarfareSupport {
         return map.get(descriptionId);
     }
 
-    /** 玩家两只手里注册名是 {@code weaponId} 的那把枪。 */
     @Nullable
     public static ItemStack heldGun(Player player, ResourceLocation weaponId) {
         for (InteractionHand hand : InteractionHand.values()) {
@@ -149,11 +140,7 @@ public final class SuperbWarfareSupport {
         return SuperbWarfareRules.TIER_08892.equals(SourceGate.tier(SourceGateRules.SUPERB_WARFARE));
     }
 
-    /**
-     * 这把枪实际的弹匣容量：枪自己的（含配件）乘特化倍率，和换弹逻辑里用的同一个数。
-     *
-     * @return 容量；直接从背包取弹的枪（容量不大于 0）返回 0
-     */
+    // 枪自己的（含配件）乘特化倍率，和换弹逻辑里用的同一个数；直接从背包取弹的枪返回 0
     public static int magazineCapacity(GunData data, SpecializationValues values) {
         Object raw = data.get(GunProp.MAGAZINE);
         int base = raw instanceof Integer i ? i : 0;

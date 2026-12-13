@@ -20,23 +20,13 @@ import java.util.Map;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.flameforge.albionmastery.AMIds;
-/**
- * TACZ 枪械来源。
- *
- * <p>枪械清单直接来自 {@link TimelessAPI#getAllClientGunIndex()}，也就是创造模式标签栏
- * 用的同一份数据。玩家装了多少枪包，这里就能读到多少枪，不需要任何手写配置。
- *
- * <p>类型取索引里的 {@code type} 字段，跨枪包通用。
- */
+// 枪械清单直接用 TimelessAPI.getAllClientGunIndex()，和创造栏同一份数据，装多少枪包就有多少枪，不用手写配置
 public final class TaczGunProvider implements IWeaponProvider {
 
-    /** 单例。 */
     public static final TaczGunProvider INSTANCE = new TaczGunProvider();
 
-    /** TACZ 的模组 ID。 */
     private static final String TACZ_MOD_ID = "tacz";
 
-    /** 现代动能枪械物品的注册名，用于构造图标失败时的兜底。 */
     private static final ResourceLocation MODERN_KINETIC_GUN =
             AMIds.of(TACZ_MOD_ID, "modern_kinetic_gun");
 
@@ -90,12 +80,11 @@ public final class TaczGunProvider implements IWeaponProvider {
 
     @Override
     public Component typeName(String type) {
-        // 1) 允许用本模组的语言文件覆盖
         String overrideKey = "albionmastery.type." + type;
         if (I18n.exists(overrideKey)) {
             return Component.translatable(overrideKey);
         }
-        // 2) TACZ 自带的类型名，任何枪包都能复用
+        // TACZ 自带的类型名，任何枪包都能复用
         String taczKey = "tacz.type." + type + ".name";
         if (I18n.exists(taczKey)) {
             return Component.translatable(taczKey);
@@ -103,15 +92,7 @@ public final class TaczGunProvider implements IWeaponProvider {
         return Component.literal(type);
     }
 
-    /**
-     * 构造用于渲染节点图标的物品堆。
-     *
-     * <p>先走 TACZ 官方的 {@link GunItemBuilder}，它会根据枪械的 {@code item_type}
-     * 选到正确的物品；失败时退回手动设置 {@code GunId}，至少保证图标不缺失。
-     *
-     * @param gunId 枪械 ID
-     * @return 物品堆，彻底失败时返回 {@link ItemStack#EMPTY}
-     */
+    // 先走 TACZ 官方的 GunItemBuilder，它按枪械的 item_type 选对物品；失败再手动设 GunId，至少图标不缺
     private static ItemStack createIcon(ResourceLocation gunId) {
         try {
             // 非官方移植版只有带 Provider 的 build，官方 1.2 的无参 build 也就是传 null
@@ -140,13 +121,6 @@ public final class TaczGunProvider implements IWeaponProvider {
         return fallback;
     }
 
-    /**
-     * 解析枪械的显示名称。
-     *
-     * @param icon  已构造的图标物品堆
-     * @param index 客户端枪械索引
-     * @return 显示名称
-     */
     private static Component resolveDisplayName(ItemStack icon, ClientGunIndex index) {
         if (!icon.isEmpty()) {
             return icon.getHoverName();
@@ -158,12 +132,6 @@ public final class TaczGunProvider implements IWeaponProvider {
         return Component.literal("?");
     }
 
-    /**
-     * 取得枪械在创造栏里的排序值，让专精界面的排列顺序和创造栏一致。
-     *
-     * @param gunId 枪械 ID
-     * @return 排序值，取不到时为 0
-     */
     private static int resolveSort(ResourceLocation gunId) {
         try {
             return TimelessAPI.getCommonGunIndex(gunId).map(CommonGunIndex::getSort).orElse(0);

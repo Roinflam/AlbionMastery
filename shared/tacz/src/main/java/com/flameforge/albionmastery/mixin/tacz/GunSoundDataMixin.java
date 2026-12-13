@@ -6,12 +6,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * TACZ 1.2 起枪包写死音量 / 音调时，在 {@code SoundData.resolve*} 的结果上补乘 {@code GunSoundMixin120} 记下的倍率。
- * 枪包没写时用的是传进来的值，外层已经乘过，不能再乘。
- *
- * <p>目标按名字写：编译用的 TACZ 里还没有这个类。只在 1.2 档放行。
- */
+// TACZ 1.2 起枪包写死音量 / 音调时，在 SoundData.resolve* 的结果上补乘 GunSoundMixin120 记下的倍率；枪包没写时用的是传进来的值，外层已经乘过，不能再乘
+// 目标按名字写：编译用的 TACZ 里还没有这个类；只在 1.2 档放行
 @Mixin(targets = "com.tacz.guns.client.resource.pojo.display.SoundData")
 public abstract class GunSoundDataMixin {
 

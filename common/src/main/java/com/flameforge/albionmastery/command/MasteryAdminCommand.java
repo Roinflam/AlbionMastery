@@ -58,41 +58,23 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * 管理员指令：批量满级、按键改等级、发武器、强制改特化、在线改配置。
- *
- * <p>和老指令不同，这里每一条都带 {@code <玩家>}，服里给别人调也能用；
- * 武器和类型拆成「来源 + ID」两段输入，免得武器键里的 {@code / : #} 逼着人加引号。
- */
+// 每一条都带 <玩家>，给别人调也能用。
+// 武器和类型拆成「来源 + ID」两段输入，免得武器键里的 / : # 逼着人加引号。
 public final class MasteryAdminCommand {
 
-    /**
-     * 已知的全部来源，补全用；实际有没有装由各自的 isXLoaded 判断。
-     *
-     * <p>跟着 {@link WeaponKeys#ALL_PROVIDERS} 走，新增来源不用改这里。
-     */
     private static final String[] SOURCES = WeaponKeys.ALL_PROVIDERS.toArray(new String[0]);
 
-    /** 配置项路径 -&gt; 配置值，第一次用时从配置规格里走一遍。 */
     @Nullable
     private static Map<String, ModConfigSpec.ConfigValue<?>> configPaths;
 
     private MasteryAdminCommand() {
     }
 
-    /**
-     * 把新指令挂到根指令下面。
-     *
-     * @param root {@code /albionmastery}
-     */
     public static void attach(LiteralArgumentBuilder<CommandSourceStack> root) {
         root.then(maxNode()).then(levelNode()).then(wipeNode()).then(weaponNode()).then(specNode())
                 .then(configNode());
     }
 
-    /**
-     * 帮助里列出的新指令。左边是用法，右边是说明的语言键。
-     */
     static final String[][] HELP = {
             {"/albionmastery max <玩家>", "command.albionmastery.help_max_all"},
             {"/albionmastery max <玩家> held", "command.albionmastery.help_max_held"},
@@ -114,8 +96,6 @@ public final class MasteryAdminCommand {
             {"/albionmastery config set <配置项> <值>", "command.albionmastery.help_config_set"},
             {"/albionmastery config reset <配置项>", "command.albionmastery.help_config_reset"},
     };
-
-    // 参数
 
     private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> targets() {
         return Commands.argument("targets", EntityArgument.players());
@@ -152,8 +132,6 @@ public final class MasteryAdminCommand {
     private static int level(CommandContext<CommandSourceStack> context) {
         return IntegerArgumentType.getInteger(context, "level");
     }
-
-    // max / level / wipe
 
     private static ArgumentBuilder<CommandSourceStack, ?> maxNode() {
         return Commands.literal("max").then(targets()
@@ -227,9 +205,6 @@ public final class MasteryAdminCommand {
         });
     }
 
-    /**
-     * 手上武器的本体、类型、来源三层一起设。
-     */
     private static int held(CommandContext<CommandSourceStack> context, int level) throws CommandSyntaxException {
         return forEachTarget(context, (target, data) -> {
             ResolvedWeapon weapon = WeaponResolver.resolve(target.getItemInHand(InteractionHand.MAIN_HAND));
@@ -249,9 +224,6 @@ public final class MasteryAdminCommand {
         });
     }
 
-    /**
-     * 设单个节点：来源、类型或武器，按键的格式分派。
-     */
     private static int node(CommandContext<CommandSourceStack> context, String key, int level)
             throws CommandSyntaxException {
         String source = WeaponKeys.providerOf(key);
@@ -278,8 +250,6 @@ public final class MasteryAdminCommand {
         context.getSource().sendSuccess(() -> Component.translatable(key, target.getDisplayName(),
                 result.weapons(), result.types(), result.sources(), level).withStyle(ChatFormatting.GOLD), true);
     }
-
-    // weapon
 
     private static ArgumentBuilder<CommandSourceStack, ?> weaponNode() {
         return Commands.literal("weapon")
@@ -311,9 +281,7 @@ public final class MasteryAdminCommand {
         return count;
     }
 
-    /**
-     * 服务端认得多少件武器，按来源分。装了枪包却显示 0，多半是枪包没在服务端加载。
-     */
+    // 装了枪包却显示 0，多半是枪包没在服务端加载
     private static int count(CommandContext<CommandSourceStack> context) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (String source : SOURCES) {
@@ -334,8 +302,6 @@ public final class MasteryAdminCommand {
                 all.size(), detail.toString()).withStyle(ChatFormatting.GRAY), false);
         return all.size();
     }
-
-    // spec
 
     private static ArgumentBuilder<CommandSourceStack, ?> specNode() {
         return Commands.literal("spec")
@@ -513,9 +479,7 @@ public final class MasteryAdminCommand {
         return null;
     }
 
-    /**
-     * 强制装上：不看解锁和冷却，但同系、重复照样拦——那两种装上了也不生效，只会让人困惑。
-     */
+    // 不看解锁和冷却，但同系、重复照样拦：那两种装上了也不生效，只会让人困惑
     private static int specSet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         String source = source(context);
         String specId = StringArgumentType.getString(context, "spec");
@@ -599,7 +563,6 @@ public final class MasteryAdminCommand {
         int count = 0;
         for (ServerPlayer target : EntityArgument.getPlayers(context, "targets")) {
             SpecializationManager.clearCooldowns(target.getUUID());
-            // 重置冷却记在存档里，一并清掉
             MasteryData data = MasteryHelper.get(target);
             if (data != null && data.clearRespecTimes()) {
                 CommonEventHandler.syncFull(target);
@@ -610,8 +573,6 @@ public final class MasteryAdminCommand {
         }
         return count;
     }
-
-    // config
 
     private static ArgumentBuilder<CommandSourceStack, ?> configNode() {
         return Commands.literal("config")
@@ -637,9 +598,7 @@ public final class MasteryAdminCommand {
                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(configPaths().keySet(), builder));
     }
 
-    /**
-     * 走一遍 COMMON 配置规格，列出全部配置项。规格在模组构造时就定死了，缓存一次就够。
-     */
+    // 规格在模组构造时就定死了，缓存一次就够
     private static synchronized Map<String, ModConfigSpec.ConfigValue<?>> configPaths() {
         if (configPaths == null) {
             Map<String, ModConfigSpec.ConfigValue<?>> out = new TreeMap<>();
@@ -725,9 +684,6 @@ public final class MasteryAdminCommand {
         return 1;
     }
 
-    /**
-     * 按这一项的类型把文字解析成值，过一遍规格里的范围校验，写回配置文件并立刻生效。
-     */
     @SuppressWarnings("unchecked")
     private static int applyConfig(CommandContext<CommandSourceStack> context, ModConfigSpec.ConfigValue<?> value,
                                    String raw) {
@@ -797,20 +753,12 @@ public final class MasteryAdminCommand {
         throw new IllegalArgumentException("list");
     }
 
-    /**
-     * 改完配置：只存文件。
-     *
-     * <p>{@code save()} 会在当前线程同步发出配置重载事件，刷新快照、清武器清单缓存、全员全量同步、
-     * 重算排行榜都由重载处理统一做（经 {@code server.execute} 回主线程）；这里再做一遍只会多一轮全量同步。
-     * 之后文件监视多半还会再发一次重载，结果一样。
-     */
+    // save() 会在当前线程同步发出配置重载事件，刷新快照、清缓存、全员同步、重算排行榜都由重载处理统一做；
+    // 这里再做一遍只会多一轮全量同步。
     private static void configChanged(MinecraftServer server) {
         MasteryConfig.COMMON_SPEC.save();
     }
 
-    /**
-     * 某个特化的全部数值，或其中一项。每一行点一下就把改这一项的指令填进聊天框。
-     */
     private static int specShow(CommandContext<CommandSourceStack> context) {
         String source = source(context);
         String specId = StringArgumentType.getString(context, "spec");
@@ -825,7 +773,6 @@ public final class MasteryAdminCommand {
         try {
             only = StringArgumentType.getString(context, "dim");
         } catch (IllegalArgumentException ignored) {
-            // 没输项名就列全部
         }
         context.getSource().sendSuccess(() -> Component.translatable("command.albionmastery.config_spec_header",
                 Component.translatable(spec.nameKey()), source, specId).withStyle(ChatFormatting.GOLD), false);
@@ -872,17 +819,12 @@ public final class MasteryAdminCommand {
         return String.format(Locale.ROOT, "%.3f", value).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
-    /**
-     * 把一行字做成「点一下就把指令填进聊天框」，悬停时提示可以点。
-     */
     private static MutableComponent editable(MutableComponent line, String command) {
         return line.withStyle(style -> style
                 .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                         Component.translatable("command.albionmastery.click_to_edit"))));
     }
-
-    // 补全
 
     private static CompletableFuture<Suggestions> suggestSources(CommandContext<CommandSourceStack> context,
                                                                  SuggestionsBuilder builder) {
@@ -973,16 +915,13 @@ public final class MasteryAdminCommand {
                 options.add(((Enum<?>) option).name());
             }
         } else {
-            // 数字：把当前值和默认值给出来，改的时候有个参照
             options.add(String.valueOf(value.get()));
             options.add(String.valueOf(template));
         }
         return SharedSuggestionProvider.suggest(options, builder);
     }
 
-    /**
-     * 补全阶段的目标玩家数据。目标参数可能还没输完，解析失败就当没有。
-     */
+    // 目标参数可能还没输完，解析失败就当没有
     private static List<MasteryData> targetData(CommandContext<CommandSourceStack> context) {
         List<MasteryData> result = new ArrayList<>();
         try {
@@ -994,12 +933,9 @@ public final class MasteryAdminCommand {
                 }
             }
         } catch (Exception ignored) {
-            // 这条指令没有目标参数（config spec），或者还没输完
         }
         return result;
     }
-
-    // 工具
 
     private static boolean checkSource(CommandContext<CommandSourceStack> context, String source) {
         // 只认已知的几个来源：打错一个字母就会凭空建出一条总体记录，还会被排行榜算进满级数
@@ -1010,9 +946,7 @@ public final class MasteryAdminCommand {
         return true;
     }
 
-    /**
-     * 类型必须是服务端清单里有的，或者某个目标玩家已经有记录的，免得打错字建出一条孤儿类型记录。
-     */
+    // 免得打错字建出一条孤儿类型记录：类型要么服务端清单里有，要么某个目标玩家已经有记录
     private static boolean checkType(CommandContext<CommandSourceStack> context, String typeKey) {
         for (WeaponCatalog.Entry entry : WeaponCatalog.ofSource(context.getSource().getServer(),
                 WeaponKeys.providerOf(typeKey))) {
@@ -1036,17 +970,9 @@ public final class MasteryAdminCommand {
 
     @FunctionalInterface
     private interface TargetAction {
-        /**
-         * @return 这名玩家处理成功返回 true
-         */
         boolean apply(ServerPlayer target, MasteryData data) throws CommandSyntaxException;
     }
 
-    /**
-     * 对每个目标玩家做一次，成功的各自同步一次。
-     *
-     * @return 成功的人数
-     */
     private static int forEachTarget(CommandContext<CommandSourceStack> context, TargetAction action)
             throws CommandSyntaxException {
         int count = 0;

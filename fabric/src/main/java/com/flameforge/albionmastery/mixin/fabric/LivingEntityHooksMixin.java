@@ -19,13 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import javax.annotation.Nullable;
 
-/**
- * 生物身上的钩子。玩家的受伤另在 {@link PlayerHooksMixin}、死亡另在 {@link ServerPlayerMixin}：
- * {@code Player.actuallyHurt} 和 {@code ServerPlayer.die} 都整个重写、不调 super。
- *
- * <p>{@code actuallyHurt} 的 float 局部按类型数序号时参数也算：0 是参数 amount（反复重赋值），
- * 1 是护甲和魔法减免后的值，2 是被吸收掉的量。
- */
+// 玩家的受伤、死亡另在 PlayerHooksMixin、ServerPlayerMixin：Player.actuallyHurt 和 ServerPlayer.die 都整个重写、不调 super
+// actuallyHurt 的 float 局部按类型数序号、参数也算：0 是参数 amount（反复重赋值），1 是护甲和魔法减免后的值，2 是被吸收掉的量
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityHooksMixin {
 

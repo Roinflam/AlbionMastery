@@ -12,10 +12,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
-/**
- * Superb Warfare 在 NeoForge 上的事件入口，只拆参数、转调 shared 里的逻辑。签名里有它的事件类，
- * 没装时不能让事件总线去反射这个类，所以由登记处判过闸门再注册。
- */
+// 签名里有它的事件类，没装时不能让事件总线去反射这个类，所以由登记处判过闸门再注册
 public final class SuperbWarfareNeoForge implements SuperbWarfarePlatform {
 
     @Override

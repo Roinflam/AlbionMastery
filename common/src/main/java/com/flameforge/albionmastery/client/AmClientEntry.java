@@ -23,13 +23,10 @@ import net.minecraft.world.entity.player.Player;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 客户端的事件入口，和 {@code AmEntry} 一样只收原版参数。{@link #init()} 在模组构造阶段由平台入口调一次，
- * 把两端共用代码要回调到客户端的地方（S2C 包的处理、特化取本地数据）登记上。
- */
+// 和 AmEntry 一样只收原版参数；平台入口在模组构造阶段调一次 init()。
 public final class AmClientEntry {
 
-    // 平台侧只在客户端存在的每 tick 补挂和断线清理（NeoForge 上是铁魔法施法动作的倍速）
+    // 平台侧补挂的每 tick 动作和断线清理，NeoForge 上用来给铁魔法施法动作加倍速
     private static final List<Runnable> TICK_HOOKS = new ArrayList<>();
     private static final List<Runnable> CLEAR_HOOKS = new ArrayList<>();
 
@@ -70,7 +67,6 @@ public final class AmClientEntry {
         });
     }
 
-    /** 标签重载了（进存档、数据包重载）：武器清单里的判定读标签，标记重建。 */
     public static void onTagsReloaded() {
         ClientWeaponRegistry.invalidate();
     }
@@ -80,7 +76,6 @@ public final class AmClientEntry {
         for (Runnable hook : TICK_HOOKS) {
             hook.run();
         }
-        // 各来源自己的每 tick 补挂（TACZ 换弹动作的实测倍速）同理
         ClientSources.tickAll();
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.screen != null) {
@@ -96,7 +91,6 @@ public final class AmClientEntry {
         }
     }
 
-    /** 断开连接时清空本地缓存，防止下次进服看到上一局的数据。 */
     public static void onDisconnect() {
         for (Runnable hook : CLEAR_HOOKS) {
             hook.run();
@@ -106,10 +100,8 @@ public final class AmClientEntry {
         RankCeremony.clear();
     }
 
-    /**
-     * HUD 最上层：升级横幅和段位晋升动画。开着界面时这里不画，改由 {@link #onScreenRenderPost} 画在界面之上，
-     * 两处互斥，一帧只画一次。挂在原版物品栏层上会被后面的层盖住，换了自定义物品栏的 HUD 模组时还会整个不触发。
-     */
+    // 开着界面时不画，改由 onScreenRenderPost 画在界面之上，两处互斥，一帧只画一次；
+    // 不挂在原版物品栏层：会被后面的层盖住，换了自定义物品栏的 HUD 模组时还会整个不触发。
     public static void onRenderHud(GuiGraphics guiGraphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen != null || minecraft.options.hideGui) {
@@ -123,7 +115,6 @@ public final class AmClientEntry {
         guiGraphics.pose().popPose();
     }
 
-    /** 开着界面时画在界面之上。 */
     public static void onScreenRenderPost(GuiGraphics guiGraphics) {
         guiGraphics.pose().pushPose();
         // 比罗盘的顶栏（600）和物品提示都高
@@ -143,13 +134,11 @@ public final class AmClientEntry {
         return List.of(KeyBindings.OPEN_MASTERY);
     }
 
-    /** 资源包重载：段位徽章贴图和界面背景图重新读。 */
     public static void onResourcesReloaded() {
         RankEmblem.invalidateTextures();
         MasteryPalette.invalidateBackground();
     }
 
-    /** 客户端配置加载或改动后。 */
     public static void onClientConfigChanged() {
         MasteryPalette.reload();
     }

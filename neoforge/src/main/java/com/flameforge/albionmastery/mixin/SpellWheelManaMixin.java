@@ -9,9 +9,6 @@ import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 法术轮盘上显示的法力消耗和冷却按实际值显示。
- */
 @Mixin(value = SpellWheelOverlay.class, remap = false)
 public abstract class SpellWheelManaMixin {
 
@@ -25,16 +22,7 @@ public abstract class SpellWheelManaMixin {
                 original.call(spell, level));
     }
 
-    /**
-     * 轮盘上的冷却。3.14.2 及以前的轮盘不显示冷却秒数，没有这条调用；expect 按支持范围里命中最少的版本写，
-     * 开 countInjections 时旧版不报错。
-     *
-     * @param spell    法术
-     * @param player   玩家
-     * @param source   施法来源
-     * @param original 原方法
-     * @return 实际冷却
-     */
+    // 3.14.2 及以前的轮盘不显示冷却秒数，没有这条调用；expect 按支持范围里命中最少的版本写，开 countInjections 时旧版不报错
     @WrapOperation(
             method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V",
             at = @At(value = "INVOKE", target = "Lio/redspace/ironsspellbooks/capabilities/magic/MagicManager;getEffectiveSpellCooldown(Lio/redspace/ironsspellbooks/api/spells/AbstractSpell;Lnet/minecraft/world/entity/player/Player;Lio/redspace/ironsspellbooks/api/spells/CastSource;)I"),

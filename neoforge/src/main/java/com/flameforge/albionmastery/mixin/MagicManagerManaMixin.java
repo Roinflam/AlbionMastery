@@ -9,9 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 持续引导的法术每隔一段时间看一次「还够不够蓝继续」，同样按实际价格判断（见 {@link SpellManaCheckMixin}）。
- */
 @Mixin(value = MagicManager.class, remap = false)
 public abstract class MagicManagerManaMixin {
 

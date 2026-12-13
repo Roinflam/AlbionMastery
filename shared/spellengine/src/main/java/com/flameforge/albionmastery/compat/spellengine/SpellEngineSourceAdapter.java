@@ -15,12 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/**
- * Spell Engine 法术。法术只由施法现场认：拿着法杖、法术书本身不算任何一个法术，
- * 否则手持经验会发给容器里的每一个法术。
- *
- * <p>除了列目录，这里不碰 Spell Engine 的类。
- */
+// 法术只由施法现场认：拿着法杖、法术书本身不算任何一个法术，否则手持经验会发给容器里的每一个法术
+// 除了列目录，不碰 Spell Engine 的类
 public final class SpellEngineSourceAdapter implements SourceAdapter {
 
     @Override

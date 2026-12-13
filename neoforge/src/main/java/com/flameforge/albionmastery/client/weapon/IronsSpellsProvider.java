@@ -17,12 +17,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * 铁魔法的客户端来源：把注册表里所有启用的法术列成节点。
- *
- * <p>法术图标是贴图不是物品，所以节点用贴图画（{@link WeaponEntry#iconTexture()}），
- * 物品图标那一格放一张卷轴只是兜底。附属注册的法术、学派都在同一张注册表里，自动进来。
- */
+// 法术图标是贴图不是物品，节点用 iconTexture 画，物品图标那一格放卷轴只是兜底
 public final class IronsSpellsProvider implements IWeaponProvider {
 
     public static final IronsSpellsProvider INSTANCE = new IronsSpellsProvider();
@@ -60,7 +55,6 @@ public final class IronsSpellsProvider implements IWeaponProvider {
         ItemStack scroll = new ItemStack(ItemRegistry.SCROLL.get());
         int sort = 0;
         for (AbstractSpell spell : spells) {
-            // 关掉的法术和占位的 none 不进树
             if (spell == null || spell == SpellRegistry.none() || !spell.isEnabled()) {
                 continue;
             }
@@ -85,7 +79,6 @@ public final class IronsSpellsProvider implements IWeaponProvider {
 
     @Override
     public Component typeName(String type) {
-        // 允许用本模组的语言文件覆盖某个学派的显示名
         String overrideKey = "albionmastery.type." + providerId() + "." + type;
         if (I18n.exists(overrideKey)) {
             return Component.translatable(overrideKey);
@@ -100,15 +93,7 @@ public final class IronsSpellsProvider implements IWeaponProvider {
         return Component.literal(type);
     }
 
-    /**
-     * 法术的显示名。
-     *
-     * <p>{@code getDisplayName(Player)} 会带上等级修饰之类的东西，树上只要干净的名字，
-     * 直接用它的语言键。
-     *
-     * @param spell 法术
-     * @return 显示名
-     */
+    // getDisplayName(Player) 会带等级修饰之类的东西，树上只要干净的名字，直接用语言键
     private static Component displayNameOf(AbstractSpell spell) {
         Minecraft minecraft = Minecraft.getInstance();
         try {

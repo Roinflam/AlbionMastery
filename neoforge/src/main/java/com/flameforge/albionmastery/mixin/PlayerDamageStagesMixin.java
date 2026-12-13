@@ -11,15 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 玩家的受伤、伤害阶段：{@link Player} 覆写了 {@code actuallyHurt} 且不调 super，两个阶段要在它自己的方法里发
- * （说明见 {@link LivingEntityDamageStagesMixin} 和 {@link DamageStages}）。
- *
- * <p>伤害阶段的 {@code target} 写 {@code Player;setAbsorptionAmount}：{@code Player} 没有覆写这个方法，
- * 但编译器按接收者的静态类型写所有者，字节码里就是 {@code Player.setAbsorptionAmount}，写 {@code LivingEntity} 匹配不到。
- *
- * <p>写成 {@code extends LivingEntity}，直接用 NeoForge 补进 {@code LivingEntity} 的受保护字段 {@code damageContainers}。
- */
+// Player 覆写了 actuallyHurt 且不调 super，两个阶段要在它自己的方法里发（见 LivingEntityDamageStagesMixin、DamageStages）；extends LivingEntity 是为了直接用 NeoForge 补进去的受保护字段 damageContainers
+// 伤害阶段的 target 写 Player;setAbsorptionAmount：Player 没覆写它，但编译器按接收者的静态类型写 owner，字节码里就是 Player.setAbsorptionAmount，写 LivingEntity 匹配不到
 @Mixin(Player.class)
 public abstract class PlayerDamageStagesMixin extends LivingEntity {
 

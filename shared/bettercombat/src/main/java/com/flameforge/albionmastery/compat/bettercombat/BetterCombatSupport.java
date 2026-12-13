@@ -7,11 +7,8 @@ import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 
-/**
- * Better Combat 不注册武器，只改出招方式：一刀命中几个目标就对每个目标各调一次 {@code Player.attack}，
- * 每次都先经过攻击入口，挥砍记录跟着换目标，所以不会被当成溅射挡掉，这里不用管。
- * 要补的只有双持的副手。
- */
+// 一刀命中几个目标，Better Combat 就对每个目标各调一次 Player.attack，挥砍记录跟着换目标，不会被当成溅射挡掉，这里不用管
+// 要补的只有双持的副手
 final class BetterCombatSupport {
 
     private BetterCombatSupport() {

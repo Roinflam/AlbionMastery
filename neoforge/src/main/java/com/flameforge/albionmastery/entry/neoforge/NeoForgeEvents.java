@@ -24,13 +24,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/**
- * NeoForge 总线上的订阅，一个事件一个优先级只订一次，转调 {@link AmEntry}。
- * 优先级和拆分前各处理器上的一致：本模组的受伤事件 HIGH 是攻击方加伤，LOW 是受击方特化。
- *
- * <p>受伤 / 扣血两个事件是本模组自己的（DamageStages 的 Mixin 发出），第三方来源的处理器也订它们，
- * 那些处理器在模组构造时登记，排在这里前面，和拆分前的先后一样。
- */
+// 本模组的受伤事件 HIGH 是攻击方加伤，LOW 是受击方特化，优先级别乱改
+// 第三方来源的处理器也订受伤 / 扣血事件，它们在模组构造时登记，排在这里前面
 @EventBusSubscriber(modid = AmMod.MOD_ID)
 public final class NeoForgeEvents {
 
@@ -174,7 +169,6 @@ public final class NeoForgeEvents {
         AmEntry.onServerStopped();
     }
 
-    /** 总线按事件类型自动选，MOD 总线的事件放这个类里只是为了好找。 */
     @EventBusSubscriber(modid = AmMod.MOD_ID)
     public static final class ModBus {
 

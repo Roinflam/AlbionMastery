@@ -8,7 +8,6 @@ import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 
-/** TACZ 两个平台共用的登记；命中、击杀事件的订阅在各平台的薄入口里。 */
 public final class TaczRegistration {
 
     private TaczRegistration() {

@@ -14,10 +14,8 @@ import net.spell_engine.internals.impact.SpellImpacts;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 法术伤害唯一的出口是 {@code performImpact} 里那一次 {@code target.hurt}，伤害源只带学派和施法者、不带法术，
- * 所以在这里记下「谁用哪个法术打谁」，倍率也乘在这里。
- */
+// 法术伤害唯一的出口是 performImpact 里那一次 target.hurt，伤害源只带学派和施法者、不带法术
+// 所以在这里记下「谁用哪个法术打谁」，倍率也乘在这里
 @Mixin(SpellImpacts.class)
 public abstract class SpellImpactsMixin {
 

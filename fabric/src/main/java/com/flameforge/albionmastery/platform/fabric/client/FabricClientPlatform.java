@@ -12,7 +12,7 @@ public final class FabricClientPlatform implements ClientPlatform {
     @Nullable
     private static volatile UnaryOperator<Screen> configScreen;
 
-    /** Mod Menu 的入口来取；没登记时返回 null，模组列表里就没有配置按钮。 */
+    // 没登记时返回 null，Mod Menu 里就没有配置按钮
     @Nullable
     public static UnaryOperator<Screen> configScreen() {
         return configScreen;

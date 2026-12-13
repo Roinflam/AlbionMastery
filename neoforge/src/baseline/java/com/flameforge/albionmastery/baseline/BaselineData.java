@@ -24,10 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * 一份内容固定的玩家专精数据：直接序列化的结果、挂到玩家身上随存档写出的那一段（neoforge:attachments 下），
- * 读回再写一遍是否相同，以及箭上记武器的那一小段。二进制原样另存 playerdata.dat。
- */
 final class BaselineData {
 
     static final UUID PLAYER = UUID.fromString("00000000-0000-4000-8000-00000000ba5e");

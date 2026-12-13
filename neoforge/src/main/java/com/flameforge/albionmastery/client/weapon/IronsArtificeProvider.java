@@ -13,11 +13,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * 铁枪的客户端来源：中圈是手枪 / 长枪，外圈是每一把枪。
- *
- * <p>枪是普通的注册物品，客户端遍历物品注册表就能列全，和服务端清单是同一套判定。
- */
 public final class IronsArtificeProvider implements IWeaponProvider {
 
     public static final IronsArtificeProvider INSTANCE = new IronsArtificeProvider();
@@ -43,7 +38,7 @@ public final class IronsArtificeProvider implements IWeaponProvider {
     @Override
     public void collect(List<WeaponEntry> out) {
         int sort = 0;
-        // 按注册编号顺序遍历：遍历序号就是界面上的排列，每次启动必须一样，不能用哈希表视图那种顺序不稳的遍历
+        // 界面上的排列就是遍历序号，每次启动要一样，所以按注册编号顺序遍历
         for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);
             ResolvedWeapon resolved = IronsArtificeSupport.resolve(stack);

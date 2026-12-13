@@ -11,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** 重生自动补满（带创造弹药箱时直接填到弹匣容量）。只在 0.8.9.2 档应用。 */
 @Mixin(PlayerEventHandler.class)
 public abstract class SwRespawnReloadMixin {
 

@@ -28,45 +28,26 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * 模组列表里「配置」按钮打开的 Cloth Config 界面。
- *
- * <p>配置项有几百个（每个特化一组数值），不逐项手写：直接遍历两份 {@link ModConfigSpec}，
- * 每个二级小节一页，更深的小节折叠成子分类；输入框按值的类型挑，上下限、默认值、注释都从配置定义里读，
- * 以后配置里加了项，这里自动多出来，不用跟着改。
- *
- * <p>显示名优先用语言文件：普通项 {@code config.albionmastery.<路径>}；特化小节用特化名、
- * 特化里的数值用专精卡片上的维度名、来源倍率用来源名，这几样语言文件里本来就有。都没有就显示键名。
- * 提示文本优先 {@code config.albionmastery.<路径>.tooltip}，没有就用配置文件里的注释。
- *
- * <p>COMMON 配置改的是本机的文件：单人世界点完成保存时当场触发重载，立即生效；
- * 连着别人的服务器时，服务器按它自己的配置算，这里改了不影响服务器，每页开头有一行说明。
- */
+// 配置项有几百个，不逐项手写：遍历两份 ModConfigSpec 生成，以后加了配置项自动多出来。
+// COMMON 配置改的是本机文件，连着别人的服务器时服务器按它自己的配置算，这里改了不影响服务器。
 public final class MasteryConfigScreen {
 
     private static final String PREFIX = "config.albionmastery.";
 
-    /** 由模组自己维护、不该给人改的项。 */
     private static final Set<String> HIDDEN = Set.of("mastery.specialization.specBalanceVersion",
             "client.specGuideVersion");
 
-    /** 特化小节都在这一节下面，按来源再分一层，不然一百多个小节平铺在一页里没法找。 */
+    // 特化小节按来源再分一层，一百多个小节平铺在一页里没法找
     private static final String SPEC_SECTION = "mastery.specialization";
 
     private MasteryConfigScreen() {
     }
 
-    /**
-     * 在模组列表里挂上配置按钮，只在客户端、本模组构造期间调用（本类引用 Cloth Config 和客户端类，专用服务端不加载）。
-     */
+    // 只在客户端、本模组构造期间调用：本类引用 Cloth Config 和客户端类，专用服务端不加载
     public static void register() {
         ClientPlatform.get().registerConfigScreen(MasteryConfigScreen::create);
     }
 
-    /**
-     * @param parent 关掉后回到的界面
-     * @return 配置界面
-     */
     public static Screen create(Screen parent) {
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
@@ -83,9 +64,7 @@ public final class MasteryConfigScreen {
         return builder.build();
     }
 
-    /**
-     * 语言文件里本来就有名字的几类配置项，按配置值对象认，不按路径拼。
-     */
+    // 按配置值对象认，不按路径拼
     private record Labels(Map<Object, Component> byValue, Map<String, Specialization> specBySection,
                           Map<Object, String> sourceByValue) {
 
@@ -114,9 +93,6 @@ public final class MasteryConfigScreen {
         }
     }
 
-    /**
-     * 遍历一份配置定义，往界面里加页和项。
-     */
     private static final class Walker {
 
         private final ConfigBuilder builder;
@@ -137,7 +113,6 @@ public final class MasteryConfigScreen {
             if (!this.spec.isLoaded()) {
                 return;
             }
-            // 顶层只是一个总的小节（mastery / client），直接挂在它下面的项单独一页，它的每个子小节各占一页
             for (Map.Entry<String, Object> top : this.spec.getValues().valueMap().entrySet()) {
                 List<String> topPath = List.of(top.getKey());
                 if (!(top.getValue() instanceof UnmodifiableConfig section)) {
@@ -333,8 +308,8 @@ public final class MasteryConfigScreen {
             if (I18n.exists(PREFIX + key + ".tooltip")) {
                 return split(I18n.get(PREFIX + key + ".tooltip"));
             }
-            // 来源倍率一个来源一行、按来源清单生成，语言文件里只有一条共用说明，把来源名填进去；
-            // 不然会退回配置文件里那句中文注释
+            // 来源倍率一个来源一行，语言文件里只有一条共用说明，把来源名填进去；
+            // 不然会退回配置文件里的注释
             String source = this.labels.sourceByValue().get(value);
             if (source != null && I18n.exists(PREFIX + "source_multiplier.tooltip")) {
                 return split(I18n.get(PREFIX + "source_multiplier.tooltip",
@@ -355,10 +330,8 @@ public final class MasteryConfigScreen {
                 : Optional.of(Component.translatable(PREFIX + "invalid"));
     }
 
-    /**
-     * 说明按换行拆开，每行再按当前窗口宽度折行。Cloth 的悬停框不会自己折行，
-     * 窄窗口（如 854×480）下长说明会超出屏幕右边。中文没有空格，按字折；英文按词折。
-     */
+    // Cloth 的悬停框不会自己折行，窄窗口（如 854×480）下长说明会超出屏幕右边。
+    // 中文没有空格按字折，英文按词折
     private static Component[] split(String text) {
         Minecraft minecraft = Minecraft.getInstance();
         Font font = minecraft.font;

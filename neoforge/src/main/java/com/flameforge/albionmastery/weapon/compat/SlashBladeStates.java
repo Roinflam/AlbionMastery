@@ -10,9 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * 拔刀剑里各平台取法不同的几处。每个平台模块各有一份同包同名的类，shared/slashblade 编到哪个平台就用哪份。
- */
+// 每个平台模块各有一份同包同名的类，shared/slashblade 编到哪个平台就用哪份
 public final class SlashBladeStates {
 
     private SlashBladeStates() {
@@ -29,7 +27,6 @@ public final class SlashBladeStates {
         BladeStateAccess.of(stack).ifPresent(state -> state.setTranslationKey(key));
     }
 
-    /** 拔刀剑自己往实体上写数据的地方（击退系数存在这里）。 */
     public static CompoundTag persistentData(Entity entity) {
         return entity.getPersistentData();
     }

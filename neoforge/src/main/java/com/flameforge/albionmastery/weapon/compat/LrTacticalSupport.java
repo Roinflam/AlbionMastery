@@ -12,33 +12,16 @@ import net.minecraft.world.item.ItemStack;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/**
- * lrtactical（TACZ 近战附属）近战武器的双端解析支持。
- *
- * <p>lrtactical 是可选依赖，本类直接引用它的类，因此<b>调用方必须先确认该模组已安装</b>
- * （见 {@link com.flameforge.albionmastery.weapon.WeaponResolver}），
- * 否则会在类加载阶段抛 {@code NoClassDefFoundError}。
- */
+// 可选依赖，直接引用它的类，调用方必须先确认已安装（见 WeaponResolver），否则类加载阶段就抛 NoClassDefFoundError
 public final class LrTacticalSupport {
 
-    /**
-     * 近战武器的类型标识。
-     *
-     * <p>刀包索引里的 {@code type} 字段是 {@code lrtactical:normal} 这类<b>行为类型</b>
-     * （决定判定形状与特效），不是「匕首 / 长刀」这种武器分类，拿来分层没有意义，
-     * 所以近战统一归为一个类型。
-     */
+    // 刀包索引里的 type 是 lrtactical:normal 这类行为类型（决定判定形状与特效），不是匕首 / 长刀这种武器分类
+    // 拿来分层没有意义，所以近战统一归一个类型
     public static final String TYPE_MELEE = "melee";
 
     private LrTacticalSupport() {
     }
 
-    /**
-     * 取出物品堆对应的近战武器 ID。
-     *
-     * @param stack 物品堆
-     * @return 近战武器 ID；不是 lrtactical 近战武器时返回 null
-     */
     @Nullable
     public static ResourceLocation meleeId(ItemStack stack) {
         if (stack.isEmpty()) {
@@ -55,12 +38,6 @@ public final class LrTacticalSupport {
         return id;
     }
 
-    /**
-     * 把物品堆解析成完整定位。
-     *
-     * @param stack 物品堆
-     * @return 定位结果；不是 lrtactical 近战武器时返回 null
-     */
     @Nullable
     public static ResolvedWeapon resolve(ItemStack stack, boolean splitByPack) {
         ResourceLocation id = meleeId(stack);
@@ -70,19 +47,8 @@ public final class LrTacticalSupport {
         return ResolvedWeapon.of(WeaponKeys.PROVIDER_LRTACTICAL_MELEE, id, typeOf(id, splitByPack));
     }
 
-    /**
-     * 算一件近战武器归到哪个类型。
-     *
-     * <p>拆分开启时用刀包的命名空间当类型，和拔刀剑的附属包一个口径；关闭时所有近战共用
-     * {@link #TYPE_MELEE}，也就是 1.0.0 的旧行为。
-     *
-     * <p><b>这个判断必须两端一致</b>：服务端用它算类型键存经验，客户端用它建专精树。
-     * 所以拆分开关走的是服务端下发的配置快照，而不是各端各读各的本地配置。
-     *
-     * @param id           武器 ID
-     * @param splitByPack  是否按刀包拆分
-     * @return 类型标识
-     */
+    // 拆分开启时用刀包命名空间当类型，和拔刀剑的附属包一个口径；关闭时共用 TYPE_MELEE，是旧行为
+    // 两端必须一致：服务端用它算经验键，客户端用它建专精树，所以拆分开关走服务端下发的配置快照，不读各端本地配置
     public static String typeOf(ResourceLocation id, boolean splitByPack) {
         if (!splitByPack) {
             return TYPE_MELEE;
@@ -91,12 +57,7 @@ public final class LrTacticalSupport {
         return namespace.isBlank() ? TYPE_MELEE : namespace;
     }
 
-    /**
-     * 把刀包里的全部近战武器列进清单。索引走的是通用资源管理器，专用服务端上也有。
-     *
-     * @param out         输出
-     * @param splitByPack 近战是否按刀包拆分类型
-     */
+    // 刀包索引走通用资源管理器，专用服务端上也有
     public static void catalog(List<WeaponCatalog.Entry> out, boolean splitByPack) {
         for (MeleeWeaponIndex<?> index : LrTacticalAPI.getMeleeIndexes()) {
             if (index == null) {

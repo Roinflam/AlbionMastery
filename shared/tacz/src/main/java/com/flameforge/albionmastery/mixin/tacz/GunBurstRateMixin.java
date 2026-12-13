@@ -9,13 +9,8 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-/**
- * 服务端点射冷却按射速特化缩放：这里只负责在算冷却的那段时间里登记射手。
- *
- * <p>点射的「两次点射之间最短隔多久」在一个静态 lambda 里读 {@code BurstData.getMinInterval()}，拿不到射手；
- * 外层的 {@code getShootCoolDown(long)} 执行期间把射手登记到 {@link GunRateScaling}，
- * 由 {@code BurstDataMixin} 在取值处缩放。
- */
+// 点射的最小间隔在一个静态 lambda 里读 BurstData.getMinInterval()，拿不到射手
+// 所以在外层 getShootCoolDown(long) 执行期间把射手登记到 GunRateScaling，由 BurstDataMixin 在取值处缩放
 @Mixin(value = LivingEntityShoot.class)
 public abstract class GunBurstRateMixin {
 

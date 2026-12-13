@@ -17,10 +17,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * 和 NeoForge 一样按负载类型登记 {@link NetworkHandler#PACKETS} 里的 11 个包，编码相同。
- * 版本核对在配置阶段做，见 {@link FabricHandshake}。
- */
+// 版本核对不在这里，在配置阶段做，见 FabricHandshake
 public final class FabricAmNet implements AmNet {
 
     // ClientboundCustomPayloadPacket 的上限，超了编码时直接抛异常断线；Fabric 不替大包分片

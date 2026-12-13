@@ -16,16 +16,8 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * 开火窗口：{@code ShootEvent.Pre} 到 {@code Post} 之间弹丸被生成、激光直接结算，这段时间记着「谁拿哪把枪在开火」。
- *
- * <p>窗口里进世界、主人是开枪者的投射物打上本模组的标记（随实体存盘），之后它直接命中、爆炸造成的伤害都认得出是哪把枪；
- * 窗口里攻击者是开枪者、没有直接实体的伤害（激光）直接记给这把枪。坐在载具里开火也开窗口，但不记武器：
- * 载具开火不算专精，这期间生成的弹丸不打标记。
- *
- * <p>{@code shootBullet} 失败时它直接返回、不发 {@code Post}，窗口会留下来；所以窗口只在开的那个 tick 里有效，
- * 下一次开火或过了 tick 就作废。只在服务端主线程用。
- */
+// Pre 到 Post 之间记着谁拿哪把枪在开火；窗口里进世界、主人是开枪者的投射物打上标记（随实体存盘），之后的命中、爆炸都认得出枪；载具里开火也开窗口但不记武器，这期间的弹丸不打标记：载具开火不算专精
+// shootBullet 失败时不发 Post，窗口会留下来，所以只在开的那个 tick 里有效，下一次开火或过了 tick 就作废
 public final class SuperbWarfareShots {
 
     private static final String TAG = "albionmastery.superbwarfare_gun";
@@ -38,7 +30,7 @@ public final class SuperbWarfareShots {
     private SuperbWarfareShots() {
     }
 
-    /** @param weapon 手持枪；载具开火为 null */
+    // weapon 为 null 是载具开火
     private record Window(ServerPlayer shooter, @Nullable ResolvedWeapon weapon, GunData data, int tick) {
     }
 
@@ -92,7 +84,6 @@ public final class SuperbWarfareShots {
         }
     }
 
-    /** 开枪者此刻在开火窗口里，返回 true；{@code weapon} 为 null 时是在载具里开火。 */
     public static boolean inWindow(Entity shooter) {
         return open(shooter) != null;
     }
