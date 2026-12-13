@@ -8,24 +8,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 枪械 Lua 脚本里的点射间隔按射速特化缩放。
- *
- * <p>点射一次打出去的几发之间隔多久（{@code burst_shoot_interval}）、脚本查询的射击间隔，
- * 都在这个脚本 API 里读，和 {@link GunBurstRateMixin} 缩放的是同一个倍率。
- */
+// 点射内每发之间的间隔（burst_shoot_interval）和脚本查询的射击间隔都在这个脚本 API 里读，和 GunBurstRateMixin 缩放的是同一个倍率
 @Mixin(value = ModernKineticGunScriptAPI.class)
 public abstract class GunScriptBurstMixin {
 
     @Shadow
     private LivingEntity shooter;
 
-    /**
-     * 点射内每发之间的间隔。
-     *
-     * @param interval 原间隔（毫秒）
-     * @return 缩放后的间隔
-     */
     @ModifyExpressionValue(
             method = "shootOnce(Z)V",
             at = @At(value = "INVOKE",
@@ -36,12 +25,6 @@ public abstract class GunScriptBurstMixin {
         return GunRateScaling.scaleMillis(this.shooter, interval);
     }
 
-    /**
-     * 脚本查询的点射最短间隔。
-     *
-     * @param interval 原间隔（秒）
-     * @return 缩放后的间隔
-     */
     @ModifyExpressionValue(
             method = "getShootInterval()J",
             at = @At(value = "INVOKE",

@@ -3,9 +3,6 @@ package com.flameforge.albionmastery.platform;
 import java.util.List;
 import java.util.ServiceLoader;
 
-/**
- * 平台接口的实现由各加载器模块经 {@code META-INF/services} 登记，每个接口恰好一个。
- */
 public final class Services {
 
     private Services() {

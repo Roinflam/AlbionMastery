@@ -12,10 +12,8 @@ import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 服务端开火后：枪身后坐（把人往后推，客户端那份在 {@link SwClientGunMixin}）和枪声半径。
- * 覆写了 {@code playFireSounds} 又不调父类的枪（哨兵、次级灾变）自己读枪声，这两把不吃枪声倍率。只在 0.8.9.2 档应用。
- */
+// 覆写了 playFireSounds 又不调父类的枪（哨兵、次级灾变）自己读枪声，这两把不吃枪声倍率
+// 枪身后坐的客户端那份在 SwClientGunMixin
 @Mixin(GunItem.class)
 public abstract class SwGunItemMixin {
 

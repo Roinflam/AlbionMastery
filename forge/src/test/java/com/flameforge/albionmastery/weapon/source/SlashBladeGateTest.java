@@ -71,7 +71,6 @@ class SlashBladeGateTest {
         install("1.20.1-1.3.4-Resharped-1.8.61", true, "fabric");
         assertEquals(SourceStatus.Reason.OUT_OF_RANGE, SourceGate.status(SourceGateRules.SLASHBLADE).reason());
 
-        // Forge 上的区间不受 Fabric 那条影响
         install("1.8.62", true, "forge");
         assertTrue(SourceGate.isEnabled(SourceGateRules.SLASHBLADE));
     }

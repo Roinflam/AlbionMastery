@@ -17,10 +17,8 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * 登录阶段的协议号核对。Forge 在握手时按频道的协议号自动核对，Fabric 没有这一步，没装本模组的客户端也进得来，
- * 所以服务端发一次登录查询，客户端回自己的协议号；没听懂（没装）或对不上就断开。
- */
+// Forge 在握手时按频道协议号自动核对，Fabric 没有这一步，没装本模组的客户端也进得来
+// 所以服务端发一次登录查询，客户端回协议号；没听懂（没装）或对不上就断开
 public final class FabricHandshake {
 
     public static final ResourceLocation CHANNEL = AMIds.of("handshake");
@@ -65,7 +63,7 @@ public final class FabricHandshake {
         return REJECTED.remove(handler);
     }
 
-    /** 网络线程上调，只读回包。返回 null 是放行，否则是断开的原因。 */
+    // 网络线程上调，只读回包
     @Nullable
     private static Component check(ServerLoginPacketListenerImpl handler, boolean understood, FriendlyByteBuf buf) {
         String server = NetworkHandler.PROTOCOL_VERSION;

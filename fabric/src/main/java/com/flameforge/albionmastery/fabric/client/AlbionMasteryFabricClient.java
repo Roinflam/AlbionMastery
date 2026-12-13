@@ -19,7 +19,6 @@ public final class AlbionMasteryFabricClient implements ClientModInitializer {
         ModConfigEvents.reloading(AmMod.MOD_ID).register(AlbionMasteryFabricClient::onConfigChanged);
         ForgeConfigRegistry.INSTANCE.register(AmMod.MOD_ID, ModConfig.Type.CLIENT, MasteryConfig.CLIENT_SPEC);
 
-        // Forge 版在这之前挂铁魔法施法倍速的 tick / 清理钩子；Fabric 上没有铁魔法，不挂
         AmClientEntry.init();
         MasteryConfigScreen.register();
         FtbQuestsClient.init();

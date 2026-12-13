@@ -10,10 +10,8 @@ import net.spell_engine.internals.delivery.melee.Melee;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 近战投递的技能（致死打击这类）不经 SpellImpacts 的 hurt，而是临时加攻击力修饰后对每个目标调一次原版 attack，
- * 伤害源是普通的玩家攻击。不在这里记下现场，这一下会被当成手上那把剑的挥砍。
- */
+// 近战投递的技能（致死打击这类）不经 SpellImpacts 的 hurt，而是临时加攻击力修饰后对每个目标调一次原版 attack，伤害源是普通的玩家攻击
+// 不在这里记下现场，这一下会被当成手上那把剑的挥砍
 @Mixin(Melee.class)
 public abstract class SpellMeleeMixin {
 

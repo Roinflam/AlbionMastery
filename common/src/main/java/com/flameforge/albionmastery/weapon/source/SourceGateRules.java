@@ -18,9 +18,6 @@ import com.flameforge.albionmastery.weapon.source.rules.TinkersRules;
 
 import java.util.List;
 
-/**
- * 闸门规则表。每个来源的规则在 {@code rules} 包里各自一个文件，改哪个来源只动那一份。
- */
 public final class SourceGateRules {
 
     public static final String TACZ = "tacz";
@@ -39,7 +36,7 @@ public final class SourceGateRules {
     public static final String SUPERB_WARFARE = "superbwarfare";
     public static final String POINT_BLANK = "pointblank";
 
-    /** 不是来源、只作 Mixin 前置判断的模组。 */
+    // 只作 Mixin 前置判断，不是来源
     public static final String PLAYER_ANIMATOR = "playeranimator";
 
     private SourceGateRules() {

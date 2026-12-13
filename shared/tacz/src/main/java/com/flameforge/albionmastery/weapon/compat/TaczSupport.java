@@ -28,22 +28,12 @@ import java.util.Map;
 import com.tacz.guns.entity.EntityKineticBullet;
 import net.minecraft.world.entity.Entity;
 
-/**
- * TACZ 枪械的双端解析支持。
- *
- * <p>只在来源闸门判 TACZ 启用之后才会调到这里（1.1.4 起），版本之间不一样的调用按闸门给的版本档分开。
- */
+// 只在来源闸门判 TACZ 启用之后才会调到这里（1.1.4 起），版本之间不一样的调用按闸门给的版本档分开
 public final class TaczSupport {
 
     private TaczSupport() {
     }
 
-    /**
-     * 取出物品堆对应的枪械 ID。
-     *
-     * @param stack 物品堆
-     * @return 枪械 ID；不是 TACZ 枪械时返回 null
-     */
     @Nullable
     public static ResourceLocation gunId(ItemStack stack) {
         if (stack.isEmpty()) {
@@ -60,16 +50,8 @@ public final class TaczSupport {
         return gunId;
     }
 
-    /**
-     * 查询一把枪的类型。
-     *
-     * <p>类型取的是枪械索引里的 {@code type} 字段（rifle / sniper / shotgun / smg /
-     * mg / pistol / rpg），也就是 TACZ 创造栏分页用的那套分类。任何枪包想在创造栏里
-     * 正常显示都必须填这个字段，所以它是跨枪包通用的，不需要为哪个包单独适配。
-     *
-     * @param gunId 枪械 ID
-     * @return 类型标识；查不到时返回 {@link WeaponKeys#TYPE_UNKNOWN}
-     */
+    // 类型取枪械索引里的 type 字段（rifle / sniper / shotgun / smg / mg / pistol / rpg），是 TACZ 创造栏分页用的分类
+    // 任何枪包要在创造栏正常显示都必须填，所以跨枪包通用，不用为哪个包单独适配
     public static String gunType(ResourceLocation gunId) {
         try {
             return TimelessAPI.getCommonGunIndex(gunId)
@@ -81,12 +63,6 @@ public final class TaczSupport {
         }
     }
 
-    /**
-     * 把物品堆解析成完整定位。
-     *
-     * @param stack 物品堆
-     * @return 定位结果；不是 TACZ 枪械时返回 null
-     */
     @Nullable
     public static ResolvedWeapon resolve(ItemStack stack) {
         ResourceLocation gunId = gunId(stack);
@@ -96,14 +72,9 @@ public final class TaczSupport {
         return ResolvedWeapon.of(WeaponKeys.PROVIDER_TACZ_GUN, gunId, gunType(gunId));
     }
 
-    /** 发枪时附带几组子弹。 */
     private static final int AMMO_STACKS = 2;
 
-    /**
-     * 把服务端认得的全部枪列进清单。用的是通用枪械索引，专用服务端上也有。
-     *
-     * @param out 输出
-     */
+    // 用的是通用枪械索引，专用服务端上也有
     public static void catalog(List<WeaponCatalog.Entry> out) {
         for (Map.Entry<ResourceLocation, CommonGunIndex> entry : TimelessAPI.getAllCommonGunIndex()) {
             ResourceLocation gunId = entry.getKey();
@@ -119,9 +90,6 @@ public final class TaczSupport {
         }
     }
 
-    /**
-     * 一把压满弹匣、膛里有弹的枪，外加两组它用的子弹，拿到就能开火。
-     */
     private static List<ItemStack> gunItems(ResourceLocation gunId, CommonGunIndex index) {
         List<ItemStack> items = new ArrayList<>();
         GunData data = index.getGunData();
@@ -157,12 +125,7 @@ public final class TaczSupport {
         return items;
     }
 
-    /**
-     * 子弹是哪把枪打出来的。子弹自己记着枪的 ID，开枪后换了武器也认得出来。
-     *
-     * @param direct 伤害的直接来源
-     * @return 枪；不是 TACZ 子弹返回 null
-     */
+    // 子弹自己记着枪的 ID，开枪后换了武器也认得出来
     @Nullable
     public static ResolvedWeapon fromBullet(@Nullable Entity direct) {
         if (!(direct instanceof EntityKineticBullet bullet)) {
@@ -175,9 +138,7 @@ public final class TaczSupport {
         return ResolvedWeapon.of(WeaponKeys.PROVIDER_TACZ_GUN, gunId, gunType(gunId));
     }
 
-    /**
-     * 这把枪是不是直接从背包取弹（没有弹匣）。1.1.4 还没有这种枪，{@code IGun} 上也没有这个方法，按「不是」处理。
-     */
+    // 1.1.4 还没有直接从背包取弹的枪，IGun 上也没有这个方法，按「不是」处理
     public static boolean usesInventoryAmmo(ItemStack stack) {
         if (isTier(TaczRules.TIER_114)) {
             return false;
@@ -186,11 +147,8 @@ public final class TaczSupport {
         return gun != null && gun.useInventoryAmmo(stack);
     }
 
-    /**
-     * 散布乘特化倍率。腰射和开镜分两个倍率：TACZ 只有瞄准进度正好满 1 才按「开镜」那档算，
-     * 所以开镜途中开的枪吃的是腰射倍率，和游戏里实际用的那档一致。
-     * 姿态在这里重新判一次（只看射手当前的姿势和速度），不去抓开火方法的局部变量。
-     */
+    // 腰射和开镜分两个倍率：TACZ 只有瞄准进度正好满 1 才按开镜那档算，所以开镜途中开的枪吃腰射倍率，和游戏里实际用的那档一致
+    // 姿态在这里重新判一次（只看射手当前的姿势和速度），不去抓开火方法的局部变量
     public static float scaleSpread(LivingEntity shooter, ItemStack stack, float inaccuracy) {
         SpecializationValues values = SpecializationEffects.forStack(shooter, stack);
         if (values.hipSpread() == 1.0D && values.aimSpread() == 1.0D) {
@@ -201,9 +159,7 @@ public final class TaczSupport {
         return (float) (inaccuracy * factor);
     }
 
-    /**
-     * 弹速乘特化倍率。配件缓存里放的是装箱的 Float，原样按 Object 接、按 Object 还。
-     */
+    // 配件缓存里放的是装箱的 Float，原样按 Object 接、按 Object 还
     public static Object scaleBulletSpeed(LivingEntity shooter, ItemStack stack, Object original) {
         if (!(original instanceof Float speed)) {
             return original;
@@ -212,12 +168,9 @@ public final class TaczSupport {
         return factor == 1.0D ? original : (Float) (float) (speed * factor);
     }
 
-    /** 最短射击间隔（毫秒），对应 TACZ 自己 RPM 上限 1200。 */
+    // 对应 TACZ 自己的 RPM 上限 1200
     private static final long MIN_INTERVAL_MS = 50L;
 
-    /**
-     * 射击间隔除以射速倍率。下限 50 ms 的来历见 {@code GunFireRateMixin}；原本就比 50 ms 短的不去动它。
-     */
     public static long scaleShootInterval(long original, @Nullable LivingEntity shooter, ItemStack gun) {
         if (original <= 0L) {
             return original;
@@ -230,7 +183,6 @@ public final class TaczSupport {
         return Math.max(Math.min(original, MIN_INTERVAL_MS), scaled);
     }
 
-    /** 弹匣容量乘特化倍率，至少留 1 发。 */
     public static int scaleMagazine(int original, @Nullable LivingEntity holder, ItemStack stack) {
         SpecializationValues values = SpecializationEffects.forStack(holder, stack);
         if (values.magazine() == 1.0D) {

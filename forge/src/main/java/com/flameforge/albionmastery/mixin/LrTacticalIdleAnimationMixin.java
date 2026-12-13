@@ -7,39 +7,17 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/**
- * 修复 lrtactical 在退出世界阶段仍执行第三人称待机动画 Tick 导致客户端崩溃的问题。
- *
- * <p>问题发生在 Forge 已经卸载 SERVER 配置、但客户端这一帧仍保留 {@code ClientLevel} 的短暂窗口。
- * lrtactical 的 {@code IdleAnimationHandler#onClientTick} 会直接调用
- * {@link AbstractClientPlayer#onClimbable()} 来判断是否正在攀爬，后者进入 Forge 的梯子判定并读取已经卸载的配置，
- * 开发环境会直接抛出 {@link IllegalStateException}。
- *
- * <p>这里只包住 lrtactical 自己的这一次 {@code onClimbable()} 调用：正常游戏时原样返回；
- * 只有异常文本明确表示「配置尚未加载 / 已卸载」时才在退出世界的残余帧里按 {@code false} 处理。
- * 其它 {@link IllegalStateException} 一律继续抛出，避免把真正的问题悄悄吞掉。
- *
- * <p>目标是第三方模组类，因此 Mixin 本体不参与重映射；注入点调用的是 Minecraft 方法，
- * {@code @At(remap = true)} 单独开启重映射，保证开发环境与生产环境都能定位到未混淆的
- * {@code onClimbable}。
- */
+// 退出世界时 Forge 已卸载 SERVER 配置、客户端这一帧还留着 ClientLevel，lrtactical 的 IdleAnimationHandler#onClientTick 调 onClimbable() 会读已卸载的配置，抛 IllegalStateException
+// 只包住这一次调用，异常文本明确是「配置尚未加载」才按 false 处理，其它 IllegalStateException 照常抛；目标是第三方类，Mixin 不参与重映射，注入点调的是 Minecraft 方法，@At(remap = true) 单独开启
 @Mixin(value = IdleAnimationHandler.class, remap = false)
 public abstract class LrTacticalIdleAnimationMixin {
 
-    /** Forge 在配置不可读取时抛出的固定提示片段。 */
     private static final String CONFIG_NOT_LOADED_MESSAGE =
             "Cannot get config value before config is loaded";
 
-    /** 同一进程只记录一次兼容兜底，避免退出阶段连续几个 RenderTick 刷日志。 */
+    // 只记录一次，避免退出阶段连续几个 RenderTick 刷日志
     private static boolean loggedConfigUnload;
 
-    /**
-     * 替换 lrtactical 对 {@link AbstractClientPlayer#onClimbable()} 的直接调用。
-     *
-     * @param player 正在计算移动状态的客户端玩家
-     * @return 正常情况下返回原方法结果；配置已卸载时返回 false
-     * @throws IllegalStateException 非配置卸载导致的状态异常继续抛出
-     */
     @Redirect(
             method = "onClientTick(Lnet/minecraftforge/event/TickEvent$RenderTickEvent;)V",
             at = @At(

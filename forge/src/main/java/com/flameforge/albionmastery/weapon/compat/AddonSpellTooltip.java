@@ -13,12 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 附属法术提示框里的伤害数字按专精倍率显示。
- *
- * <p>附属法术的专精倍率不进法术强度，只在受伤事件里乘伤害，所以提示框上的伤害不会变。
- * 这里只改翻译键里带 damage 的那几行，范围、持续时间实际不加，照原样显示。
- */
+// 附属法术的专精倍率不进法术强度，只在受伤事件里乘伤害，提示框要自己按倍率改
+// 只动翻译键带 damage 的行，范围、持续时间实际不加，照原样显示
 public final class AddonSpellTooltip {
 
     private AddonSpellTooltip() {

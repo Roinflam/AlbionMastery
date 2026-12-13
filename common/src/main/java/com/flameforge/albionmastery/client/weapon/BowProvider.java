@@ -15,9 +15,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * 通用弓弩的客户端来源：遍历物品注册表，弓一类、弩一类。被别的来源认走的不重复列。
- */
 public final class BowProvider implements IWeaponProvider {
 
     public static final BowProvider INSTANCE = new BowProvider();
@@ -43,7 +40,6 @@ public final class BowProvider implements IWeaponProvider {
     @Override
     public void collect(List<WeaponEntry> out) {
         int sort = 0;
-        // 直接遍历注册表本身，不再复制一份临时表
         for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);
             if (!BowSupport.isBowOrCrossbow(stack)) {

@@ -27,7 +27,6 @@ import fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents;
 import net.fabricmc.api.ModInitializer;
 import net.minecraftforge.fml.config.ModConfig;
 
-/** 先后照 Forge 版的模组构造：闸门、配置、属性、网络、各来源登记，最后挂回调。 */
 public final class AlbionMasteryFabric implements ModInitializer {
 
     @Override
@@ -53,13 +52,11 @@ public final class AlbionMasteryFabric implements ModInitializer {
         FabricPlatformAttributes.register();
         FabricItems.register();
         NetworkHandler.register();
-        // 进服提示由 FabricEvents 的 JOIN 调
         SourceGateNotice.logUnsupported();
 
         // Fabric 的入口在主线程上依次跑，任务类型直接在这里登记；recheck 自己判 FTB 任务启没启用
         MasteryRankTracker.setQuestRechecker(FtbQuestsCompat::recheck);
         FtbQuestsCompat.registerTaskType();
-        // 两个平台都有的来源，登记在 shared/<来源>/ 里，各自先问闸门
         SpellEngineRegistration.register();
         SimplySwordsRegistration.register();
         BetterCombatRegistration.register();

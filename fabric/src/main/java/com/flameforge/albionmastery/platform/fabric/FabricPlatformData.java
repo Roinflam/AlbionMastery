@@ -13,10 +13,8 @@ public final class FabricPlatformData implements PlatformData {
     @Nullable
     private static Player copySource;
 
-    /**
-     * 死亡复制时旧玩家已经移除，按 Forge 的规矩它的数据取不到；复制期间临时放行这一个，
-     * 相当于 Forge 那边的 reviveCaps / invalidateCaps。只在服务端主线程调。
-     */
+    // 死亡复制时旧玩家已移除，按 Forge 的规矩它的数据取不到；复制期间临时放行这一个，相当于 Forge 的 reviveCaps / invalidateCaps
+    // 只在服务端主线程调
     public static void whileCopying(Player original, Runnable action) {
         Player previous = copySource;
         copySource = original;

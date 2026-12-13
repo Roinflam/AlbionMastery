@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import java.util.concurrent.CompletableFuture;
 
-/** {@link FabricAmNet} 的客户端一半，只在客户端加载。 */
 public final class FabricAmNetClient {
 
     private FabricAmNetClient() {

@@ -12,13 +12,8 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
-/**
- * 拔刀剑 1.4.44～1.8.x 的拔刀技事件。这几版在放拔刀技的位置发的是 {@code ChargeActionEvent}，
- * 1.9 起同一处换成 {@code PerformSlashArtEvent}，{@code ChargeActionEvent} 挪去别处、意思也变了，
- * 所以只在旧版档注册。
- *
- * <p>编译用的 1.9.65 里这个事件已经没有 {@code getType} / {@code getComboState}，只能运行时查。
- */
+// 1.4.44～1.8.x 在放拔刀技的位置发 ChargeActionEvent，1.9 起换成 PerformSlashArtEvent，所以只在旧版档注册
+// 编译用的 1.9.65 里这个事件已经没有 getType / getComboState，只能运行时查
 public final class SlashBladeChargeActionHandler {
 
     @Nullable

@@ -14,10 +14,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.S2CPlayChannelEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
-/**
- * Fabric API 回调到 {@link AmEntry} 的转调。伤害、死亡、掉经验、箭进世界、拉弓、用物品这些
- * Fabric API 没有对应时机的，在 {@code mixin.fabric} 的注入里。
- */
+// 伤害、死亡、掉经验、箭进世界、拉弓、用物品在 Fabric API 里没有对应时机，走 mixin.fabric 的注入
 public final class FabricEvents {
 
     private FabricEvents() {

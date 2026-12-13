@@ -15,10 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * 登录处理推到客户端登记了本模组频道之后。Fabric 上玩家加入时客户端的频道登记包多半还没到，
- * 这时做全量同步，段位评定、晋升动画这些包会赶在客户端准备好之前发出去。
- */
+// Fabric 上玩家加入时客户端的频道登记包多半还没到，
+// 这时做全量同步，段位评定、晋升动画这些包会赶在客户端准备好之前发出去
 final class FabricPlayerJoin {
 
     // 正常几刻之内就到；过了还没到也照常登录，同步包不靠登记也送得到

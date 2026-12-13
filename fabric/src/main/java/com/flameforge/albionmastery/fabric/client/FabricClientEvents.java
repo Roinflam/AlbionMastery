@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** Fabric API 的客户端回调转调 {@link AmClientEntry}。 */
 public final class FabricClientEvents {
 
     private static final ResourceLocation RELOAD_ID = new ResourceLocation(AmMod.MOD_ID, "client_resources");
@@ -48,8 +47,6 @@ public final class FabricClientEvents {
                         AmClientEntry.onScreenRenderPost(guiGraphics)));
 
         ItemTooltipCallback.EVENT.register((stack, flag, lines) -> MasteryTooltipHandler.appendTooltip(stack, lines));
-
-        // 属性栏改写不在这里：见 mixin.fabric.client.ItemStackAttributeDisplayMixin
 
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 new SimpleSynchronousResourceReloadListener() {

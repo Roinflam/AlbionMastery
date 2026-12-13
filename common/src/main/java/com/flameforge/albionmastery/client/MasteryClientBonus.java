@@ -8,23 +8,12 @@ import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 
-/**
- * 客户端加成查询入口。
- *
- * <p>Mixin、提示文本、属性改写都需要「这件物品当前享有多少专精加成」，
- * 集中在这里一份实现，避免几处算法漂移。
- */
+// Mixin、提示文本、属性改写都要查物品当前的专精加成，集中一份实现，免得几处算法漂移。
 public final class MasteryClientBonus {
 
     private MasteryClientBonus() {
     }
 
-    /**
-     * 查询某件物品当前的伤害倍率。
-     *
-     * @param stack 物品堆
-     * @return 伤害倍率；不是可专精武器时返回 1.0
-     */
     public static double multiplierFor(ItemStack stack) {
         MasteryHelper.Bonus bonus = bonusFor(stack);
         if (bonus == null) {
@@ -37,12 +26,6 @@ public final class MasteryClientBonus {
         return bonus.multiplier() * spec;
     }
 
-    /**
-     * 查询某件物品当前的加成明细。
-     *
-     * @param stack 物品堆
-     * @return 加成明细；不是可专精武器时返回 null
-     */
     @Nullable
     public static MasteryHelper.Bonus bonusFor(ItemStack stack) {
         ResolvedWeapon weapon = resolve(stack);
@@ -52,23 +35,11 @@ public final class MasteryClientBonus {
         return bonusFor(weapon);
     }
 
-    /**
-     * 按已经解析好的武器算加成。
-     *
-     * @param weapon 武器
-     * @return 加成明细
-     */
     public static MasteryHelper.Bonus bonusFor(ResolvedWeapon weapon) {
         MasteryConfig.Snapshot snapshot = ClientMasteryCache.snapshot();
         return MasteryHelper.computeBonus(ClientMasteryCache.data(), weapon, snapshot);
     }
 
-    /**
-     * 解析物品堆的专精定位。
-     *
-     * @param stack 物品堆
-     * @return 定位结果；不是可专精武器时返回 null
-     */
     @Nullable
     public static ResolvedWeapon resolve(ItemStack stack) {
         if (stack.isEmpty()) {

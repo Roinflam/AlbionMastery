@@ -12,10 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * 随实体存盘的小袋子，Forge 上是 getPersistentData()：用到时才建，只在非空时写进存档，
- * 没用过的实体存档里不多出这个键。
- */
+// Forge 上是 getPersistentData()：用到时才建，只在非空时写进存档，没用过的实体存档里不多出这个键
 @Mixin(Entity.class)
 public abstract class EntityDataMixin implements EntityDataHolder {
 

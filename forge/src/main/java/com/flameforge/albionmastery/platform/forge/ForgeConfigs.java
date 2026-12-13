@@ -12,7 +12,7 @@ public final class ForgeConfigs {
     private ForgeConfigs() {
     }
 
-    /** 在本模组构造期间调。CLIENT 那份 Forge 只在客户端读写，专用服上登记了也不会生成文件。 */
+    // CLIENT 那份 Forge 只在客户端读写，专用服上登记了也不会生成文件
     public static void register(IEventBus modBus) {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MasteryConfig.COMMON_SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, MasteryConfig.CLIENT_SPEC);

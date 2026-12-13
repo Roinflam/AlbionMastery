@@ -7,9 +7,7 @@ import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * 闸门的 Fabric 实现。Mixin 插件阶段和主入口都会用，只查模组清单和 jar 里的文件，不加载类。
- */
+// Mixin 插件阶段和主入口都会用，只查模组清单和 jar 里的文件，不加载类
 public final class SourceGateFabric implements SourceEnvironment {
 
     public static final SourceGateFabric INSTANCE = new SourceGateFabric();

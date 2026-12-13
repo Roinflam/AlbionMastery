@@ -15,11 +15,8 @@ import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 
-/**
- * Better Combat 不注册武器，只改出招方式：一刀命中几个目标就对每个目标各调一次 {@code Player.attack}，
- * 每次都先经过攻击入口，挥砍记录跟着换目标，所以不会被当成溅射挡掉，这里不用管。
- * 要补的只有双持的副手和 1.20.1 上的攻击距离。
- */
+// 一刀命中多个目标时对每个目标各调一次 Player.attack，挥砍记录跟着换目标，不会被当成溅射挡掉
+// 要补的只有双持的副手和 1.20.1 上的攻击距离
 final class BetterCombatSupport {
 
     private BetterCombatSupport() {
@@ -35,10 +32,8 @@ final class BetterCombatSupport {
         return hand != null && hand.isOffHand() ? hand.itemStack() : null;
     }
 
-    /**
-     * 1.20.1 上它的判定盒只看武器文件里写的距离，不看交互距离属性，距离特化得另外乘进去。
-     * 口径和服务端挂交互距离修饰符的那处一样：按主手算，只给吃原版攻击属性的来源。
-     */
+    // 1.20.1 上判定盒只看武器文件里写的距离、不看交互距离属性，所以要另外乘进去
+    // 口径同服务端挂交互距离修饰符的那处：按主手算，只给吃原版攻击属性的来源
     static AttackRangeExtensions.Modifier attackRange(AttackRangeExtensions.Context context) {
         return new AttackRangeExtensions.Modifier(reachFactor(context.player()),
                 AttackRangeExtensions.Operation.MULTIPLY);

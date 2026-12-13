@@ -7,28 +7,15 @@ import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 增量同步包（S2C）。
- *
- * <p>战斗中经验变化非常频繁（霰弹枪一次开火就是若干发弹丸），所以服务端不会每次变化都发包，
- * 而是把变动的键收集起来，每隔若干 tick 合并成一个增量包发出。
- */
+// 经验变动太频繁（霰弹枪一次开火就是若干发弹丸），不逐次发，收集变动的键、隔几 tick 合并成一个增量包
 public class S2CUpdateMasteryPacket {
 
-    /** 单个包允许携带的最大条目数。 */
     private static final int MAX_ENTRIES = 4096;
 
     private final Map<String, S2CSyncMasteryPacket.WeaponSync> weapons;
     private final Map<String, Long> types;
     private final Map<String, Long> overalls;
 
-    /**
-     * 构造网络包。
-     *
-     * @param weapons  变动的武器表
-     * @param types    变动的类型表
-     * @param overalls 变动的总体表
-     */
     public S2CUpdateMasteryPacket(Map<String, S2CSyncMasteryPacket.WeaponSync> weapons,
                                   Map<String, Long> types,
                                   Map<String, Long> overalls) {
@@ -37,11 +24,6 @@ public class S2CUpdateMasteryPacket {
         this.overalls = overalls;
     }
 
-    /**
-     * 序列化。
-     *
-     * @param buf 目标缓冲区
-     */
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(this.weapons.size());
         for (Map.Entry<String, S2CSyncMasteryPacket.WeaponSync> entry : this.weapons.entrySet()) {
@@ -53,12 +35,6 @@ public class S2CUpdateMasteryPacket {
         writeMap(buf, this.overalls);
     }
 
-    /**
-     * 反序列化。
-     *
-     * @param buf 源缓冲区
-     * @return 网络包
-     */
     public static S2CUpdateMasteryPacket decode(FriendlyByteBuf buf) {
         int size = readSize(buf);
         Map<String, S2CSyncMasteryPacket.WeaponSync> weapons = new HashMap<>(Math.max(8, size));
@@ -74,7 +50,7 @@ public class S2CUpdateMasteryPacket {
         return new S2CUpdateMasteryPacket(weapons, readMap(buf, true), readMap(buf, false));
     }
 
-    /** 客户端收到后写入客户端缓存；由客户端入口登记，专用服务端上一直是 null。 */
+    // 由客户端入口登记，专用服务端上一直是 null
     @FunctionalInterface
     public interface Receiver {
         void accept(Map<String, S2CSyncMasteryPacket.WeaponSync> weapons, Map<String, Long> types,
@@ -88,9 +64,6 @@ public class S2CUpdateMasteryPacket {
         receiver = value;
     }
 
-    /**
-     * 主线程处理：写入客户端缓存。
-     */
     public void handle() {
         Receiver target = receiver;
         if (target != null) {

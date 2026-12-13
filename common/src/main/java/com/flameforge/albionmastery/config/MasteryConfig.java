@@ -24,19 +24,8 @@ import java.util.function.Consumer;
 import com.flameforge.albionmastery.weapon.compat.WeaponOverrides;
 import java.util.ArrayList;
 
-/**
- * 武器专精系统的配置。
- *
- * <p>分为两部分：
- * <ul>
- *     <li>COMMON：影响玩法的数值（等级上限、加成系数、经验曲线），以服务端为准</li>
- *     <li>CLIENT：纯客户端表现（是否渲染物品图标等）</li>
- * </ul>
- *
- * <p>由于 COMMON 配置在专用服务端与客户端上是两份独立文件，为了保证界面显示的加成
- * 与服务端实际结算的加成一致，登录时会由服务端把 {@link Snapshot} 下发给客户端，
- * 客户端界面只使用快照里的数值，不读自己的配置文件。
- */
+// COMMON 在专用服务端和客户端是两份独立文件，登录时服务端把 Snapshot 下发给客户端；
+// 客户端界面只用快照，不读自己的配置，免得显示的加成和服务端结算的对不上
 public final class MasteryConfig {
 
     public static final ForgeConfigSpec COMMON_SPEC;
@@ -45,16 +34,8 @@ public final class MasteryConfig {
     public static final ForgeConfigSpec CLIENT_SPEC;
     public static final Client CLIENT;
 
-    /**
-     * 每个数值项在配置文件里的说明。
-     *
-     * <p>放一张表而不是在每个特化里各写一遍：同一个项名在不同特化下含义完全一样，
-     * 分散写迟早写歪，改一处忘一处。
-     *
-     * <p>和 {@link #SPEC_ENTRIES} 一样，<b>必须声明在下面那个静态初始化块之前</b>。
-     * Java 按书写顺序初始化静态成员，写在后面的话，静态块里构造 {@code Common} 时
-     * 这张表还是 null，游戏在模组构造阶段就直接崩，报的还是「表是 null」这种看不出因果的错。
-     */
+    // 放一张表：同一个项名在各特化里含义一样，分开写迟早写歪。
+    // 必须声明在下面的静态初始化块之前，否则构造 Common 时这张表还是 null，模组构造阶段就崩
     private static final Map<String, String> SPEC_VALUE_COMMENTS = Map.ofEntries(
             Map.entry("magazine", "弹匣容量倍率（2.0 = 翻倍）"),
             Map.entry("reloadTime", "换弹耗时倍率（2.0 = 耗时翻倍，0.5 = 耗时减半）"),
@@ -141,12 +122,8 @@ public final class MasteryConfig {
             Map.entry("thornsReflect", "近战受击时反弹给攻击者的伤害比例"),
             Map.entry("quakeDamage", "生命跌破一半时对周围敌人造成的伤害，占自身最大生命值的比例，冷却 20 秒"));
 
-    /**
-     * 每个特化的数值项，由 {@link #defineSpec} 在构建配置时填入。
-     *
-     * <p>必须声明在下面那个静态初始化块<b>之前</b>：Java 按书写顺序初始化静态成员，
-     * 声明写在后面的话，构造 {@code Common} 时这张表还是 null，直接 NPE。
-     */
+    // 必须声明在下面的静态初始化块之前：静态成员按书写顺序初始化，
+    // 写在后面的话构造 Common 时这张表还是 null
     private static final Map<Specialization, SpecEntry> SPEC_ENTRIES =
             new EnumMap<>(Specialization.class);
 
@@ -160,23 +137,15 @@ public final class MasteryConfig {
         CLIENT_SPEC = clientPair.getRight();
     }
 
-    /**
-     * 特化数值的版本号。特化默认值重新平衡时加一：老配置里记的版本比它小，
-     * 启动时就会把全部特化数值重置成新默认值（服主可以用 autoUpdateSpecBalance 关掉）。
-     *
-     * <p>1：初版；2：枪械手感维度 + 全来源特化重做（系别、背刺、击退、攻击距离、拔刀技、刀魂、弓箭穿透省箭爆头）。
-     */
+    // 特化默认值重新平衡时加一：老配置里记的版本更小，启动时就把全部特化数值重置成新默认值
+    // （autoUpdateSpecBalance 可以关）
     public static final int SPEC_BALANCE_VERSION = 2;
 
-    /** 服务端当前生效的配置快照，配置加载 / 重载后刷新。 */
     private static volatile Snapshot serverSnapshot = Snapshot.createDefault();
 
     private MasteryConfig() {
     }
 
-    /**
-     * 从 Forge 配置重新生成服务端快照，在 {@code ModConfigEvent.Loading / Reloading} 时调用。
-     */
     public static void refreshServerSnapshot() {
         serverSnapshot = new Snapshot(
                 COMMON.maxLevel.get(),
@@ -217,11 +186,6 @@ public final class MasteryConfig {
         AmMod.LOGGER.info("Mastery configuration refreshed: independent source multipliers");
     }
 
-    /**
-     * 把配置里的特化养成规则读成一份不可变的 {@link SpecRules}。
-     *
-     * @return 规则
-     */
     private static SpecRules buildSpecRules() {
         return new SpecRules(
                 COMMON.specSlotCount.get(),
@@ -249,22 +213,10 @@ public final class MasteryConfig {
                 COMMON.specRespecCooldownSeconds.get());
     }
 
-    /**
-     * 单件武器倍率表的一行写得对不对：「武器ID=倍率」，倍率是 0～100 的数。
-     *
-     * @param value 配置值
-     * @return 合法返回 true
-     */
     public static boolean validWeaponMultiplier(Object value) {
         return value instanceof String text && parseWeaponMultiplier(text) != null;
     }
 
-    /**
-     * 解析一行「武器ID=倍率」。
-     *
-     * @param line 一行
-     * @return 键和倍率；写错时返回 null
-     */
     @javax.annotation.Nullable
     private static Map.Entry<String, Double> parseWeaponMultiplier(String line) {
         int eq = line.lastIndexOf('=');
@@ -286,12 +238,6 @@ public final class MasteryConfig {
         }
     }
 
-    /**
-     * 把单件武器倍率表读成「键 → 倍率」，写错的行跳过。
-     *
-     * @param lines 配置里的行
-     * @return 键是武器 ID 或完整武器键
-     */
     // 写成方法：配置在类初始化的最前面就建好了，那时排在后面的静态常量还是 null
     private static String tomeTierName(TomeTier tier) {
         return switch (tier) {
@@ -303,7 +249,6 @@ public final class MasteryConfig {
         };
     }
 
-    /** 逗号隔开的等级，去掉写错的、重复的，从小到大排。 */
     static int[] parseLevelCapStages(@Nullable String text) {
         if (text == null || text.isBlank()) {
             return new int[0];
@@ -326,7 +271,7 @@ public final class MasteryConfig {
         return levels.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    /** 战利品表加载时每张表都来问一次，解析结果留到下次配置刷新。改完要 /reload 才生效。 */
+    // 每张战利品表加载都会问一次，所以解析结果缓存到下次配置刷新；改配置要 /reload 才生效
     public static TomeLoot tomeLoot() {
         TomeLoot cached = tomeLootCache;
         if (cached != null) {
@@ -367,14 +312,7 @@ public final class MasteryConfig {
         return out;
     }
 
-    /**
-     * 特化数值跟随模组版本更新：配置里记的版本比 {@link #SPEC_BALANCE_VERSION} 小、且服主没关自动更新时，
-     * 把每个特化的每一项都设回默认值，再写上当前版本并保存。
-     *
-     * <p>在配置加载事件里、刷新快照之前调用。保存文件会再触发一次重载事件，那时版本已经对上，不会重复重置。
-     *
-     * @return 这次有没有重置
-     */
+    // 要在刷新快照之前调；保存文件会再触发一次重载事件，那时版本已对上，不会重复重置
     public static synchronized boolean migrateSpecBalance() {
         // 加锁：Forge 补配置时会写一次文件，文件监视线程随即触发重载，和启动线程的加载撞在一起；
         // 两边各跑一遍结果一样（都是改回默认值），锁住只是免得交错着改、日志也看得清
@@ -397,18 +335,10 @@ public final class MasteryConfig {
         return true;
     }
 
-    /**
-     * 把配置文件里的特化数值读成一张普通的表。
-     *
-     * <p>只在刷新快照时调用一次，之后所有读取都走快照，不再碰 {@code ConfigValue}。
-     *
-     * @return 特化键 -&gt; 数值
-     */
     private static Map<String, SpecializationValues> collectSpecValues() {
         Map<String, SpecializationValues> values = new HashMap<>();
         for (Map.Entry<Specialization, SpecEntry> entry : SPEC_ENTRIES.entrySet()) {
             SpecEntry config = entry.getValue();
-            // 这个特化没定义的维度取中性默认值，所以不用管每个特化各自关心哪几项
             values.put(entry.getKey().key(), SpecializationValues.of(
                     // 法术等级会进到范围、实体数量、方块数量等各种公式里，专精不再加等级：
                     // 运行快照里这一项恒为 0，配置文件里的旧值留着不删，读进来也不生效
@@ -418,26 +348,15 @@ public final class MasteryConfig {
         return values;
     }
 
-    /**
-     * @return 服务端当前生效的配置快照，永不为 {@code null}
-     */
     public static Snapshot serverSnapshot() {
         return serverSnapshot;
     }
 
-    /**
-     * COMMON 配置项（玩法数值）。
-     */
     public static final class Common {
 
-        /** 来源 ID → 配置里那行注释怎么写。漏了不影响功能，只是注释里退化成裸的来源 ID。 */
+        // 漏了不影响功能，配置说明里只显示来源 ID
         private static final Map<String, String> SOURCE_NOTES = sourceNotes();
 
-        /**
-         * 各来源的中文说明。
-         *
-         * @return 来源 ID → 说明
-         */
         private static Map<String, String> sourceNotes() {
             Map<String, String> notes = new HashMap<>();
             notes.put(WeaponKeys.PROVIDER_VANILLA_MELEE, "通用近战武器（所有模组里的剑 / 斧 / 三叉戟，以及补录进来的近战）");
@@ -458,14 +377,6 @@ public final class MasteryConfig {
             return Map.copyOf(notes);
         }
 
-        /**
-         * 来源 ID 转配置键名：{@code irons_spellbooks} → {@code ironsSpellbooks}。
-         *
-         * <p>按规则生成而不是一个个写死，新增来源才不会漏掉自己的那一行。
-         *
-         * @param providerId 来源 ID
-         * @return 配置键名
-         */
         // 防具加成乘的是护甲、生命这类属性，满专精时武器那套 +360% 放在护甲上太高，默认压到约 +50%
         private static double defaultSourceMultiplier(String providerId) {
             return WeaponKeys.PROVIDER_ARMOR.equals(providerId) ? 0.15D : 1.0D;
@@ -486,7 +397,7 @@ public final class MasteryConfig {
             return key.toString();
         }
 
-        /** 这件防具击杀经验要乘的倍率：所需经验是武器的 N 倍，等价于拿到的经验除以 N。 */
+        // 所需经验是武器的 N 倍，等价于拿到的经验除以 N
         public double armorXpGain(EquipmentSlot slot) {
             double part = switch (slot) {
                 case HEAD -> this.armorHeadXpCost.get();
@@ -497,11 +408,6 @@ public final class MasteryConfig {
             return 1.0D / Math.max(0.0025D, this.armorXpCost.get() * part);
         }
 
-        /**
-         * 把各来源的倍率读成一张普通的表，给快照和网络同步用。
-         *
-         * @return 来源 ID → 倍率
-         */
         public Map<String, Double> sourceMultiplierValues() {
             Map<String, Double> values = new LinkedHashMap<>();
             this.sourceMasteryMultipliers.forEach((providerId, value) -> values.put(providerId, value.get()));
@@ -514,12 +420,7 @@ public final class MasteryConfig {
         public final ForgeConfigSpec.DoubleValue weaponDamagePerLevel;
         public final ForgeConfigSpec.DoubleValue weaponCrossDamagePerLevel;
         public final ForgeConfigSpec.DoubleValue maxTotalDamageBonus;
-        /**
-         * 每个武器来源各自的专精伤害总倍率：来源 ID → 配置值。
-         *
-         * <p>按 {@link WeaponKeys#ALL_PROVIDERS} 生成，一个来源一个键，谁也不蹭谁的。
-         * 以后加来源只要往那张表里加一行，这里自动多一个默认 1.0 的键。
-         */
+        // 每个来源独立一个键，互不影响；新增来源自动多一个默认 1.0 的键
         public final Map<String, ForgeConfigSpec.DoubleValue> sourceMasteryMultipliers;
         public final ForgeConfigSpec.DoubleValue xpBase;
         public final ForgeConfigSpec.DoubleValue xpExponent;
@@ -527,7 +428,6 @@ public final class MasteryConfig {
         public final ForgeConfigSpec.DoubleValue xpPerKill;
         public final ForgeConfigSpec.BooleanValue xpFromOriginalMobExperience;
         public final ForgeConfigSpec.IntValue npcFallbackMobExperience;
-        /** CustomNPCs 掉落经验参与专精经验折算前的额外倍率。 */
         public final ForgeConfigSpec.DoubleValue npcExperienceMultiplier;
         public final ForgeConfigSpec.DoubleValue xpPerMobExperience;
         public final ForgeConfigSpec.DoubleValue typeXpMultiplier;
@@ -565,10 +465,8 @@ public final class MasteryConfig {
         public final ForgeConfigSpec.DoubleValue doubleCastTimeFactor;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> doubleCastExcludedSpells;
 
-        /** 补录成武器的物品。 */
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> extraWeapons;
 
-        /** 明确不算武器的物品。 */
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> notWeapons;
         public final ForgeConfigSpec.IntValue specSlotCount;
         public final ForgeConfigSpec.IntValue specSlot1WeaponPercent;
@@ -593,9 +491,7 @@ public final class MasteryConfig {
         public final ForgeConfigSpec.IntValue specRankReductionMaxPercent;
         public final ForgeConfigSpec.IntValue specRankReductionMaxedWeaponsInType;
         public final ForgeConfigSpec.IntValue specRespecCooldownSeconds;
-        /** 单件武器的专精经验倍率，「武器 ID=倍率」。 */
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> weaponXpMultipliers;
-        /** 单件武器的专精伤害加成倍率，「武器 ID=倍率」。 */
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> weaponDamageMultipliers;
         public final ForgeConfigSpec.BooleanValue autoUpdateSpecBalance;
         public final ForgeConfigSpec.IntValue specBalanceVersion;
@@ -603,15 +499,12 @@ public final class MasteryConfig {
         public final ForgeConfigSpec.IntValue leaderboardTopCount;
         public final ForgeConfigSpec.IntValue leaderboardUpdateIntervalSeconds;
 
-        /** 榜单条目保留天数。 */
         public final ForgeConfigSpec.IntValue leaderboardRetentionDays;
         public final ForgeConfigSpec.IntValue leaderboardRequestCooldownSeconds;
         public final ForgeConfigSpec.BooleanValue leaderboardBroadcastTopChanges;
         public final ForgeConfigSpec.EnumValue<LeaderboardSort> leaderboardBroadcastSort;
 
-        /** 每件武器每升一级给多少段位经验。 */
         public final ForgeConfigSpec.IntValue rankXpPerWeaponLevel;
-        /** 晋升段位时在聊天栏通告全服。 */
         public final ForgeConfigSpec.BooleanValue rankUpBroadcast;
         public final ForgeConfigSpec.BooleanValue levelCapEnabled;
         public final ForgeConfigSpec.ConfigValue<String> levelCapStages;
@@ -991,16 +884,9 @@ public final class MasteryConfig {
                     .comment("连击的时间窗（tick）：两次命中同一目标间隔超过此时间，连击层数清零。默认 3 秒")
                     .defineInRange("comboWindowTicks", 60, 1, 1200);
 
-            // 每个特化一个小节，只暴露它真正用到的数值项。
-            // 设计规则：
-            //   1. 每个特化「两三样好处 + 一两样代价」，好处里至少有一样在本来源里是它独有的；
-            //   2. 同一来源里按系别（枪械是改装部位）分组，两个槽不能装同系的，所以同系之间可以是同一方向的强弱取舍；
-            //   3. 各来源都有「对人 / 对怪 / 破甲 / 残血 / 吸血 / 连击 / 练级」这些通用路子，但一定配上本来源的专属维度，
-            //      不做数字一模一样的换皮（枪械配弹速散布，刀配背刺，剑配距离击退，拔刀剑配拔刀技刀魂，法术配冷却前摇法力，
-            //      弓配拉弓爆头省箭，魔艺配投射物）。
-            // 改了这里的默认值，要把上面的 SPEC_BALANCE_VERSION 加一，老配置里的特化数值才会跟着更新。
+            // 改了这里的默认值要把 SPEC_BALANCE_VERSION 加一，老配置里的特化数值才会跟着更新。
+            // 每个特化两三样好处加一两样代价，同来源按系别分组、同系的槽位不能同装
 
-            // ── 枪械 · 弹匣 ──
             defineSpec(builder, Specialization.GUN_EXTENDED_MAG, values -> {
                 values.put("magazine", 1.8D);
                 values.put("killRefill", 0.15D);
@@ -1031,7 +917,6 @@ public final class MasteryConfig {
                 values.put("lastRoundDamage", 1.6D);
                 values.put("magazine", 0.9D);
             });
-            // ── 枪械 · 弹药 ──
             defineSpec(builder, Specialization.GUN_HEAVY_AMMO, values -> {
                 values.put("damage", 2.2D);
                 values.put("magazine", 0.5D);
@@ -1083,7 +968,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.9D);
                 values.put("bulletSpeed", 0.9D);
             });
-            // ── 枪械 · 枪口 ──
             defineSpec(builder, Specialization.GUN_MATCH_BARREL, values -> {
                 values.put("headShotDamage", 2.0D);
                 values.put("aimSpread", 0.7D);
@@ -1095,7 +979,7 @@ public final class MasteryConfig {
                 values.put("critChance", 0.12D);
                 values.put("critDamage", 1.5D);
                 values.put("damage", 0.9D);
-                // 亚音速弹：消音器的老搭档，安静的代价是飞得慢
+                // 亚音速弹：安静的代价是飞得慢
                 values.put("bulletSpeed", 0.85D);
             });
             defineSpec(builder, Specialization.GUN_MUZZLE_BRAKE, values -> {
@@ -1104,7 +988,6 @@ public final class MasteryConfig {
                 values.put("gunVolume", 1.5D);
                 values.put("damage", 0.95D);
             });
-            // ── 枪械 · 枪机 ──
             defineSpec(builder, Specialization.GUN_RAPID_CYCLE, values -> {
                 values.put("fireRate", 1.3D);
                 values.put("recoil", 1.3D);
@@ -1121,7 +1004,6 @@ public final class MasteryConfig {
                 values.put("reloadTime", 0.85D);
                 values.put("recoil", 1.15D);
             });
-            // ── 枪械 · 枪身 ──
             defineSpec(builder, Specialization.GUN_TACTICAL_GRIP, values -> {
                 values.put("recoil", 0.8D);
                 values.put("adsTime", 0.85D);
@@ -1142,7 +1024,6 @@ public final class MasteryConfig {
                 values.put("recoil", 1.2D);
                 values.put("damage", 0.9D);
             });
-            // ── 枪械 · 训练 ──
             defineSpec(builder, Specialization.GUN_POINT_SHOOTING, values -> {
                 values.put("hipSpread", 0.4D);
                 values.put("moveSpeed", 1.05D);
@@ -1170,7 +1051,6 @@ public final class MasteryConfig {
                 values.put("nearDamage", 0.8D);
                 values.put("adsTime", 1.1D);
             });
-            // ── 枪械 · 装具 ──
             defineSpec(builder, Specialization.GUN_BANDOLIER, values -> {
                 values.put("killRefill", 0.5D);
                 values.put("reloadTime", 0.9D);
@@ -1193,7 +1073,6 @@ public final class MasteryConfig {
                 values.put("damageTaken", 1.1D);
             });
 
-            // ── 近战刀包 · 握柄 ──
             defineSpec(builder, Specialization.MELEE_WRAPPED_GRIP, values -> {
                 values.put("attackInterval", 0.65D);
                 values.put("moveSpeed", 1.08D);
@@ -1210,7 +1089,6 @@ public final class MasteryConfig {
                 values.put("knockback", 1.3D);
                 values.put("durability", 1.4D);
             });
-            // ── 近战刀包 · 刀身 ──
             defineSpec(builder, Specialization.MELEE_WEIGHTED_HEAD, values -> {
                 values.put("damage", 1.45D);
                 values.put("knockback", 1.6D);
@@ -1229,7 +1107,6 @@ public final class MasteryConfig {
                 values.put("damage", 1.1D);
                 values.put("attackInterval", 1.15D);
             });
-            // ── 近战刀包 · 刃口 ──
             defineSpec(builder, Specialization.MELEE_SERRATED_EDGE, values -> {
                 values.put("executeDamage", 2.3D);
                 values.put("executeThreshold", 0.3D);
@@ -1257,7 +1134,6 @@ public final class MasteryConfig {
                 values.put("slowChance", 0.2D);
                 values.put("damage", 0.9D);
             });
-            // ── 近战刀包 · 战法 ──
             defineSpec(builder, Specialization.MELEE_BLEEDER, values -> {
                 values.put("freshDamage", 1.5D);
                 values.put("backstabDamage", 1.25D);
@@ -1280,14 +1156,12 @@ public final class MasteryConfig {
                 values.put("moveSpeed", 1.05D);
                 values.put("durability", 1.2D);
             });
-            // ── 近战刀包 · 保养 ──
             defineSpec(builder, Specialization.MELEE_WHETSTONE, values -> {
                 values.put("xpGain", 1.6D);
                 values.put("durability", 0.5D);
                 values.put("damage", 0.85D);
             });
 
-            // ── 拔刀剑 · 刀装 ──
             defineSpec(builder, Specialization.BLADE_POLISH, values -> {
                 values.put("directDamage", 1.5D);
                 values.put("summonedDamage", 0.55D);
@@ -1307,7 +1181,6 @@ public final class MasteryConfig {
                 values.put("saDamage", 1.1D);
                 values.put("summonedDamage", 0.85D);
             });
-            // ── 拔刀剑 · 幻影 ──
             defineSpec(builder, Specialization.BLADE_PHANTOM, values -> {
                 values.put("summonedDamage", 1.9D);
                 values.put("moveSpeed", 1.05D);
@@ -1318,7 +1191,6 @@ public final class MasteryConfig {
                 values.put("soulGain", 1.5D);
                 values.put("directDamage", 0.8D);
             });
-            // ── 拔刀剑 · 剑技 ──
             defineSpec(builder, Specialization.BLADE_IAI, values -> {
                 values.put("freshDamage", 1.7D);
                 values.put("damage", 0.9D);
@@ -1341,7 +1213,6 @@ public final class MasteryConfig {
                 values.put("moveSpeed", 1.05D);
                 values.put("vsPlayerDamage", 0.8D);
             });
-            // ── 拔刀剑 · 心法 ──
             defineSpec(builder, Specialization.BLADE_HAISUI, values -> {
                 values.put("desperationDamage", 2.2D);
                 values.put("desperationThreshold", 0.5D);
@@ -1375,7 +1246,6 @@ public final class MasteryConfig {
                 values.put("damageTaken", 1.15D);
             });
 
-            // ── 铁魔法 · 媒介 ──
             defineSpec(builder, Specialization.SPELL_FOCUS_CRYSTAL, values -> {
                 values.put("damage", 1.35D);
                 values.put("critChance", 0.1D);
@@ -1388,7 +1258,6 @@ public final class MasteryConfig {
                 values.put("manaCost", 1.5D);
                 values.put("spellCooldown", 1.5D);
             });
-            // ── 铁魔法 · 墨水 ──
             defineSpec(builder, Specialization.SPELL_THRIFTY_INK, values -> {
                 values.put("manaCost", 0.65D);
                 values.put("damage", 0.9D);
@@ -1399,7 +1268,6 @@ public final class MasteryConfig {
                 values.put("damage", 1.08D);
                 values.put("manaCost", 1.15D);
             });
-            // ── 铁魔法 · 符文 ──
             defineSpec(builder, Specialization.SPELL_COOLDOWN_RUNE, values -> {
                 values.put("spellCooldown", 0.72D);
                 values.put("damage", 0.88D);
@@ -1415,7 +1283,6 @@ public final class MasteryConfig {
                 values.put("manaCost", 1.25D);
                 values.put("castTime", 1.15D);
             });
-            // ── 铁魔法 · 章节 ──
             defineSpec(builder, Specialization.SPELL_HUNTER_CHAPTER, values -> {
                 values.put("vsMobDamage", 1.3D);
                 values.put("xpGain", 1.15D);
@@ -1442,7 +1309,6 @@ public final class MasteryConfig {
                 values.put("nearDamage", 0.8D);
                 values.put("castTime", 1.1D);
             });
-            // ── 铁魔法 · 咒印 ──
             defineSpec(builder, Specialization.SPELL_SOUL_SIGIL, values -> {
                 values.put("lifeSteal", 0.12D);
                 values.put("damage", 0.85D);
@@ -1460,7 +1326,7 @@ public final class MasteryConfig {
                 values.put("castTime", 1.08D);
             });
             defineSpec(builder, Specialization.SPELL_ARCANE_SEAL, values -> {
-                // 血契：以血换力。不走法术等级，避免间接扩大范围
+                // 不走法术等级，避免间接扩大范围
                 values.put("desperationDamage", 2.0D);
                 values.put("desperationThreshold", 0.5D);
                 values.put("desperationFloor", 0.25D);
@@ -1474,7 +1340,6 @@ public final class MasteryConfig {
                 values.put("manaCost", 1.15D);
             });
 
-            // ── 新生魔艺 · 催化 ──
             defineSpec(builder, Specialization.GLYPH_SOURCE_GEM, values -> {
                 values.put("damage", 1.4D);
                 values.put("bulletSpeed", 1.1D);
@@ -1485,7 +1350,6 @@ public final class MasteryConfig {
                 values.put("critDamage", 1.6D);
                 values.put("manaCost", 1.2D);
             });
-            // ── 新生魔艺 · 书写 ──
             defineSpec(builder, Specialization.GLYPH_THRIFTY_QUILL, values -> {
                 values.put("manaCost", 0.6D);
                 values.put("damage", 0.9D);
@@ -1495,7 +1359,6 @@ public final class MasteryConfig {
                 values.put("manaCost", 0.9D);
                 values.put("damage", 0.85D);
             });
-            // ── 新生魔艺 · 书带 ──
             defineSpec(builder, Specialization.GLYPH_SOUL_RIBBON, values -> {
                 values.put("lifeSteal", 0.14D);
                 values.put("damage", 0.9D);
@@ -1507,7 +1370,6 @@ public final class MasteryConfig {
                 values.put("manaCost", 0.95D);
                 values.put("damage", 0.82D);
             });
-            // ── 新生魔艺 · 书页 ──
             defineSpec(builder, Specialization.GLYPH_HUNTER_PAGE, values -> {
                 values.put("vsMobDamage", 1.3D);
                 values.put("manaCost", 0.9D);
@@ -1523,7 +1385,6 @@ public final class MasteryConfig {
                 values.put("bulletSpeed", 1.1D);
                 values.put("nearDamage", 0.8D);
             });
-            // ── 新生魔艺 · 刻印 ──
             defineSpec(builder, Specialization.GLYPH_EXECUTE_RUNE, values -> {
                 values.put("executeDamage", 1.9D);
                 values.put("executeThreshold", 0.35D);
@@ -1541,7 +1402,6 @@ public final class MasteryConfig {
                 values.put("bulletSpeed", 1.1D);
                 values.put("damage", 0.92D);
             });
-            // ── 新生魔艺 · 形态 ──
             defineSpec(builder, Specialization.GLYPH_SWIFT_FORM, values -> {
                 values.put("bulletSpeed", 1.45D);
                 values.put("damage", 0.92D);
@@ -1552,7 +1412,6 @@ public final class MasteryConfig {
                 values.put("manaCost", 1.1D);
             });
 
-            // ── 原版剑类 · 剑身 ──
             defineSpec(builder, Specialization.SWORD_TEMPERED_EDGE, values -> {
                 values.put("damage", 1.35D);
                 values.put("knockback", 1.4D);
@@ -1570,7 +1429,6 @@ public final class MasteryConfig {
                 values.put("durability", 0.7D);
                 values.put("attackInterval", 1.15D);
             });
-            // ── 原版剑类 · 剑刃 ──
             defineSpec(builder, Specialization.SWORD_SERRATED, values -> {
                 values.put("executeDamage", 2.0D);
                 values.put("executeThreshold", 0.3D);
@@ -1604,7 +1462,6 @@ public final class MasteryConfig {
                 values.put("damage", 1.05D);
                 values.put("durability", 1.3D);
             });
-            // ── 原版剑类 · 剑柄 ──
             defineSpec(builder, Specialization.SWORD_BALANCED_POMMEL, values -> {
                 values.put("attackInterval", 0.85D);
                 values.put("damage", 1.05D);
@@ -1616,7 +1473,6 @@ public final class MasteryConfig {
                 values.put("freshDamage", 1.3D);
                 values.put("damage", 0.9D);
             });
-            // ── 原版剑类 · 剑术 ──
             defineSpec(builder, Specialization.SWORD_DUELIST, values -> {
                 values.put("vsPlayerDamage", 1.4D);
                 values.put("damageTaken", 0.9D);
@@ -1645,7 +1501,6 @@ public final class MasteryConfig {
                 values.put("attackInterval", 1.1D);
             });
 
-            // ── 弓弩 · 弓臂 ──
             defineSpec(builder, Specialization.BOW_HEAVY_LIMBS, values -> {
                 values.put("damage", 1.3D);
                 values.put("knockback", 1.5D);
@@ -1657,7 +1512,6 @@ public final class MasteryConfig {
                 values.put("bulletSpeed", 1.1D);
                 values.put("damage", 0.88D);
             });
-            // ── 弓弩 · 弓弦 ──
             defineSpec(builder, Specialization.BOW_FINE_STRING, values -> {
                 values.put("headShotDamage", 1.8D);
                 values.put("bulletSpeed", 1.1D);
@@ -1673,7 +1527,6 @@ public final class MasteryConfig {
                 values.put("headShotDamage", 1.1D);
                 values.put("nearDamage", 0.75D);
             });
-            // ── 弓弩 · 箭头 ──
             defineSpec(builder, Specialization.BOW_BARBED_HEADS, values -> {
                 values.put("executeDamage", 1.9D);
                 values.put("executeThreshold", 0.4D);
@@ -1695,7 +1548,6 @@ public final class MasteryConfig {
                 values.put("igniteChance", 0.5D);
                 values.put("damage", 0.9D);
             });
-            // ── 弓弩 · 箭杆 ──
             defineSpec(builder, Specialization.BOW_LIGHT_SHAFTS, values -> {
                 values.put("bulletSpeed", 1.3D);
                 values.put("drawSpeed", 1.15D);
@@ -1719,7 +1571,6 @@ public final class MasteryConfig {
                 values.put("bulletSpeed", 0.9D);
                 values.put("damage", 0.95D);
             });
-            // ── 弓弩 · 箭囊 ──
             defineSpec(builder, Specialization.BOW_HUNTER_QUIVER, values -> {
                 values.put("vsMobDamage", 1.3D);
                 values.put("ammoSave", 0.15D);
@@ -1735,7 +1586,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.93D);
             });
 
-            // ── 匠魂 · 锻头 ──
             defineSpec(builder, Specialization.TINKER_HEAVY_HEAD, values -> {
                 values.put("damage", 1.35D);
                 values.put("knockback", 1.35D);
@@ -1751,7 +1601,6 @@ public final class MasteryConfig {
                 values.put("damage", 1.05D);
                 values.put("attackInterval", 1.12D);
             });
-            // ── 匠魂 · 手柄 ──
             defineSpec(builder, Specialization.TINKER_LIGHT_HANDLE, values -> {
                 values.put("attackInterval", 0.75D);
                 values.put("moveSpeed", 1.08D);
@@ -1767,7 +1616,6 @@ public final class MasteryConfig {
                 values.put("comboMax", 8.0D);
                 values.put("damage", 0.88D);
             });
-            // ── 匠魂 · 镶嵌 ──
             defineSpec(builder, Specialization.TINKER_SOUL_BINDING, values -> {
                 values.put("lifeSteal", 0.12D);
                 values.put("damage", 0.9D);
@@ -1782,7 +1630,6 @@ public final class MasteryConfig {
                 values.put("damage", 1.05D);
                 values.put("durability", 1.3D);
             });
-            // ── 匠魂 · 锻打 ──
             defineSpec(builder, Specialization.TINKER_ARMOR_BREAK, values -> {
                 values.put("armoredDamage", 1.75D);
                 values.put("unarmoredDamage", 0.82D);
@@ -1803,7 +1650,6 @@ public final class MasteryConfig {
                 values.put("damageTaken", 1.08D);
             });
 
-            // ── 甜蜜魔法 · 杖芯 ──
             defineSpec(builder, Specialization.SM_DENSE_CORE, values -> {
                 values.put("damage", 1.3D);
                 values.put("manaCost", 1.25D);
@@ -1817,7 +1663,6 @@ public final class MasteryConfig {
                 values.put("critDamage", 1.5D);
                 values.put("manaCost", 1.1D);
             });
-            // ── 甜蜜魔法 · 术式 ──
             defineSpec(builder, Specialization.SM_RAPID_FORMULA, values -> {
                 values.put("spellCooldown", 0.7D);
                 values.put("damage", 0.88D);
@@ -1831,7 +1676,6 @@ public final class MasteryConfig {
                 values.put("manaCost", 0.92D);
                 values.put("spellCooldown", 1.1D);
             });
-            // ── 甜蜜魔法 · 媒介 ──
             defineSpec(builder, Specialization.SM_SIPHON_MEDIUM, values -> {
                 values.put("lifeSteal", 0.1D);
                 values.put("manaCost", 1.1D);
@@ -1848,7 +1692,6 @@ public final class MasteryConfig {
                 values.put("weakenChance", 0.35D);
                 values.put("damage", 1.05D);
             });
-            // ── 甜蜜魔法 · 修习 ──
             defineSpec(builder, Specialization.SM_HUNT, values -> {
                 values.put("vsMobDamage", 1.2D);
                 values.put("vsPlayerDamage", 0.85D);
@@ -1867,7 +1710,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.9D);
             });
 
-            // ── 铁枪 · 火药 ──
             defineSpec(builder, Specialization.IA_HEAVY_CHARGE, values -> {
                 values.put("damage", 1.35D);
                 values.put("blowback", 0.3D);
@@ -1885,7 +1727,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.88D);
                 values.put("bulletSpeed", 0.9D);
             });
-            // ── 铁枪 · 弹丸 ──
             defineSpec(builder, Specialization.IA_SKIPPING_BALL, values -> {
                 values.put("ricochet", 2.0D);
                 values.put("ricochetDamage", 1.5D);
@@ -1902,7 +1743,6 @@ public final class MasteryConfig {
                 values.put("unarmoredDamage", 0.85D);
                 values.put("bulletSpeed", 1.1D);
             });
-            // ── 铁枪 · 枪机 / 枪托 ──
             defineSpec(builder, Specialization.IA_FANNING_HAMMER, values -> {
                 values.put("fireRate", 1.4D);
                 values.put("hipSpread", 1.3D);
@@ -1918,7 +1758,6 @@ public final class MasteryConfig {
                 values.put("recoil", 0.75D);
                 values.put("damage", 0.92D);
             });
-            // ── 铁枪 · 装填 ──
             defineSpec(builder, Specialization.IA_PAPER_CARTRIDGE, values -> {
                 values.put("reloadTime", 0.7D);
                 values.put("damage", 0.85D);
@@ -1933,7 +1772,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.88D);
                 values.put("bulletSpeed", 0.9D);
             });
-            // ── 铁枪 · 枪术 ──
             defineSpec(builder, Specialization.IA_QUICKSHOT, values -> {
                 values.put("nearDamage", 1.35D);
                 values.put("fireRate", 1.15D);
@@ -1951,7 +1789,6 @@ public final class MasteryConfig {
                 values.put("damageTaken", 1.1D);
             });
 
-            // ── 法术引擎 · 法器 ──
             defineSpec(builder, Specialization.SE_ARCANE_FOCUS, values -> {
                 values.put("damage", 1.3D);
                 values.put("critChance", 0.1D);
@@ -1965,7 +1802,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.88D);
             });
 
-            // ── 法术引擎 · 符文 ──
             defineSpec(builder, Specialization.SE_CHRONO_RUNE, values -> {
                 values.put("spellCooldown", 0.72D);
                 values.put("damage", 0.88D);
@@ -1982,7 +1818,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.82D);
             });
 
-            // ── 法术引擎 · 法典 ──
             defineSpec(builder, Specialization.SE_HUNTER_TOME, values -> {
                 values.put("vsMobDamage", 1.3D);
                 values.put("xpGain", 1.15D);
@@ -2004,7 +1839,6 @@ public final class MasteryConfig {
                 values.put("nearDamage", 0.8D);
             });
 
-            // ── 法术引擎 · 印记 ──
             defineSpec(builder, Specialization.SE_EXECUTION_MARK, values -> {
                 values.put("executeDamage", 2.0D);
                 values.put("executeThreshold", 0.3D);
@@ -2035,7 +1869,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.88D);
             });
 
-            // ── 简易刀剑 · 锻造 ──
             defineSpec(builder, Specialization.SS_HEAVY_FORGING, values -> {
                 values.put("damage", 1.35D);
                 values.put("knockback", 1.4D);
@@ -2048,7 +1881,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.8D);
             });
 
-            // ── 简易刀剑 · 刃口 ──
             defineSpec(builder, Specialization.SS_EXECUTIONER_EDGE, values -> {
                 values.put("executeDamage", 2.0D);
                 values.put("executeThreshold", 0.3D);
@@ -2071,7 +1903,6 @@ public final class MasteryConfig {
                 values.put("abilityCooldown", 1.08D);
             });
 
-            // ── 简易刀剑 · 宝石 ──
             defineSpec(builder, Specialization.SS_RESONANT_GEM, values -> {
                 values.put("abilityDamage", 1.5D);
                 values.put("abilityCooldown", 1.1D);
@@ -2087,7 +1918,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.88D);
             });
 
-            // ── 简易刀剑 · 握柄 ──
             defineSpec(builder, Specialization.SS_WEIGHTED_POMMEL, values -> {
                 values.put("attackInterval", 0.85D);
                 values.put("damage", 1.05D);
@@ -2099,7 +1929,6 @@ public final class MasteryConfig {
                 values.put("attackInterval", 1.1D);
             });
 
-            // ── 简易刀剑 · 流派 ──
             defineSpec(builder, Specialization.SS_DUELIST, values -> {
                 values.put("vsPlayerDamage", 1.4D);
                 values.put("damageTaken", 0.9D);
@@ -2122,7 +1951,6 @@ public final class MasteryConfig {
                 values.put("attackInterval", 1.1D);
             });
 
-            // ── 卓越前线 · 弹匣 ──
             defineSpec(builder, Specialization.SW_EXTENDED_MAG, values -> {
                 values.put("magazine", 1.8D);
                 values.put("killRefill", 0.15D);
@@ -2144,7 +1972,6 @@ public final class MasteryConfig {
                 values.put("magazine", 0.9D);
             });
 
-            // ── 卓越前线 · 弹药 ──
             defineSpec(builder, Specialization.SW_HEAVY_AMMO, values -> {
                 values.put("damage", 2.0D);
                 values.put("magazine", 0.5D);
@@ -2177,7 +2004,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.9D);
             });
 
-            // ── 卓越前线 · 枪口 ──
             defineSpec(builder, Specialization.SW_MATCH_BARREL, values -> {
                 values.put("headShotDamage", 2.0D);
                 values.put("aimSpread", 0.7D);
@@ -2196,7 +2022,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.95D);
             });
 
-            // ── 卓越前线 · 枪机 ──
             defineSpec(builder, Specialization.SW_RAPID_CYCLE, values -> {
                 values.put("fireRate", 1.3D);
                 values.put("recoil", 1.3D);
@@ -2214,7 +2039,6 @@ public final class MasteryConfig {
                 values.put("recoil", 1.15D);
             });
 
-            // ── 卓越前线 · 枪身 ──
             defineSpec(builder, Specialization.SW_TACTICAL_GRIP, values -> {
                 values.put("recoil", 0.8D);
                 values.put("hipSpread", 0.8D);
@@ -2227,7 +2051,6 @@ public final class MasteryConfig {
                 values.put("moveSpeed", 0.93D);
             });
 
-            // ── 卓越前线 · 训练 ──
             defineSpec(builder, Specialization.SW_POINT_SHOOTING, values -> {
                 values.put("hipSpread", 0.4D);
                 values.put("moveSpeed", 1.05D);
@@ -2249,7 +2072,6 @@ public final class MasteryConfig {
                 values.put("nearDamage", 0.75D);
             });
 
-            // ── 卓越前线 · 装具 ──
             defineSpec(builder, Specialization.SW_BANDOLIER, values -> {
                 values.put("killRefill", 0.5D);
                 values.put("reloadTime", 0.9D);
@@ -2266,7 +2088,6 @@ public final class MasteryConfig {
                 values.put("damageTaken", 1.1D);
             });
 
-            // ── Point Blank 枪械 · 弹匣 ──
             defineSpec(builder, Specialization.PB_EXTENDED_MAG, values -> {
                 values.put("magazine", 1.8D);
                 values.put("reloadTime", 1.4D);
@@ -2285,7 +2106,6 @@ public final class MasteryConfig {
                 values.put("moveSpeed", 0.88D);
             });
 
-            // ── Point Blank 枪械 · 弹药 ──
             defineSpec(builder, Specialization.PB_HEAVY_AMMO, values -> {
                 values.put("damage", 2.0D);
                 values.put("magazine", 0.5D);
@@ -2317,7 +2137,6 @@ public final class MasteryConfig {
                 values.put("damage", 0.9D);
             });
 
-            // ── Point Blank 枪械 · 枪口 ──
             defineSpec(builder, Specialization.PB_MATCH_BARREL, values -> {
                 values.put("headShotDamage", 2.0D);
                 values.put("aimSpread", 0.7D);
@@ -2330,7 +2149,6 @@ public final class MasteryConfig {
                 values.put("drawTime", 1.15D);
             });
 
-            // ── Point Blank 枪械 · 枪机 ──
             defineSpec(builder, Specialization.PB_RAPID_CYCLE, values -> {
                 values.put("fireRate", 1.3D);
                 values.put("hipSpread", 1.3D);
@@ -2342,7 +2160,6 @@ public final class MasteryConfig {
                 values.put("fireRate", 0.75D);
             });
 
-            // ── Point Blank 枪械 · 枪身 ──
             defineSpec(builder, Specialization.PB_TACTICAL_GRIP, values -> {
                 values.put("hipSpread", 0.75D);
                 values.put("aimSpread", 0.9D);
@@ -2354,7 +2171,6 @@ public final class MasteryConfig {
                 values.put("moveSpeed", 0.93D);
             });
 
-            // ── Point Blank 枪械 · 训练 ──
             defineSpec(builder, Specialization.PB_POINT_SHOOTING, values -> {
                 values.put("hipSpread", 0.4D);
                 values.put("moveSpeed", 1.05D);
@@ -2376,7 +2192,6 @@ public final class MasteryConfig {
                 values.put("nearDamage", 0.75D);
             });
 
-            // ── Point Blank 枪械 · 装具 ──
             defineSpec(builder, Specialization.PB_QUICKDRAW, values -> {
                 values.put("drawTime", 0.3D);
                 values.put("moveSpeed", 1.03D);
@@ -2393,7 +2208,6 @@ public final class MasteryConfig {
                 values.put("damageTaken", 1.1D);
             });
 
-            // ── 防具 · 守势 ──
             defineSpec(builder, Specialization.ARMOR_BATTLE_SCARS, values -> {
                 values.put("scarArmor", 0.05D);
                 values.put("scarMax", 5.0D);
@@ -2408,7 +2222,6 @@ public final class MasteryConfig {
                 values.put("dodgeChance", 0.15D);
                 values.put("armorBase", 0.6D);
             });
-            // ── 防具 · 生存 ──
             defineSpec(builder, Specialization.ARMOR_UNDYING, values -> {
                 values.put("lastStandCooldown", 90.0D);
                 values.put("armorBase", 0.9D);
@@ -2421,7 +2234,6 @@ public final class MasteryConfig {
                 values.put("killHeal", 0.1D);
                 values.put("damageTaken", 1.05D);
             });
-            // ── 防具 · 反制 ──
             defineSpec(builder, Specialization.ARMOR_THORN_ECHO, values -> {
                 values.put("thornsReflect", 0.3D);
                 values.put("durability", 1.2D);
@@ -2434,7 +2246,6 @@ public final class MasteryConfig {
                 values.put("revengeDamage", 1.35D);
                 values.put("damageTaken", 1.05D);
             });
-            // ── 防具 · 工艺 ──
             defineSpec(builder, Specialization.ARMOR_RESONANCE, values -> {
                 values.put("resonance", 1.6D);
                 values.put("armorBase", 0.9D);
@@ -2538,16 +2349,7 @@ public final class MasteryConfig {
     }
 
 
-    /**
-     * 定义一个特化用到的数值项。
-     *
-     * <p>只暴露这个特化真正会用的项：把二十几个维度全列出来、其中二十个写着 1.0，
-     * 服主打开配置文件只会一脸茫然。
-     *
-     * @param builder  配置构建器
-     * @param spec     特化
-     * @param defaults 往里面塞「项名 -&gt; 默认值」
-     */
+    // 只暴露这个特化真正用到的项：全列出来的话大半是 1.0，服主打开配置文件无从下手
     private static void defineSpec(ForgeConfigSpec.Builder builder, Specialization spec,
                                    Consumer<Map<String, Double>> defaults) {
         Map<String, Double> wanted = new LinkedHashMap<>();
@@ -2557,8 +2359,7 @@ public final class MasteryConfig {
         Map<String, ForgeConfigSpec.DoubleValue> values = new HashMap<>();
         for (Map.Entry<String, Double> entry : wanted.entrySet()) {
             String key = entry.getKey();
-            // 上下界和网络包的夹取用同一张表（SpecializationValues.minOf / maxOf），
-            // 两边不会各写一套然后对不上
+            // 上下界和网络包的夹取共用 SpecializationValues.minOf / maxOf，两边不会对不上
             values.put(key, builder
                     .comment(SPEC_VALUE_COMMENTS.getOrDefault(key, key))
                     .defineInRange(key, entry.getValue(),
@@ -2568,46 +2369,21 @@ public final class MasteryConfig {
         SPEC_ENTRIES.put(spec, new SpecEntry(values));
     }
 
-    /**
-     * 取某个特化在配置文件里的数值项，管理指令改数值时用。
-     *
-     * @param spec 特化
-     * @return 数值项；制式之类没有数值的特化返回 null
-     */
     @javax.annotation.Nullable
     public static SpecEntry specEntry(Specialization spec) {
         return SPEC_ENTRIES.get(spec);
     }
 
-    /**
-     * 一个特化在配置文件里的数值项。
-     *
-     * <p>用「项名 -&gt; 配置值」的表而不是固定字段：不同来源的特化关心的维度完全不同，
-     * 硬写成一个大 record 会留下一堆用不上的 null。
-     *
-     * <p>存的是 {@code ConfigValue} 而不是数字：配置在模组构造阶段还没加载完，
-     * 这时候 {@code get()} 会抛异常，真正取值统一在 {@link #refreshServerSnapshot()} 里做。
-     *
-     * @param values 项名 -&gt; 配置值
-     */
+    // 用「项名 → 配置值」的表而不是固定字段，各来源关心的维度不同。
+    // 存 ConfigValue 不存数字：模组构造阶段配置还没加载，get() 会抛，取值统一在 refreshServerSnapshot 里做
     public record SpecEntry(Map<String, ForgeConfigSpec.DoubleValue> values) {
 
-        /**
-         * 取一项数值。
-         *
-         * @param key      项名
-         * @param fallback 这个特化没定义该项时的取值
-         * @return 数值
-         */
         public double get(String key, double fallback) {
             ForgeConfigSpec.DoubleValue value = this.values.get(key);
             return value == null ? fallback : value.get();
         }
     }
 
-    /**
-     * CLIENT 配置项（纯表现）。
-     */
     public static final class Client {
 
         public final ForgeConfigSpec.BooleanValue renderItemIcons;
@@ -2744,11 +2520,7 @@ public final class MasteryConfig {
         }
     }
 
-    /**
-     * 解析 #RRGGBB / #AARRGGBB，六位的按不透明算；留空当作默认，返回 null 的只有写错的。
-     *
-     * @return 颜色；格式不对返回 null
-     */
+    // 六位的按不透明算；留空当作默认，只有写错的才返回 null
     public static Integer parseColor(String text) {
         String hex = text.trim();
         if (hex.startsWith("#")) {
@@ -2763,9 +2535,6 @@ public final class MasteryConfig {
         return hex.length() == 6 ? 0xFF000000 | value : value;
     }
 
-    /**
-     * 玩法数值快照。不可变，可写入网络包下发给客户端。
-     */
     public static final class Snapshot {
 
         public final int maxLevel;
@@ -2774,21 +2543,15 @@ public final class MasteryConfig {
         public final double weaponDamagePerLevel;
         public final double weaponCrossDamagePerLevel;
         public final double maxTotalDamageBonus;
-        /** 每个武器来源各自的专精伤害倍率：来源 ID → 倍率。表里没有的按 1.0 算。 */
         public final Map<String, Double> sourceMasteryMultipliers;
-        /** 法术专精折算成法力折扣的比例。 */
         public final double spellMasteryManaShare;
-        /** 法术专精折算成冷却折扣的比例。 */
         public final double spellMasteryCooldownShare;
-        /** 法术专精折扣的上限。 */
         public final double spellMasteryReductionCap;
-        /** 每件武器每升一级给多少段位经验。进快照是为了让客户端看别人罗盘、看排行榜时自己算段位。 */
+        // 进快照是为了让客户端看别人罗盘、看排行榜时自己算段位
         public final int rankXpPerWeaponLevel;
         /** 法术范围保护，现在恒为 true；字段留着是为了不改同步包格式。 */
         public final boolean preventMasterySpellRangeScaling;
-        /** 补录成武器的物品，格式「物品id=大类」。 */
         public final List<String> extraWeapons;
-        /** 明确不算武器的物品 id。 */
         public final List<String> notWeapons;
         public final double xpBase;
         public final double xpExponent;
@@ -2798,79 +2561,35 @@ public final class MasteryConfig {
         public final double endXpMultiplier;
         public final double moddedDimensionXpMultiplier;
 
-        /**
-         * 近战附属的武器类型是否按刀包拆分。
-         *
-         * <p>放在快照里而不是各端各读各的配置：服务端按这个值算类型键、客户端按这个值建树，
-         * 两边口径必须完全一致，否则界面上的类型节点会永远是 0 级。
-         */
+        // 服务端按它算类型键、客户端按它建树，口径必须一致，否则界面上的类型节点会永远是 0 级；
+        // 所以放进快照，不各读各的配置
         public final boolean splitMeleeByPack;
 
-        /** 是否启用特化系统。 */
         public final boolean enableSpecialization;
 
-        /** 切换特化的冷却秒数。 */
         public final int specSwitchCooldownSeconds;
 
-        /** 特化的养成规则：槽数、门槛、每级系数和价格、点数、段位减免、退点冷却。 */
         public final SpecRules specRules;
 
-        /** 单件武器的专精经验倍率：武器 ID 或完整武器键 → 倍率。 */
         public final Map<String, Double> weaponXpMultipliers;
 
-        /** 单件武器的专精伤害加成倍率：武器 ID 或完整武器键 → 倍率。 */
         public final Map<String, Double> weaponDamageMultipliers;
 
         public final boolean levelCapEnabled;
-        /** 各阶段的等级上限，从小到大。 */
         private final int[] levelCapStages;
-        /** 各档专精之书的经验，下标是 {@link TomeTier} 的序号。 */
         private final long[] tomeXp;
 
-        /** 特化键 -&gt; 数值。缺项按中性处理。 */
         private final Map<String, SpecializationValues> specValues;
 
-        /** 特化键 -&gt; 每一级缩放后的数值（普通版在前、突破版在后），用到才算。 */
+        // 每一级缩放后的数值，普通版在前、突破版在后，用到才算
         private final Map<String, SpecializationValues[]> scaledCache = new ConcurrentHashMap<>();
 
-        /** 单件武器的等级曲线。 */
         private final LevelCurve weaponCurve;
 
-        /** 武器类型的等级曲线，所需经验是单件武器的 {@code typeXpMultiplier} 倍。 */
         private final LevelCurve typeCurve;
 
-        /** 总体的等级曲线，所需经验是单件武器的 {@code overallXpMultiplier} 倍。 */
         private final LevelCurve overallCurve;
 
-        /**
-         * 构造快照。
-         *
-         * @param maxLevel                  等级上限
-         * @param overallDamagePerLevel     总体每级伤害加成
-         * @param typeDamagePerLevel        类型每级伤害加成
-         * @param weaponDamagePerLevel      单件武器每级自身伤害加成
-         * @param weaponCrossDamagePerLevel 单件武器每级对同类型其它武器的伤害加成
-         * @param maxTotalDamageBonus       伤害加成总上限
-         * @param sourceMasteryMultipliers  各武器来源的专精伤害倍率，来源 ID → 倍率
-         * @param xpBase                    经验曲线基数
-         * @param xpExponent                经验曲线指数
-         * @param typeXpMultiplier          类型升级经验倍率
-         * @param overallXpMultiplier       总体升级经验倍率
-         * @param netherXpMultiplier        下界经验倍率
-         * @param endXpMultiplier           末地经验倍率
-         * @param moddedDimensionXpMultiplier 模组维度经验倍率
-         * @param splitMeleeByPack          近战附属是否按刀包拆分类型
-         * @param enableSpecialization      是否启用特化系统
-         * @param specSwitchCooldownSeconds 切换特化的冷却秒数
-         * @param preventMasterySpellRangeScaling 是否启用法术范围保护
-         * @param specValues                特化数值表
-         * @param extraWeapons              补录成武器的物品
-         * @param notWeapons                明确不算武器的物品
-         * @param spellMasteryManaShare     法术专精折算成法力折扣的比例
-         * @param spellMasteryCooldownShare 法术专精折算成冷却折扣的比例
-         * @param spellMasteryReductionCap  法术专精折扣的上限
-         * @param rankXpPerWeaponLevel      每件武器每升一级给多少段位经验
-         */
         public Snapshot(int maxLevel, double overallDamagePerLevel, double typeDamagePerLevel,
                         double weaponDamagePerLevel, double weaponCrossDamagePerLevel,
                         double maxTotalDamageBonus,
@@ -2903,7 +2622,6 @@ public final class MasteryConfig {
             this.weaponDamagePerLevel = weaponDamagePerLevel;
             this.weaponCrossDamagePerLevel = weaponCrossDamagePerLevel;
             this.maxTotalDamageBonus = maxTotalDamageBonus;
-            // 每个来源读自己那一行，互不影响；表里没有的来源在取值时按 1.0 算
             Map<String, Double> sourceMultipliers = new LinkedHashMap<>();
             if (sourceMasteryMultipliers != null) {
                 sourceMasteryMultipliers.forEach((providerId, value) -> {
@@ -2940,15 +2658,8 @@ public final class MasteryConfig {
             this.overallCurve = new LevelCurve(this.maxLevel, xpBase * this.overallXpMultiplier, xpExponent);
         }
 
-        /**
-         * 按武器来源取得专精伤害倍率。
-         *
-         * <p>这个倍率只放大专精等级本身算出来的加成，不碰特化 / 特化的独立倍率。
-         * 未知来源按 1.0 处理，新增 Provider 即使忘了补配置也不会莫名变强或变弱。
-         *
-         * @param providerId 武器来源 ID
-         * @return 该来源的专精伤害倍率
-         */
+        // 只放大专精等级本身算出的加成，不碰特化的独立倍率；
+        // 未知来源按 1.0，新增 Provider 忘了补配置也不会莫名变强或变弱
         public double masteryDamageMultiplier(String providerId) {
             if (providerId == null) {
                 return 1.0D;
@@ -2961,17 +2672,8 @@ public final class MasteryConfig {
             return multiplier;
         }
 
-        /**
-         * 撞到一个没有独立倍率配置的来源，吼一次。
-         *
-         * <p>新增来源忘了登记进 {@link WeaponKeys#ALL_PROVIDERS} 时，表现是「这个模组的武器
-         * 怎么调都不动」——数值上完全正常（按 1.0 走），只是服主没有那一行可以改。
-         * 不吼一声的话这种漏登记能在服里躺很久。
-         *
-         * <p>每个来源只打一次，这是伤害结算的热路径，不能每次命中都写日志。
-         *
-         * @param providerId 来源 ID
-         */
+        // 新增来源忘了登记进 WeaponKeys.ALL_PROVIDERS 时数值照常按 1.0 走，只是服主没有那一行可改，不报一声会漏登记很久；
+        // 每个来源只报一次，这是伤害结算的热路径
         private void warnUnknownSource(String providerId) {
             // 配置还没加载完时快照是空的，那不是漏登记，别误报
             if (this.sourceMasteryMultipliers.isEmpty() || !WARNED_SOURCES.add(providerId)) {
@@ -2981,26 +2683,11 @@ public final class MasteryConfig {
                     + "把它加进 WeaponKeys.ALL_PROVIDERS，配置里就会多出对应的一行。", providerId);
         }
 
-        /**
-         * 取一个特化的参考值（配置里写的数）。
-         *
-         * @param spec 特化
-         * @return 数值；表里没有（比如制式、或者服务端版本更老不认识这个特化）时返回中性值
-         */
         public SpecializationValues specValues(Specialization spec) {
             return this.specValues.getOrDefault(spec.key(), SpecializationValues.NEUTRAL);
         }
 
-        /**
-         * 某个特化在某一级的实际数值。
-         *
-         * <p>开火、换弹、每 tick 的手感修正都会走到这里，按级缓存，同一份快照里每个特化每一级只算一次。
-         *
-         * @param spec         特化
-         * @param breakthrough true 取突破版（★），false 取普通版（Lv）
-         * @param level        等级，1 起；0 及以下返回中性值
-         * @return 数值
-         */
+        // 热路径（开火、换弹、每 tick 的手感修正），按级缓存，同一份快照里每个特化每一级只算一次
         public SpecializationValues specValues(Specialization spec, boolean breakthrough, int level) {
             int max = breakthrough ? this.specRules.breakthroughMax() : this.specRules.normalMax();
             if (level <= 0 || spec.isStandard()) {
@@ -3021,22 +2708,10 @@ public final class MasteryConfig {
             return levels[(breakthrough ? this.specRules.normalMax() : 0) + clamped - 1];
         }
 
-        /**
-         * 单件武器的专精经验倍率：先按完整武器键查，再按武器 ID 查，都没有是 1.0。
-         *
-         * @param weaponKey 武器键
-         * @return 倍率
-         */
         public double weaponXpMultiplier(String weaponKey) {
             return lookupWeapon(this.weaponXpMultipliers, weaponKey);
         }
 
-        /**
-         * 单件武器的专精伤害加成倍率，查法同上。
-         *
-         * @param weaponKey 武器键
-         * @return 倍率
-         */
         public double weaponDamageMultiplier(String weaponKey) {
             return lookupWeapon(this.weaponDamageMultipliers, weaponKey);
         }
@@ -3054,12 +2729,6 @@ public final class MasteryConfig {
             return byId == null ? 1.0D : byId;
         }
 
-        /**
-         * @return 单件武器的等级曲线
-         */
-        /**
-         * 已解锁 {@code unlockedStages} 个阶段的玩家能练到几级；没开分阶段上限就是 maxLevel。
-         */
         public int levelCap(int unlockedStages) {
             if (!this.levelCapEnabled || unlockedStages >= this.levelCapStages.length) {
                 return this.maxLevel;
@@ -3079,25 +2748,14 @@ public final class MasteryConfig {
             return this.weaponCurve;
         }
 
-        /**
-         * @return 武器类型的等级曲线
-         */
         public LevelCurve typeCurve() {
             return this.typeCurve;
         }
 
-        /**
-         * @return 总体的等级曲线
-         */
         public LevelCurve overallCurve() {
             return this.overallCurve;
         }
 
-        /**
-         * 生成一份默认快照，用于配置尚未加载完成时的兜底。
-         *
-         * @return 默认快照
-         */
         public static Snapshot createDefault() {
             return new Snapshot(100, 0.005D, 0.01D, 0.02D, 0.001D, 100.0D,
                     Map.of(),
@@ -3106,11 +2764,6 @@ public final class MasteryConfig {
                     0.3D, 0.3D, 0.5D, 100, Map.of(), Map.of(), false, new int[0], null);
         }
 
-        /**
-         * 写入网络缓冲区。
-         *
-         * @param buf 目标缓冲区
-         */
         public void write(FriendlyByteBuf buf) {
             buf.writeVarInt(this.maxLevel);
             buf.writeDouble(this.overallDamagePerLevel);
@@ -3129,8 +2782,8 @@ public final class MasteryConfig {
             buf.writeBoolean(this.enableSpecialization);
             buf.writeVarInt(this.specSwitchCooldownSeconds);
             this.specRules.write(buf);
-            // 各来源的专精伤害倍率。客户端面板必须和服务端实际结算完全一致，所以整张表照发。
-            // 写成「条数 + 键值对」而不是固定几个 double：以后加来源，包结构一个字都不用改
+            // 客户端面板必须和服务端实际结算一致，整张表照发；
+            // 写成条数加键值对，以后加来源包结构不用改
             buf.writeVarInt(this.sourceMasteryMultipliers.size());
             for (Map.Entry<String, Double> entry : this.sourceMasteryMultipliers.entrySet()) {
                 buf.writeUtf(entry.getKey(), 64);
@@ -3186,12 +2839,7 @@ public final class MasteryConfig {
             return table;
         }
 
-        /**
-         * 从网络缓冲区读取，读取后所有数值都会被夹到合法区间，防止异常数据导致除零 / 溢出。
-         *
-         * @param buf 源缓冲区
-         * @return 反序列化出的快照
-         */
+        // 读完所有数值都夹到合法区间，免得异常数据导致除零 / 溢出
         public static Snapshot read(FriendlyByteBuf buf) {
             int maxLevel = Math.max(1, Math.min(1000, buf.readVarInt()));
             double overallDmg = clamp(buf.readDouble(), 0.0D, 1.0D);
@@ -3254,29 +2902,19 @@ public final class MasteryConfig {
                     weaponXp, weaponDamage, capEnabled, capStages, tomeXp);
         }
 
-        /** 已经吼过「没有独立倍率配置」的来源，每个只吼一次。 */
         private static final Set<String> WARNED_SOURCES = ConcurrentHashMap.newKeySet();
 
-        /** 一份物品清单最多同步多少条。写端超了会截断并告警，读端读到超限的条数直接判包非法。 */
+        // 写端超了会截断并告警，读端读到超限的条数直接判包非法
         private static final int MAX_STRING_ENTRIES = 4096;
 
         private static final int MAX_CAP_STAGES = 1000;
 
         private static final int MAX_TOME_TIERS = 64;
 
-        /** 来源倍率最多同步多少条。 */
         private static final int MAX_SOURCE_ENTRIES = 256;
 
-        /**
-         * 写一串字符串。
-         *
-         * <p>太长的条目直接跳过而不是写进去：{@code writeUtf} 超长会抛异常，
-         * 那一抛整个全量同步包就编码失败，所有人登录后拿不到任何专精数据、界面全是 0 级。
-         * 服主把一串物品 id 粘成一行是很容易发生的事，不能让它把整个模组打瘫。
-         *
-         * @param buf     目标缓冲区
-         * @param entries 条目
-         */
+        // 太长的条目直接跳过：writeUtf 超长会抛，一抛整个全量同步包就编码失败，所有人都拿不到专精数据；
+        // 服主把一串物品 id 粘成一行是很容易发生的事
         private static void writeStrings(FriendlyByteBuf buf, List<String> entries) {
             List<String> valid = new ArrayList<>(entries.size());
             for (String entry : entries) {
@@ -3296,12 +2934,6 @@ public final class MasteryConfig {
             }
         }
 
-        /**
-         * 读一串字符串。
-         *
-         * @param buf 源缓冲区
-         * @return 读出来的列表
-         */
         private static List<String> readStrings(FriendlyByteBuf buf) {
             int count = buf.readVarInt();
             // 条数是长度前缀，只能「认」或者「炸」：悄悄改小的话，多出来的那几条字节还留在包里，
@@ -3316,14 +2948,6 @@ public final class MasteryConfig {
             return List.copyOf(out);
         }
 
-        /**
-         * 数值夹取工具，同时把 NaN 归一到下界。
-         *
-         * @param value 原始值
-         * @param min   下界
-         * @param max   上界
-         * @return 夹取后的值
-         */
         private static double clamp(double value, double min, double max) {
             if (Double.isNaN(value)) {
                 return min;

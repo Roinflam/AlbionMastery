@@ -8,10 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 掏枪、冲刺时长的取值方法。只在 {@code GunDrawTimeMixin}、{@code GunAimMixin} 包住的外层方法里
- * 才缩放，别处读到的还是枪械数据里的原值（界面上显示的属性之类）。
- */
+// 只在 GunDrawTimeMixin、GunAimMixin 包住的外层方法里才缩放，别处读到的还是枪械数据里的原值（界面上显示的属性之类）
 @Mixin(value = GunData.class)
 public abstract class GunDataMixin {
 

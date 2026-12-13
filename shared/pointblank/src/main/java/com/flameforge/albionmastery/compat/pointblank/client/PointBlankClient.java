@@ -8,7 +8,6 @@ import net.minecraft.world.entity.player.Player;
 
 import javax.annotation.Nullable;
 
-/** 只在客户端加载。 */
 public final class PointBlankClient {
 
     // 专精界面里排在 TACZ 枪械后面

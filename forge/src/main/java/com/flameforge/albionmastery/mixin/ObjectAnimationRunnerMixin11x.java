@@ -9,11 +9,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * TACZ 1.1.x 的动画倍速。这几版 {@code run()}、{@code update()}、{@code updateSoundOnly()} 各取一次
- * {@code System.nanoTime()}，三处都换成虚拟时间；只换 {@code update} 的话动画一开始播基准时间就是错的。
- * 倍速本身由共用的 {@code ObjectAnimationRunnerMixin} 在造 Runner 时定好，1.2 起的取时方式也在那边。
- */
+// 1.1.x 的 run()、update()、updateSoundOnly() 各取一次 System.nanoTime()，三处都要换成虚拟时间，只换 update 的话动画一开始播基准时间就是错的
+// 倍速由共用的 ObjectAnimationRunnerMixin 在造 Runner 时定好，1.2 起的取时方式也在那边
 @Mixin(value = ObjectAnimationRunner.class, remap = false)
 public abstract class ObjectAnimationRunnerMixin11x {
 

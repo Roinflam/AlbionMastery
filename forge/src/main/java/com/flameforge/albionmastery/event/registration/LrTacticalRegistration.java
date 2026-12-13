@@ -7,7 +7,6 @@ import com.flameforge.albionmastery.weapon.source.SourceGate;
 import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 
-// 现在没有单独注册的处理器
 public final class LrTacticalRegistration {
 
     private LrTacticalRegistration() {

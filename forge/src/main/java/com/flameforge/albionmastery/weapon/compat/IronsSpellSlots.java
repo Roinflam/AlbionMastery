@@ -9,10 +9,8 @@ import io.redspace.ironsspellbooks.api.spells.SpellSlot;
 
 import javax.annotation.Nullable;
 
-/**
- * {@code ISpellContainer.getActiveSpells()} 的元素：3.15 起是 {@code SpellSlot}，之前是 {@code SpellData}。
- * 擦除后返回值都是 {@code List}，强转放在各自的内部类里，旧版不会去解析 {@code SpellSlot}。
- */
+// ISpellContainer.getActiveSpells() 的元素 3.15 起是 SpellSlot，之前是 SpellData
+// 擦除后返回值都是 List，强转放在各自的内部类里，旧版不会去解析 SpellSlot
 final class IronsSpellSlots {
 
     private static final boolean LEGACY = IronsRules.TIER_LEGACY.equals(SourceGate.tier(SourceGateRules.IRONS));

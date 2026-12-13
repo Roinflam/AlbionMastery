@@ -7,15 +7,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.LogicalSide;
 
-/**
- * TACZ 命中、击杀事件在 Forge 上的入口，算数在 {@link TaczGunCombat}。
- *
- * <p>伤害加成走 {@code EntityHurtByGunEvent.Pre}，直接改基础伤害；这是 TACZ 官方提供的注入点，
- * 不会和其它模组的伤害修改打架。事件在两端都会触发（客户端那次用于表现层预测），只处理服务端那次。
- *
- * <p>方法签名里有 TACZ 的事件类，没装 TACZ 时不能让事件总线去反射它，所以不用
- * {@code @Mod.EventBusSubscriber}，由 TACZ 的登记类判断装了才手动注册。
- */
+// 伤害加成走 EntityHurtByGunEvent.Pre 直接改基础伤害，这是 TACZ 提供的注入点；事件两端都触发，客户端那次用于表现层预测，只处理服务端
+// 签名里有 TACZ 的事件类，没装时不能让事件总线去反射，所以不用 @Mod.EventBusSubscriber，由登记类判断装了才手动注册
 public final class GunCombatHandler {
 
     private GunCombatHandler() {

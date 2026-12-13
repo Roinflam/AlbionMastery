@@ -11,21 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 同一份存档换到 Forge 上开时，把 NeoForge 或 Fabric 版存下的专精数据读进 Capability。
- *
- * <p>Forge 存在 {@code ForgeCaps."albionmastery:mastery"}，NeoForge 存在
- * {@code neoforge:attachments."albionmastery:mastery"}，Fabric 存在顶层 {@code albionmastery:mastery}，
- * 三处内容格式相同。别的平台的键 Forge 不认，{@code saveWithoutId} 又是从字段重建整份 NBT，
- * 第一次存盘后它们就没了，导入只有读档这一次机会。
- *
- * <p>{@code Entity.load} 先读 {@code ForgeCaps}、再调 {@code readAdditionalSaveData}，注在末尾时
- * Capability 已经读完，导入不会被随后的读档盖掉。专用服读 {@code playerdata}、单人房主读 {@code level.dat}
- * 的 {@code Player} 节点，两条路都经过这里。
- *
- * <p>只要 {@code ForgeCaps} 里有本模组的键就一概不动，哪怕里面是空的：那是这份档在 Forge 上存过的记录，
- * 以它为准。判断只看 NBT，不看数据对象是不是空的。方法只有一个出口，{@code allow = 1}。
- */
+// NeoForge / Fabric 版存的专精数据键 Forge 不认（Forge 存在 ForgeCaps，NeoForge 在 neoforge:attachments，Fabric 在顶层），saveWithoutId 又是从字段重建整份 NBT，第一次存盘后就没了，导入只有读档这一次机会
+// 注在 readAdditionalSaveData 末尾：Entity.load 先读 ForgeCaps，Capability 已读完，导入不会被盖掉；ForgeCaps 里已有本模组的键就不动，哪怕是空的，那是在 Forge 上存过的记录，只看 NBT；方法只有一个出口，allow = 1
 @Mixin(ServerPlayer.class)
 public abstract class MasteryImportMixin {
 

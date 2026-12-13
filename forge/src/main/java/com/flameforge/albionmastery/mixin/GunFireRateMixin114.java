@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** TACZ 1.1.4 的射速：这一版 {@code getShootInterval} 还不带枪这个参数，开枪的一定是主手。只在 1.1.4 档应用。 */
+// 1.1.4 的 getShootInterval 还不带枪这个参数，开枪的一定是主手；只在 1.1.4 档应用
 @Mixin(value = GunData.class, remap = false)
 public abstract class GunFireRateMixin114 {
 

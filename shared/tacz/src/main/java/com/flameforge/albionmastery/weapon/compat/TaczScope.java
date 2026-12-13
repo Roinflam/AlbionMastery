@@ -4,11 +4,8 @@ import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
 
-/**
- * 掏枪、冲刺的时长是在 TACZ 方法里的 lambda 中读出来的。lambda 的合成方法名带编号，编号随编译器和移植版本错开，
- * 不能拿来定位，所以外层方法进出时在这里记下射手，{@code GunData} 的取值方法只在记着射手时才缩放。
- * 嵌套调用时恢复外层记的那个。
- */
+// 掏枪、冲刺的时长是在 TACZ 方法里的 lambda 中读出来的，lambda 的合成方法名带编号、随编译器和移植版本错开，不能拿来定位
+// 所以外层方法进出时在这里记下射手，GunData 的取值方法只在记着射手时才缩放；嵌套调用时恢复外层记的那个
 public final class TaczScope {
 
     private static final ThreadLocal<LivingEntity> DRAW = new ThreadLocal<>();

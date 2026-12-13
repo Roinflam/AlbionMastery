@@ -18,15 +18,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Locale;
 
-/**
- * 段位指令：{@code /albionmastery rank ...}，挂在 {@link MasteryCommand} 的根下面（权限等级 2）。
- *
- * <p>{@code get} / {@code getxp} 把结果作为指令返回值，配合
- * {@code /execute store result score ...} 就能把段位写进计分板，给命令方块、数据包、任务模组的指令奖励用。
- */
+// get / getxp 把结果作为指令返回值，配合 /execute store result score 能写进计分板，
+// 给命令方块、数据包、任务模组的指令奖励用。
 public final class MasteryRankCommand {
 
-    /** 帮助里列出的段位指令。左边是用法，右边是说明的语言键。 */
     static final String[][] HELP = {
             {"/albionmastery rank", "command.albionmastery.help_rank"},
             {"/albionmastery rank get <玩家>", "command.albionmastery.help_rank_get"},
@@ -37,11 +32,6 @@ public final class MasteryRankCommand {
     private MasteryRankCommand() {
     }
 
-    /**
-     * 把段位指令挂到根指令下。
-     *
-     * @param root {@code /albionmastery}
-     */
     public static void attach(LiteralArgumentBuilder<CommandSourceStack> root) {
         root.then(Commands.literal("rank")
                 .executes(MasteryRankCommand::executeSelf)
@@ -57,36 +47,24 @@ public final class MasteryRankCommand {
                                 .executes(MasteryRankCommand::executePreview))));
     }
 
-    /**
-     * 显示自己的段位详情。
-     */
     private static int executeSelf(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         describe(context.getSource(), player);
         return MasteryRankApi.getRank(player);
     }
 
-    /**
-     * 查询某名玩家的段位，返回值是段位。
-     */
     private static int executeGet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(context, "target");
         describe(context.getSource(), target);
         return MasteryRankApi.getRank(target);
     }
 
-    /**
-     * 查询某名玩家的段位经验，返回值是段位经验（超过 int 上限时封顶）。
-     */
     private static int executeGetXp(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(context, "target");
         describe(context.getSource(), target);
         return (int) Math.min(Integer.MAX_VALUE, MasteryRankApi.getRankXp(target));
     }
 
-    /**
-     * 给自己播一次某个段位的晋升动画。
-     */
     private static int executePreview(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         int rank = IntegerArgumentType.getInteger(context, "rank");
@@ -94,12 +72,6 @@ public final class MasteryRankCommand {
         return rank;
     }
 
-    /**
-     * 输出一名玩家的段位、段位经验和离下一段还差多少。
-     *
-     * @param source 指令来源
-     * @param target 玩家
-     */
     private static void describe(CommandSourceStack source, ServerPlayer target) {
         long xp = MasteryRankApi.getRankXp(target);
         int rank = MasteryRank.rankFor(xp);

@@ -13,9 +13,6 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.Collection;
 
-/**
- * 物品提示框和属性栏的 Forge 订阅，转调 {@link MasteryTooltipHandler}、{@link MasteryAttributeHandler}。
- */
 @Mod.EventBusSubscriber(modid = AmMod.MOD_ID, value = Dist.CLIENT)
 public final class ForgeClientItemEvents {
 

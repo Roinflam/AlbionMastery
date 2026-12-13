@@ -15,13 +15,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
-/**
- * 认出附属法术打出的普通伤害。
- *
- * <p>不少附属（学徒法典、T.O、光污染……）打伤害时用自己注册的伤害类型，不走铁魔法的 SpellDamageSource，
- * 受伤事件里看不出是哪个法术。两种认法：伤害类型和法术同名（大部分附属都这么起名）；
- * 对不上的，伤害类型或直接造成伤害的实体属于玩家最近放过的那个附属法术的模组，就算那个法术的。
- */
+// 不少附属打伤害用自己注册的伤害类型，不走铁魔法的 SpellDamageSource，受伤事件里认不出法术
+// 先按伤害类型和法术同名认；对不上的，按玩家最近放过的附属法术所属模组认
 public final class AddonSpellDamage {
 
     // 30 秒：召唤物、场地类法术大多在这之内打完；拉得太长，同模组武器的特殊攻击也会被算成法术

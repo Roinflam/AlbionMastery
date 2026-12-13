@@ -12,10 +12,6 @@ import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 一次伤害的裁决现场：伤害源、受击方、攻击者，以及按需算一次就留着的几样结论。
- * 由 {@link DamageVerdict} 创建，只在服务端主线程用。
- */
 public final class HitContext {
 
     private final DamageSource source;
@@ -58,12 +54,11 @@ public final class HitContext {
         return source.getDirectEntity();
     }
 
-    /** 玩家亲手挥出去的一下：直接来源是他本人，伤害类型是原版的「玩家攻击」。 */
     public boolean isMeleeSwing() {
         return source.getDirectEntity() == attacker && source.is(DamageTypes.PLAYER_ATTACK);
     }
 
-    /** 攻击者这一下用的武器，一般是主手（见 {@link MeleeAttackStack}），按服务端配置的近战拆分口径解析。 */
+    // 不一定是主手（见 MeleeAttackStack），按服务端配置的近战拆分口径解析
     @Nullable
     public ResolvedWeapon held() {
         if (!heldResolved) {
@@ -98,7 +93,6 @@ public final class HitContext {
         return known;
     }
 
-    /** 有来源声明这一下整个归它（见 {@link SourceAdapter#claimsExclusively}）。 */
     public boolean claimed() {
         return claimant() != null;
     }

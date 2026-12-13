@@ -25,13 +25,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Point Blank 的枪：认枪、分类型、列目录、给慢速投射物记枪。
- *
- * <p>它的枪没有枪种字段，类型按枪自己的参数逐条判，命中就停：火箭弹 → 发射器，榴弹 → 榴弹发射器，
- * 一发多颗弹丸 → 霰弹枪，手枪姿势 → 手枪，只能单发且射速低于 200 → 狙击枪，弹匣 100 发以上且能全自动 → 机枪，
- * 用手枪弹且能全自动 → 冲锋枪，其余 → 步枪。
- */
+// 它的枪没有枪种字段，类型按枪自己的参数逐条判、命中就停：火箭弹 → 发射器，榴弹 → 榴弹发射器，一发多颗弹丸 → 霰弹枪，手枪姿势 → 手枪，
+// 只能单发且射速低于 200 → 狙击枪，弹匣 100 发以上且能全自动 → 机枪，用手枪弹且能全自动 → 冲锋枪，其余 → 步枪
 public final class PointBlankSupport {
 
     public static final String TYPE_ROCKET = "rpg";
@@ -51,7 +46,7 @@ public final class PointBlankSupport {
     private static final int SNIPER_MAX_RPM = 200;
     private static final int MG_MIN_MAGAZINE = 100;
 
-    /** 慢速投射物上记开火那把枪的键，随实体存盘。 */
+    // 随实体存盘的键，改名会让存档里已记过枪的投射物认不出
     private static final String TAG_GUN = "albionmastery_pointblank_gun";
 
     // 枪的参数在物品构造时定死，类型只算一次
@@ -175,7 +170,6 @@ public final class PointBlankSupport {
         PlatformData.get().entityData(projectile).putString(TAG_GUN, BuiltInRegistries.ITEM.getKey(gun).toString());
     }
 
-    /** 慢速投射物开火时记下的枪；不是本模组记过的投射物返回 null。 */
     @Nullable
     public static ResolvedWeapon fromProjectile(@Nullable Entity entity) {
         if (!isProjectile(entity)) {
@@ -188,7 +182,6 @@ public final class PointBlankSupport {
         return ofItemId(ResourceLocation.tryParse(data.getString(TAG_GUN)));
     }
 
-    /** 玩家手上那把指定的枪；两只手都不是返回 null。 */
     @Nullable
     public static ItemStack heldGun(Player player, ResourceLocation gunId) {
         for (InteractionHand hand : InteractionHand.values()) {

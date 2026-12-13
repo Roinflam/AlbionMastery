@@ -4,7 +4,7 @@ import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 import com.flameforge.albionmastery.weapon.source.SourceRule;
 import com.flameforge.albionmastery.weapon.source.SourceVersion;
 
-// 下限照原先依赖声明里的 [4.12,)。
+// 下限 4.12，同依赖声明
 public final class ArsNouveauRules {
 
     private ArsNouveauRules() {

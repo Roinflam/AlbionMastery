@@ -9,10 +9,7 @@ import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 服务端收到开火请求、生成慢速投射物（火箭、榴弹）的那一处：进世界之前给它记上是哪把枪打的。
- * 投射物打中时手上传的是弹药，爆炸又是原版伤害源，只能靠这个标记认枪。
- */
+// 进世界之前给慢速投射物记上是哪把枪打的：投射物打中时手上传的是弹药，爆炸又是原版伤害源，只能靠这个标记认枪
 @Mixin(GunItem.class)
 public abstract class GunItemFireMixin {
 

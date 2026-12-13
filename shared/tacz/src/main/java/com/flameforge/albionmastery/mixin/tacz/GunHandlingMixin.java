@@ -15,13 +15,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * 拉栓速度、免耗弹两项特化效果，挂在 TACZ 的开火 / 拉栓数据入口 {@code ModernKineticGunScriptAPI} 上。
- *
- * <p>散布和弹速在 {@code shootOnce} 里，各版本取属性的写法不同，按版本档分在 {@code GunSpreadMixin}、
- * {@code GunBulletSpeedMixin} 和 {@code GunShootMixin114} / {@code GunShootMixin115} 里。
- * 背包直读不用 {@code @Shadow useInventoryAmmo()}：1.1.4 没有这个方法，{@code @Shadow} 找不到会让整个类加载失败。
- */
+// 各版本取散布、弹速的写法不同，按版本档分在 GunSpreadMixin、GunBulletSpeedMixin、GunShootMixin114 / GunShootMixin115 里
+// 背包直读不用 @Shadow useInventoryAmmo()：1.1.4 没有这个方法，@Shadow 找不到会让整个类加载失败
 @Mixin(value = ModernKineticGunScriptAPI.class)
 public abstract class GunHandlingMixin {
 
@@ -31,13 +26,7 @@ public abstract class GunHandlingMixin {
     @Shadow
     public abstract ItemStack getItemStack();
 
-    /**
-     * 拉栓速度：和换弹一样，{@code getBoltTime()} 返回的是「这次拉栓已经过去了多少毫秒」，
-     * 拉栓状态机拿它和枪械数据里的拉栓时长比。想让拉栓快，就让已过去的时间显得更长——除以倍率。
-     *
-     * @param original 已经过去的毫秒数；0 表示没在拉栓
-     * @return 缩放后的毫秒数
-     */
+    // getBoltTime() 返回的是这次拉栓已经过去了多少毫秒，想拉栓快就得让它显得更长，所以除以倍率（同换弹）
     @ModifyReturnValue(method = "getBoltTime()J", at = @At("RETURN"), require = 0)
     private long albionmastery$boltTime(long original) {
         if (original <= 0L) {
@@ -50,19 +39,8 @@ public abstract class GunHandlingMixin {
         return Math.max(1L, Math.round(original / factor));
     }
 
-    /**
-     * 免耗弹：每发有一定概率不扣弹匣。
-     *
-     * <p>只在「这一发本来就要从弹匣里扣」的情况下才省：
-     * <ul>
-     *     <li>背包直读的枪没有弹匣，扣的是背包里的弹药物品，不省；</li>
-     *     <li>栓动枪扣的是膛内那一发，省了等于不用拉栓，手感会很怪，不省；</li>
-     *     <li>弹匣已经空了、只剩膛内一发的闭膛枪，扣的是膛内那发，不省。</li>
-     * </ul>
-     * 满足条件时直接返回「扣成功了」而不真去扣，开火流程照常走。只在服务端掷骰，客户端的弹药数随物品 NBT 同步过来。
-     *
-     * @param cir 回调
-     */
+    // 只在这一发本来就要从弹匣里扣时才省：背包直读的枪扣的是背包弹药，栓动枪和只剩膛内一发的闭膛枪扣的是膛内那发，省了等于不用拉栓，都不省
+    // 满足条件时直接返回扣成功而不真去扣，开火流程照常走；只在服务端掷骰，客户端弹药数随物品 NBT 同步
     @Inject(method = "reduceAmmoOnce()Z", at = @At("HEAD"), cancellable = true, require = 0)
     private void albionmastery$ammoSave(CallbackInfoReturnable<Boolean> cir) {
         LivingEntity shooter = getShooter();

@@ -8,20 +8,8 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * 界面大小按钮：一个方形描边按钮，画着放大镜；点开在右边弹一张小卡片
- * 「界面大小 / － 4× ＋ 恢复自动 / 只改专精界面，记在本机」，调的是 {@link ScreenScale} 那一档。
- *
- * <p>罗盘和特化页各放一个，按钮位置由界面每帧用 {@link #place} 给（罗盘：左下按钮那一排末尾；特化页：左栏底部）。
- * 卡片下沿和按钮下沿对齐，左边离按钮 4 像素；超出窗口时往里收。</p>
- *
- * <p>加 / 减一次走一整档，到头变灰；「恢复自动」在自动档时变灰。改了档调界面给的 rescale 重新 init，
- * 这个对象是界面的字段、不随 init 重建，所以卡片保持展开。卡片开着时：点卡片里的空白不关，点卡片外只关卡片
- * （这一下不落到别的东西上），ESC 先关卡片。按钮松手时还在同一个按钮上才算。</p>
- *
- * <p>卡片里的尺寸都按字宽算：「－」「＋」13×12（字形 5 宽，左右各空 3），数字框、恢复自动按钮的字左右留白相等；
- * 三排之间各空 4 像素，四边留白 5 像素。</p>
- */
+// 这个对象是界面的字段、不随 init 重建，所以改档后界面重新 init 时卡片保持展开
+// 卡片开着时点卡片外只关卡片（这一下不落到别的东西上），ESC 先关卡片；按钮松手时还在同一个按钮上才算
 public final class ScaleKnob {
 
     private static final int PAD = 5;
@@ -62,14 +50,10 @@ public final class ScaleKnob {
     private boolean open;
     private int press = P_NONE;
 
-    /**
-     * @param rescale 改了档之后怎么让界面重新排版（一般是重新 init）
-     */
     public ScaleKnob(Runnable rescale) {
         this.rescale = rescale;
     }
 
-    /** 这一帧按钮放在哪、多大（正方形）。 */
     public void place(int x, int y, int size) {
         this.x = x;
         this.y = y;
@@ -85,12 +69,9 @@ public final class ScaleKnob {
         this.press = P_NONE;
     }
 
-    /** 鼠标在按钮或展开的卡片上（界面拿来屏蔽底下东西的悬停）。 */
     public boolean contains(double mx, double my) {
         return inKnob(mx, my) || inCard(mx, my);
     }
-
-    // 几何
 
     private record Card(int x, int y, int w, int h, int boxW, int autoW) {
     }
@@ -165,9 +146,7 @@ public final class ScaleKnob {
         };
     }
 
-    // 画
-
-    /** 画按钮，展开时画卡片、悬停时画一张小提示。调用方负责把 z 抬到别的东西上面。 */
+    // 调用方负责把 z 抬到别的东西上面
     public void render(GuiGraphics g, int mx, int my) {
         if (this.size <= 0) {
             return;
@@ -208,12 +187,10 @@ public final class ScaleKnob {
         Card c = card();
         g.fill(c.x, c.y, c.x + c.w, c.y + c.h, MasteryPalette.PANEL);
         frame(g, c.x, c.y, c.w, c.h, MasteryPalette.EDGE);
-        // 第一排：左「界面大小」，右「自动」或「自动是 N×」（右边和卡片内边对齐）
         g.drawString(font, I18n.get("gui.albionmastery.scale.title"), c.x + PAD, c.y + PAD, MasteryPalette.GOLD, false);
         String right = ScreenScale.isAuto() ? I18n.get("gui.albionmastery.scale.auto")
                 : I18n.get("gui.albionmastery.scale.auto_is", ScreenScale.label(ScreenScale.autoScale(mc)));
         g.drawString(font, right, c.x + c.w - PAD - tw(font, right), c.y + PAD, MasteryPalette.TEXT_DIM, false);
-        // 第二排
         int ry = rowY(c);
         int hb = buttonAt(c, mx, my);
         int nx = bx(c, -1);
@@ -225,12 +202,10 @@ public final class ScaleKnob {
         button(g, font, c, P_MINUS, ry, hb, "-");
         button(g, font, c, P_PLUS, ry, hb, "+");
         button(g, font, c, P_AUTO, ry, hb, I18n.get("gui.albionmastery.scale.reset"));
-        // 第三排
         g.drawString(font, I18n.get("gui.albionmastery.scale.note"), c.x + PAD, ry + ROW_H + 4,
                 MasteryPalette.TEXT_DIM, false);
     }
 
-    /** 描边小按钮，和特化页的按钮一个画法：悬停亮金、灰的用暗边暗字；字按亮像素宽居中、余数往左。 */
     private void button(GuiGraphics g, Font font, Card c, int k, int ry, int hb, String label) {
         boolean dis = !enabled(k);
         boolean hov = hb == k && !dis;
@@ -243,9 +218,6 @@ public final class ScaleKnob {
         g.drawString(font, label, bx + (w - tw(font, label)) / 2, ry + (ROW_H - 8) / 2, color, false);
     }
 
-    // 输入
-
-    /** 界面的 mouseClicked 最先调这里；返回 true 表示这一下归按钮 / 卡片，界面别再处理。 */
     public boolean mouseClicked(double mx, double my, int btn) {
         if (this.size <= 0) {
             return false;
@@ -267,7 +239,7 @@ public final class ScaleKnob {
         return true;
     }
 
-    /** 界面的 mouseReleased 最先调这里；按下时归了按钮的，松手也归它。 */
+    // 按下时归了按钮的，松手也归它
     public boolean mouseReleased(double mx, double my, int btn) {
         int p = this.press;
         if (p == P_NONE) {
@@ -293,7 +265,6 @@ public final class ScaleKnob {
         return true;
     }
 
-    /** 卡片开着时 ESC 只关卡片。 */
     public boolean keyPressed(int key) {
         if (this.open && key == GLFW.GLFW_KEY_ESCAPE) {
             close();
@@ -302,9 +273,7 @@ public final class ScaleKnob {
         return false;
     }
 
-    // 小工具
-
-    /** 字的亮像素宽：font.width 含末尾 1 像素字距，扣掉。 */
+    // font.width 含末尾 1 像素字距，扣掉
     private static int tw(Font font, String s) {
         return Math.max(0, font.width(s) - 1);
     }

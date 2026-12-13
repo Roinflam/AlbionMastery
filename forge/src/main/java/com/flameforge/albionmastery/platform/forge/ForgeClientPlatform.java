@@ -15,7 +15,7 @@ public final class ForgeClientPlatform implements ClientPlatform {
         return EffectiveSide.get().isClient();
     }
 
-    /** 要在本模组构造期间调（{@link ModLoadingContext} 按当前在构造的模组认）。 */
+    // 要在本模组构造期间调，ModLoadingContext 按当前在构造的模组认
     @Override
     public void registerConfigScreen(UnaryOperator<Screen> factory) {
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,

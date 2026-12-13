@@ -27,17 +27,13 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * Mixin 注入基准：先 {@code audit()} 把全部目标类强制加载一遍，再读 {@code -Dmixin.debug.export=true}
- * 导出的变换后的类，找出本模组合并进去的成员（带 {@code @MixinMerged}），数每个成员在目标类里被调用几处。
- * 成员名里 Mixin 加的序号（{@code $zza000$} 这种）随应用先后变，统一换成 {@code $#$}。
- * 专用服上客户端的目标类加载不了，客户端 Mixin 不在表里。
- */
+// 成员名里 Mixin 加的序号（$zza000$ 这种）随应用先后变，统一换成 $#$
+// 专用服上客户端的目标类加载不了，客户端 Mixin 不在表里
 final class BaselineMixins {
 
     private static final String MERGED = "Lorg/spongepowered/asm/mixin/transformer/meta/MixinMerged;";
     private static final Pattern UNIQUE = Pattern.compile("\\$[a-z]{3}\\d{3}\\$");
-    // MixinExtras 给 lambda 这类合并成员加的会话前缀（md37f08f$）每次启动都不一样
+    // MixinExtras 给 lambda 这类合并成员加的前缀（md37f08f$）每次启动都不一样
     private static final Pattern SESSION = Pattern.compile("^md[0-9a-f]{6}\\$");
 
     private BaselineMixins() {
@@ -119,7 +115,6 @@ final class BaselineMixins {
         return null;
     }
 
-    /** 本模组 jar 根目录下每份 *.mixins.json 里登记的 Mixin，值是「配置 | 哪一侧」。 */
     private static Map<String, String> declaredMixins() throws IOException {
         Path toml = ModList.get().getModFileById(AlbionMastery.MOD_ID).getFile().findResource("META-INF", "mods.toml");
         Path root = toml.getParent().getParent();

@@ -16,9 +16,6 @@ import net.minecraft.world.item.TridentItem;
 import java.util.List;
 import com.flameforge.albionmastery.weapon.compat.VanillaMeleeSupport;
 
-/**
- * 通用近战武器的客户端来源：遍历物品注册表，剑一类、斧一类、三叉戟一类。被别的来源认走的不重复列。
- */
 public final class VanillaMeleeProvider implements IWeaponProvider {
 
     public static final VanillaMeleeProvider INSTANCE = new VanillaMeleeProvider();
@@ -44,8 +41,6 @@ public final class VanillaMeleeProvider implements IWeaponProvider {
     @Override
     public void collect(List<WeaponEntry> out) {
         int sort = 0;
-        // 直接遍历注册表本身：以前先 stream().map().toList() 复制一份一两万条的临时表，
-        // 那份表唯一的用处就是被遍历一次，纯属白扔内存
         for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);
             // 判定统一交给 VanillaMeleeSupport：它认标签，模组自己写基类的武器也能收到

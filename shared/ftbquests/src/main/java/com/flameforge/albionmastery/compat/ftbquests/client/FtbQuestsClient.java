@@ -15,9 +15,7 @@ public final class FtbQuestsClient implements RankTaskClientView {
     private FtbQuestsClient() {
     }
 
-    /**
-     * 只在客户端调，FTB 任务没启用时什么都不做。会加载任务类，所以和登记任务类型一样放在模组构造之后。
-     */
+    // 会加载任务类，所以和登记任务类型一样放在模组构造之后
     public static void init() {
         if (FtbQuestsCompat.LOADED) {
             MasteryRankTask.setClientView(new FtbQuestsClient());

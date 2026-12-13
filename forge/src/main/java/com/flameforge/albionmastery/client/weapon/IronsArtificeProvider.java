@@ -13,11 +13,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * 铁枪的客户端来源：中圈是手枪 / 长枪，外圈是每一把枪。
- *
- * <p>枪是普通的注册物品，客户端遍历物品注册表就能列全，和服务端清单是同一套判定。
- */
 public final class IronsArtificeProvider implements IWeaponProvider {
 
     public static final IronsArtificeProvider INSTANCE = new IronsArtificeProvider();

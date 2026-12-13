@@ -12,28 +12,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import sweetmagic.init.item.magic.BaseMagicItem;
 
-/**
- * 魔法卷轴的法力消耗和冷却按特化缩放。
- *
- * <p>挂在卷轴自己身上：{@code getUseMF} 是这张魔法的基础法力价，
- * {@code getMaxRecastTime} 是它的基础冷却，模组后面的各种减耗（附魔、药水、装备）
- * 都是在这两个数的基础上算的，所以在这里乘完，「够不够放」的判断和实际扣除、
- * 以及真正挂上去的冷却全都一致。
- *
- * <p>只在施法窗口开着时生效（见 {@code SweetMagicCastMixin}）：那一刻才知道是谁在放。
- * 窗口没开时（比如翻看物品提示）原样返回，显示的是这张卷轴本身的数值。
- *
- * <p>目标是甜蜜魔法的类，{@code remap = false}；没装这个模组时整个 Mixin 不应用。
- */
+// getUseMF 是这张魔法的基础法力价、getMaxRecastTime 是基础冷却，模组后面的各种减耗（附魔、药水、装备）都在这两个数上算，所以在这里乘，「够不够放」的判断、实际扣除和挂上去的冷却才一致
+// 只在施法窗口开着时生效（见 SweetMagicCastMixin）：那一刻才知道是谁在放；窗口没开（比如翻看提示）原样返回；目标是甜蜜魔法的类，remap = false
 @Mixin(value = BaseMagicItem.class, remap = false)
 public abstract class SweetMagicCostMixin {
 
-    /**
-     * 基础法力消耗。
-     *
-     * @param original 原价
-     * @return 按特化缩放后的价格
-     */
     @ModifyReturnValue(method = "getUseMF", at = @At("RETURN"), require = 0)
     private int albionmastery$useMF(int original) {
         double factor = albionmastery$values().manaCost();
@@ -43,12 +26,6 @@ public abstract class SweetMagicCostMixin {
         return Math.max(0, (int) Math.round(original * factor));
     }
 
-    /**
-     * 基础冷却。
-     *
-     * @param original 原冷却
-     * @return 按特化缩放后的冷却
-     */
     @ModifyReturnValue(method = "getMaxRecastTime", at = @At("RETURN"), require = 0)
     private int albionmastery$maxRecastTime(int original) {
         double factor = albionmastery$values().spellCooldown();
@@ -58,11 +35,6 @@ public abstract class SweetMagicCostMixin {
         return Math.max(0, (int) Math.round(original * factor));
     }
 
-    /**
-     * 正在施法的这个人、这张卷轴现在生效的特化数值。
-     *
-     * @return 数值；窗口没开或者认不出卷轴时是中性值
-     */
     private SpecializationValues albionmastery$values() {
         Player caster = SweetMagicSupport.castingPlayer();
         if (caster == null) {

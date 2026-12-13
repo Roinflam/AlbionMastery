@@ -25,9 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 防具特化在战斗里的效果。受击方这一侧的伤害在护甲减免之前改，和武器的「受到伤害」同一处。
- */
+// 受击方这一侧的伤害在护甲减免之前改，和武器的「受到伤害」同一处
 public final class ArmorCombat {
 
     private static final int SCAR_DECAY_TICKS = 120;
@@ -59,7 +57,6 @@ public final class ArmorCombat {
         return STATES.computeIfAbsent(player.getUUID(), id -> new State());
     }
 
-    /** 受到伤害（护甲减免之前）：闪避、磐石、元素护体、受到伤害倍率、荆棘回响、战痕。 */
     public static float onHurtTaken(LivingEntity victim, DamageSource source, float amount) {
         if (amount <= 0.0F || !(victim instanceof ServerPlayer player) || player.isSpectator()
                 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
@@ -131,7 +128,7 @@ public final class ArmorCombat {
         }
         state.quakeReadyTick = now + QUAKE_COOLDOWN_TICKS;
         Entity attacker = source.getEntity();
-        // 按自己的最大生命算，整合包把血量拉高了伤害跟着高
+        // 按自己的最大生命算，血量被拉高时伤害跟着高
         float quakeDamage = (float) (player.getMaxHealth() * values.quakeDamage());
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(QUAKE_RADIUS),
@@ -151,7 +148,6 @@ public final class ArmorCombat {
         }
     }
 
-    /** 致命伤害：不屈。返回 false 表示这次不死。 */
     public static boolean allowDeath(LivingEntity victim, DamageSource source) {
         if (!(victim instanceof ServerPlayer player) || player.isSpectator()
                 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
@@ -180,7 +176,6 @@ public final class ArmorCombat {
         return false;
     }
 
-    /** 击退：闪避掉的那一下不吃击退，磐石减击退。 */
     public static float onKnockback(LivingEntity entity, float strength) {
         if (!(entity instanceof ServerPlayer player)) {
             return strength;

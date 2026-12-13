@@ -36,29 +36,16 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * 管理 / 调试指令：{@code /albionmastery ...}
- *
- * <p>全部指令都要求权限等级 2，且只作用于执行者自己。等级 100 的系统靠打是测不完的，
- * 这几条指令主要给界面调试用。
- */
 public final class MasteryCommand {
 
-    /** 指令所需的权限等级。 */
     private static final int PERMISSION_LEVEL = 2;
 
     private MasteryCommand() {
     }
 
-    /**
-     * 注册指令。
-     *
-     * @param dispatcher 指令分发器
-     */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("albionmastery")
                 .requires(source -> source.hasPermission(PERMISSION_LEVEL))
-                // 只敲根指令就把所有用法列出来，不用去翻文档或者靠 Tab 一层层试
                 .executes(MasteryCommand::executeHelp)
                 .then(Commands.literal("help").executes(MasteryCommand::executeHelp))
                 .then(Commands.literal("info").executes(MasteryCommand::executeInfo))
@@ -79,8 +66,6 @@ public final class MasteryCommand {
                                 .executes(context -> executeSetLevel(context, Scope.ALL))))
                 .then(Commands.literal("reset").executes(MasteryCommand::executeReset))
 
-                // give：给别人加经验。上面那些老指令只作用于「执行者自己手上那把」，
-                // 服里带新人的时候完全不够用
                 .then(Commands.literal("give")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.literal("held")
@@ -94,7 +79,6 @@ public final class MasteryCommand {
                                                                 LongArgumentType.longArg(1L, 1_000_000_000L))
                                                         .executes(MasteryCommand::executeGiveKey))))))
 
-                // study：学习点，玩家获得专精经验时的倍率
                 .then(Commands.literal("study")
                         .then(Commands.literal("query")
                                 .then(Commands.argument("targets", EntityArgument.players())
@@ -123,18 +107,12 @@ public final class MasteryCommand {
                                         .then(Commands.argument("stages", IntegerArgumentType.integer(0, 1000))
                                                 .executes(context -> applyCap(context,
                                                         IntegerArgumentType.getInteger(context, "stages"), false))))));
-        // 批量满级、发武器、改特化、改配置这些管理指令放在另一个类里，挂到同一个根下面
         MasteryAdminCommand.attach(root);
         MasteryRankCommand.attach(root);
         MasteryLeaderboardCommand.attach(root);
         dispatcher.register(root);
     }
 
-    /**
-     * 所有子指令的用法与说明。
-     *
-     * <p>左边是用法原文（不翻译，照着敲就能用），右边是说明的语言键。
-     */
     private static final String[][] HELP_ENTRIES = {
             {"/albionmastery info", "command.albionmastery.help_info"},
             {"/albionmastery addxp <数量>", "command.albionmastery.help_addxp"},
@@ -153,12 +131,6 @@ public final class MasteryCommand {
             {"/albionmastery cap set <玩家> <已解锁阶段数>", "command.albionmastery.help_cap_set"},
     };
 
-    /**
-     * 输出全部指令帮助。
-     *
-     * @param context 指令上下文
-     * @return 输出的条数
-     */
     private static int executeHelp(CommandContext<CommandSourceStack> context) {
         context.getSource().sendSuccess(() -> Component.translatable(
                 "command.albionmastery.help_title").withStyle(ChatFormatting.GOLD), false);
@@ -167,7 +139,6 @@ public final class MasteryCommand {
         entries.addAll(Arrays.asList(MasteryRankCommand.HELP));
         entries.addAll(Arrays.asList(MasteryLeaderboardCommand.HELP));
         for (String[] entry : entries) {
-            // 用法用可点击的建议：点一下直接填进聊天框，省得手敲长指令
             Component line = Component.literal(entry[0])
                     .withStyle(style -> style.withColor(ChatFormatting.YELLOW)
                             .withClickEvent(new ClickEvent(
@@ -180,12 +151,6 @@ public final class MasteryCommand {
         return entries.size();
     }
 
-    /**
-     * 给指定玩家手上那把武器加经验。
-     *
-     * @param context 指令上下文
-     * @return 成功处理的玩家数
-     */
     private static int executeGiveHeld(CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
@@ -216,15 +181,8 @@ public final class MasteryCommand {
         return count;
     }
 
-    /**
-     * 给指定玩家的某一把武器加经验，武器用完整键指定。
-     *
-     * <p>只认这名玩家<b>已经有记录</b>的武器：类型键存在武器记录里，没有记录就不知道该往哪个
-     * 类型上加，硬猜只会把经验加到一个错误的类型上。让玩家先用一次，或者改用 held 模式。
-     *
-     * @param context 指令上下文
-     * @return 成功处理的玩家数
-     */
+    // 只认这名玩家已经有记录的武器：类型键存在武器记录里，没记录就不知道该往哪个类型上加。
+    // 让玩家先用一次，或者改用 held。
     private static int executeGiveKey(CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
@@ -267,17 +225,7 @@ public final class MasteryCommand {
         return count;
     }
 
-    /**
-     * 补全武器键。
-     *
-     * <p>候选来自「目标玩家已经练过的武器」加上「执行者自己手上那把」。
-     * 不去枚举所有已安装枪包刀包里的武器：那份清单只有客户端有，服务端拿不到，
-     * 而且几百上千条补全出来也没法用。
-     *
-     * @param context 指令上下文
-     * @param builder 补全构建器
-     * @return 补全结果
-     */
+    // 不枚举已装枪包里的全部武器：那份清单只有客户端有，服务端拿不到，几百上千条补全也没法用
     private static CompletableFuture<Suggestions> suggestWeaponKeys(
             CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
         Set<String> keys = new TreeSet<>();
@@ -302,12 +250,6 @@ public final class MasteryCommand {
         return SharedSuggestionProvider.suggest(keys, builder);
     }
 
-    /**
-     * 查询学习点。
-     *
-     * @param context 指令上下文
-     * @return 查询到的玩家数
-     */
     private static int executeStudyQuery(CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         int count = 0;
@@ -325,24 +267,12 @@ public final class MasteryCommand {
         return count;
     }
 
-    /**
-     * 设置学习点。
-     *
-     * @param context 指令上下文
-     * @return 设置成功的玩家数
-     */
     private static int executeStudySet(CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         double multiplier = DoubleArgumentType.getDouble(context, "multiplier");
         return applyStudy(context, multiplier);
     }
 
-    /**
-     * 把学习点恢复成默认的 1 倍。
-     *
-     * @param context 指令上下文
-     * @return 重置成功的玩家数
-     */
     private static int executeStudyReset(CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         return applyStudy(context, 1.0D);
@@ -371,9 +301,6 @@ public final class MasteryCommand {
         return count;
     }
 
-    /**
-     * @param relative true 表示在已解锁的阶段数上加，false 表示直接设成这个数
-     */
     private static int applyCap(CommandContext<CommandSourceStack> context, int stages, boolean relative)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
@@ -406,13 +333,6 @@ public final class MasteryCommand {
         return count;
     }
 
-    /**
-     * 给一批玩家设置学习点，并各自提示本人。
-     *
-     * @param context    指令上下文
-     * @param multiplier 倍率
-     * @return 处理成功的玩家数
-     */
     private static int applyStudy(CommandContext<CommandSourceStack> context, double multiplier)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         int count = 0;
@@ -423,7 +343,6 @@ public final class MasteryCommand {
             }
             data.setStudyMultiplier(multiplier);
             CommonEventHandler.syncFull(target);
-            // 当事人自己要知道：不然经验涨得快了慢了都莫名其妙
             target.displayClientMessage(Component.translatable(
                             "msg.albionmastery.study_changed", formatMultiplier(multiplier))
                     .withStyle(ChatFormatting.GOLD), false);
@@ -435,22 +354,10 @@ public final class MasteryCommand {
         return count;
     }
 
-    /**
-     * 把 0.185 这样的比例写成 {@code +18.50%}。
-     *
-     * @param value 比例
-     * @return 文本
-     */
     private static String percent(double value) {
         return String.format(Locale.ROOT, "%+.2f%%", value * 100.0D);
     }
 
-    /**
-     * 把倍率写成好读的样子：整数不带小数点，其余保留两位且去掉末尾的零。
-     *
-     * @param multiplier 倍率
-     * @return 文本，例如 {@code 2} 或 {@code 1.5}
-     */
     private static String formatMultiplier(double multiplier) {
         if (multiplier == Math.rint(multiplier)) {
             return String.valueOf((long) multiplier);
@@ -459,26 +366,13 @@ public final class MasteryCommand {
                 .replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
-    /**
-     * 指令作用范围。
-     */
     private enum Scope {
-        /** 只设定单件武器。 */
         WEAPON,
-        /** 只设定武器类型。 */
         TYPE,
-        /** 只设定总体。 */
         OVERALL,
-        /** 三层一起设定。 */
         ALL
     }
 
-    /**
-     * 显示当前手持武器的专精明细。
-     *
-     * @param context 指令上下文
-     * @return 结果码
-     */
     private static int executeInfo(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = tryGetPlayer(context);
         if (player == null) {
@@ -516,12 +410,6 @@ public final class MasteryCommand {
         return 1;
     }
 
-    /**
-     * 给当前手持武器增加经验（会按配置比例同时分给类型与总体）。
-     *
-     * @param context 指令上下文
-     * @return 结果码
-     */
     private static int executeAddXp(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = tryGetPlayer(context);
         if (player == null) {
@@ -545,13 +433,6 @@ public final class MasteryCommand {
         return 1;
     }
 
-    /**
-     * 按范围直接设定等级。
-     *
-     * @param context 指令上下文
-     * @param scope   作用范围
-     * @return 结果码
-     */
     private static int executeSetLevel(CommandContext<CommandSourceStack> context, Scope scope) {
         ServerPlayer player = tryGetPlayer(context);
         if (player == null) {
@@ -595,12 +476,6 @@ public final class MasteryCommand {
         return 1;
     }
 
-    /**
-     * 清空执行者的全部专精数据。
-     *
-     * @param context 指令上下文
-     * @return 结果码
-     */
     private static int executeReset(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = tryGetPlayer(context);
         if (player == null) {
@@ -617,12 +492,6 @@ public final class MasteryCommand {
         return 1;
     }
 
-    /**
-     * 从指令来源取出执行者玩家。
-     *
-     * @param context 指令上下文
-     * @return 玩家；非玩家来源返回 null
-     */
     @Nullable
     private static ServerPlayer tryGetPlayer(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = context.getSource().getPlayer();
@@ -632,13 +501,6 @@ public final class MasteryCommand {
         return player;
     }
 
-    /**
-     * 取出玩家主手持有的可专精武器，取不到时输出失败提示。
-     *
-     * @param context 指令上下文
-     * @param player  玩家
-     * @return 武器定位；主手不是可专精武器时返回 null
-     */
     @Nullable
     private static ResolvedWeapon getHeldWeapon(CommandContext<CommandSourceStack> context, ServerPlayer player) {
         ResolvedWeapon weapon = WeaponResolver.resolve(player.getItemInHand(InteractionHand.MAIN_HAND));

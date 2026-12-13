@@ -22,19 +22,14 @@ import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 
-/**
- * Superb Warfare 枪械的加伤、命中经验和击杀补弹。它没有「命中前改伤害」的事件，加伤放在加载器的受伤事件里
- * （Forge 的 LivingHurtEvent，HIGH），由平台模块的薄入口转进来。
- *
- * <p>一发子弹对一个目标会进两次受伤：先穿甲部分、再普通部分（{@code ProjectileEntity.performDamage}，两次之间清无敌时间）。
- * 两次乘同一个倍率，暴击只掷一次、连击只叠一层；命中经验两次各按加成前的伤害算，合起来受一次单次上限。
- */
+// 没有「命中前改伤害」的事件，加伤放在加载器的受伤事件里（Forge 的 LivingHurtEvent，HIGH），由平台入口转进来
+// 一发子弹对一个目标进两次受伤（先穿甲、后普通）：倍率两次相同，暴击只掷一次、连击只叠一层；命中经验各按加成前伤害算，合起来受一次单次上限
 public final class SuperbWarfareCombat {
 
-    /** 弹匣剩多少以下算「最后几发」，和 TACZ 的一致。 */
+    // 同 TACZ 的「最后几发」比例
     private static final double LAST_ROUND_SHARE = 0.3D;
 
-    // 维度分组并行时各组线程各记各的，免得别的维度的一发把这里的第二段伤害当成新的一发
+    // 多线程结算时各线程各记各的，免得别处的一发把这里的第二段伤害当成新的一发
     private static final ThreadLocal<Shot> LAST_SHOT = new ThreadLocal<>();
 
     private SuperbWarfareCombat() {
@@ -174,10 +169,7 @@ public final class SuperbWarfareCombat {
         }
     }
 
-    /**
-     * 击杀补弹：用枪打死目标后往弹匣里补回一部分子弹。补的是弹匣里的数，不动背包弹药；
-     * 直接从背包取弹的枪没有弹匣，跳过。
-     */
+    // 补的是弹匣里的数，不动背包弹药；直接从背包取弹的枪没有弹匣，跳过
     public static void onDeath(LivingEntity victim, DamageSource source) {
         if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator() || victim == player) {
             return;

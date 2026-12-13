@@ -18,9 +18,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * Superb Warfare 枪械清单：遍历物品注册表里的枪，附属包注册的枪一并列入；名字和图标就是物品本身。
- */
+// 附属包注册的枪一并列入
 public final class SuperbWarfareGunProvider implements IWeaponProvider {
 
     public static final SuperbWarfareGunProvider INSTANCE = new SuperbWarfareGunProvider();

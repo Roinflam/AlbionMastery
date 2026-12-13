@@ -20,18 +20,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 
-/**
- * Forge 总线上的客户端订阅，转调 {@link AmClientEntry}。
- */
 @Mod.EventBusSubscriber(modid = AmMod.MOD_ID, value = Dist.CLIENT)
 public final class ForgeClientEvents {
 
     private ForgeClientEvents() {
     }
 
-    /** 模组构造阶段由入口在客户端调一次。 */
     public static void init() {
-        // 施法倍速的补挂原先排在各来源 tick 之前，挂成第一个钩子保持先后
+        // 要排在各来源的 tick 之前，所以第一个挂
         AmClientEntry.addTickHook(CastSpeedSync::tick);
         AmClientEntry.addClearHook(CastSpeedSync::clear);
         AmClientEntry.init();
@@ -54,7 +50,7 @@ public final class ForgeClientEvents {
         AmClientEntry.onDisconnect();
     }
 
-    /** RenderGuiOverlayEvent 每个 HUD 元素各触发一次，只挂物品栏那一层，一帧画一次。 */
+    // RenderGuiOverlayEvent 每个 HUD 元素各触发一次，只挂物品栏那一层，一帧画一次
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
         if (event.getOverlay() == VanillaGuiOverlay.HOTBAR.type()) {
@@ -81,10 +77,8 @@ public final class ForgeClientEvents {
             }
         }
 
-        /**
-         * 晋升动画放在所有 HUD 元素最上面，不挂物品栏那一层的 Post：换了自定义物品栏的 HUD 模组会取消原版物品栏，
-         * 那一层的 Post 就不触发了。开着界面时改由界面绘制那边画，两处互斥。
-         */
+        // 晋升动画放在所有 HUD 元素最上面，不挂物品栏那一层的 Post：换了自定义物品栏的 HUD 模组会取消原版物品栏，那一层的 Post 就不触发了
+        // 开着界面时改由界面绘制那边画，两处互斥
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("rank_ceremony",

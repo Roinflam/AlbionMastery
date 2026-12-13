@@ -11,12 +11,7 @@ import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 法杖右键施法前的「够不够蓝」判断按实际价格算（见 {@link SpellManaCheckMixin}）。
- *
- * <p>这个方法覆盖的是原版物品的右键方法，开发环境里叫 {@code use}，正式环境里是混淆名 {@code m_7203_}，
- * 两个都写上，哪个在就注入哪个。
- */
+// 覆盖的是原版物品的右键方法，开发环境叫 use，正式环境是混淆名 m_7203_，两个都写上，哪个在就注入哪个
 @Mixin(value = CastingItem.class, remap = false)
 public abstract class CastingItemManaMixin {
 

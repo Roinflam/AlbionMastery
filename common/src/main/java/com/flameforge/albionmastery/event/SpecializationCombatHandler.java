@@ -32,39 +32,15 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.MinecraftServer;
 
 
-/**
- * 特化里那些<b>不是「乘在伤害上」</b>的效果，集中放在这里：
- * <ul>
- *     <li>吸血：按最终造成的伤害回血（{@code LivingDamageEvent}）；</li>
- *     <li>持有移速：主手换武器时重算移速修饰符（{@code LivingEquipmentChangeEvent}）；</li>
- *     <li>连击计数的定期清理与玩家下线清理；</li>
- *     <li>击退倍率（{@code LivingKnockBackEvent}）和手持武器时自己受到的伤害倍率；</li>
- *     <li>命中效果（点燃、缓慢、虚弱）；击杀回血、嗜战叠层（{@code LivingDeathEvent}）。</li>
- * </ul>
- *
- * <p>伤害倍率类的效果（暴击、连击、各种条件倍率）留在各来源自己的战斗处理器里，
- * 因为那些必须在伤害结算<b>之前</b>改数，而这里的几个都是结算<b>之后</b>才有意义的。
- * 击杀补弹要碰 TACZ 的类，放在 {@code GunCombatHandler} 里随 TACZ 一起按需注册。
- * 这个类只用原版 / Forge 的事件，不依赖任何可选模组，可以无条件自动注册。
- *
- * <p>全部只在服务端生效：吸血改的是血量、补弹改的是物品 NBT、移速改的是属性，
- * 这三样都会自动同步到客户端，客户端不需要再算一遍。
- */
+// 伤害倍率类的效果（暴击、连击、条件倍率）留在各来源自己的战斗处理器里，要在伤害结算之前改数；这里的都是结算之后才有意义
+// 击杀补弹要碰 TACZ 的类，放在 GunCombatHandler 里随 TACZ 按需注册；这个类只用原版 / Forge 事件，可以无条件自动注册
 public final class SpecializationCombatHandler {
 
     private SpecializationCombatHandler() {
     }
 
-    /**
-     * 吸血：造成伤害后按比例回血。
-     *
-     * <p>用 {@code LivingDamageEvent} 而不是 {@code LivingHurtEvent}：前者的数值是
-     * 护甲、抗性都扣完之后真正会从血条上减掉的那份，吸血按这个算才不会出现
-     * 「打满甲目标只掉 1 血却回了 5 血」。优先级放最低，让别的模组先改完伤害。
-     *
-     * <p>武器按伤害的来路认（见 {@link DamageAttribution}）：法术按法术、箭按射它的弓、子弹按开枪的枪、
-     * 挥砍按主手的近战武器。
-     */
+    // 用 LivingDamageEvent 不用 LivingHurtEvent：前者是护甲、抗性扣完后真正掉的血，吸血按它算才不会「打满甲目标只掉 1 血却回了 5 血」
+    // 优先级放最低，让别的模组先改完伤害
     public static void onLivingDamage(LivingEntity victim, DamageSource source, float amount) {
         if (amount <= 0.0F) {
             return;
@@ -80,7 +56,6 @@ public final class SpecializationCombatHandler {
         if (DamageAttribution.isSplashHit(player, source, target)) {
             return;
         }
-        // 按伤害本身的来路认武器（法术、箭、子弹、挥砍），认不出的（荆棘、爆炸之类）不触发任何特化效果
         SpecializationValues values = valuesFor(player, source);
         if (values == null) {
             return;
@@ -97,25 +72,16 @@ public final class SpecializationCombatHandler {
         }
     }
 
-    /**
-     * 同一 tick 里谁已经对哪些目标掷过命中效果（霰弹十几颗弹丸不该掷十几次）。
-     * 按「目标 + 攻击者」记：两个人同一 tick 打同一只怪，各掷各的。
-     */
+    // 霰弹的弹丸同一 tick 命中多次，不该各掷一次
+    // 按「目标 + 攻击者」记：两个人同一 tick 打同一只怪，各掷各的
     private static final Map<LivingEntity, Roll> ROLLED = Collections.synchronizedMap(new WeakHashMap<>());
 
-    /** 一次掷骰的记录。 */
     private record Roll(long tick, java.util.UUID attacker) {
     }
 
-    /** 正在由特化效果回血：新生魔艺的结算窗口会放大窗口内的回血，吸血、击杀回血不该被它再放大一次。 */
+    // 新生魔艺的结算窗口会放大窗口内的回血，吸血、击杀回血不该被它再放大一次
     private static final ThreadLocal<boolean[]> SPEC_HEALING = ThreadLocal.withInitial(() -> new boolean[1]);
 
-    /**
-     * 特化效果（吸血、击杀回血）回血，期间打上标记。
-     *
-     * @param player 玩家
-     * @param amount 回血量
-     */
     private static void specHeal(ServerPlayer player, float amount) {
         boolean[] healing = SPEC_HEALING.get();
         healing[0] = true;
@@ -126,32 +92,17 @@ public final class SpecializationCombatHandler {
         }
     }
 
-    /**
-     * @return 当前这次回血是不是特化效果回的
-     */
     public static boolean isSpecHealing() {
         return SPEC_HEALING.get()[0];
     }
 
-    /** 点燃持续秒数。 */
     private static final int IGNITE_SECONDS = 4;
 
-    /** 缓慢持续 tick 数（缓慢 II）。 */
     private static final int SLOW_TICKS = 60;
 
-    /** 虚弱持续 tick 数（虚弱 I）。 */
     private static final int WEAKEN_TICKS = 80;
 
-    /**
-     * 命中效果：按特化给的概率点燃 / 缓慢 / 虚弱目标。
-     *
-     * <p>同一 tick 对同一个目标只掷一次：霰弹的每颗弹丸、多段法术都是同一 tick 的多次命中，
-     * 各掷一次的话「30% 点燃」在霰弹上就成了必定点燃。效果的来源记成攻击者，击杀归属不会乱。
-     *
-     * @param player 攻击者
-     * @param target 目标
-     * @param values 特化数值
-     */
+    // 同一 tick 对同一个目标只掷一次：霰弹每颗弹丸各掷一次的话，「30% 点燃」就成了必定点燃
     private static void applyOnHitEffects(ServerPlayer player, LivingEntity target, SpecializationValues values) {
         if (values.igniteChance() <= 0.0D && values.slowChance() <= 0.0D && values.weakenChance() <= 0.0D) {
             return;
@@ -173,11 +124,6 @@ public final class SpecializationCombatHandler {
         }
     }
 
-    /**
-     * 击杀：按击杀用的那件武器的特化回血、叠嗜战。
-     *
-     * <p>武器的认法和吸血一样，见 {@link DamageAttribution}。
-     */
     public static void onLivingDeath(LivingEntity victim, DamageSource source) {
         if (!(source.getEntity() instanceof ServerPlayer player)
                 || player.isSpectator() || victim == player) {
@@ -197,12 +143,7 @@ public final class SpecializationCombatHandler {
         FrenzyTracker.onKill(player, values);
     }
 
-    /**
-     * 主手物品变了就重算移速修饰符。
-     *
-     * <p>这个事件在主手物品的 NBT 有任何变化时都会触发（枪械开一枪弹药数变了也算），
-     * 所以重算那边做了「值没变就不动属性」的判断，这里不用再节流。
-     */
+    // 这个事件在主手物品 NBT 有任何变化时都会触发（枪开一枪弹药数变了也算），节流在 SpecMoveSpeed.refresh 里（值没变就不动属性）
     public static void onEquipmentChange(LivingEntity entity, EquipmentSlot slot) {
         if (slot != EquipmentSlot.MAINHAND) {
             return;
@@ -212,9 +153,6 @@ public final class SpecializationCombatHandler {
         }
     }
 
-    /**
-     * 定期清理过期的连击记录。
-     */
     public static void onServerTickEnd(@Nullable MinecraftServer server) {
         if (server == null) {
             return;
@@ -226,9 +164,6 @@ public final class SpecializationCombatHandler {
         DamageAttribution.endArsDamage();
     }
 
-    /**
-     * 击退：按命中时登记的特化倍率缩放（登记在各来源的战斗处理器里做，见 {@link SpecKnockback}）。
-     */
     public static float onKnockBack(LivingEntity entity, float strength) {
         float result = strength;
         if (entity.level().isClientSide()) {
@@ -241,12 +176,8 @@ public final class SpecializationCombatHandler {
         return result;
     }
 
-    /**
-     * 受到伤害：手里拿着的武器所选特化带「挨打少掉血 / 多掉血」时，按倍率改自己受到的伤害。
-     *
-     * <p>用 {@code LivingHurtEvent}（护甲结算之前），和攻击方的加成走同一阶段，语义是「这一下打得没那么疼」，
-     * 而不是「无视护甲再减一截」。优先级放低，让攻击方的加成先算完。
-     */
+    // 用 LivingHurtEvent（护甲结算之前），和攻击方的加成同一阶段，语义是「这一下打得没那么疼」而不是「无视护甲再减一截」
+    // 优先级放低，让攻击方的加成先算完
     public static float onPlayerHurt(LivingEntity victim, DamageSource source, float amount) {
         float result = amount;
         if (amount <= 0.0F
@@ -261,9 +192,6 @@ public final class SpecializationCombatHandler {
         return result;
     }
 
-    /**
-     * 玩家下线：清掉他的连击记录和移速修饰符。
-     */
     public static void onPlayerLoggedOut(Player entity) {
         if (entity instanceof ServerPlayer player) {
             ComboTracker.forget(player.getUUID());
@@ -272,9 +200,7 @@ public final class SpecializationCombatHandler {
         }
     }
 
-    /**
-     * 服务端关闭时整体清空，别让静态表攥着实体引用。
-     */
+    // 别让静态表攥着实体引用
     public static void onServerStopping() {
         ComboTracker.clear();
         FrenzyTracker.clear();
@@ -283,13 +209,6 @@ public final class SpecializationCombatHandler {
         SpecializationManager.clearAll();
     }
 
-    /**
-     * 取玩家手上这件武器当前生效的特化数值。
-     *
-     * @param player 玩家
-     * @param stack  武器
-     * @return 数值；不是可专精武器或没数据时返回 null
-     */
     private static SpecializationValues currentValues(ServerPlayer player, ItemStack stack) {
         MasteryConfig.Snapshot snapshot = MasteryConfig.serverSnapshot();
         if (!snapshot.enableSpecialization) {
@@ -303,16 +222,8 @@ public final class SpecializationCombatHandler {
         return valuesOf(player, weapon);
     }
 
-    /**
-     * 取玩家对某件武器当前生效的特化数值。
-     *
-     * @param player 玩家
-     * @param weapon 武器
-     * @return 数值；没数据返回 null
-     */
     @Nullable
     private static SpecializationValues valuesFor(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
-        // 魔艺法术用法术里各符文合并后的那一份，其余按伤害来路认出的武器
         SpecializationValues ars = DamageAttribution.arsValuesFor(player, source);
         if (ars != null) {
             return MasteryConfig.serverSnapshot().enableSpecialization ? ars : null;

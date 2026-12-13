@@ -5,15 +5,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-/**
- * 总榜前三易主的通知（S2C）。
- *
- * <p>不走聊天：客户端收到后弹一条和升级提示同款的横幅，带上位者的头像。
- * 本人和旁观者看到的文案不一样，由客户端按自己是不是那个人来选。
- */
+// 不走聊天，客户端弹横幅；本人和旁观者的文案不同，由客户端按自己是不是 newcomer 来选
 public class S2CRankChangePacket {
 
-    /** 名字最大长度。 */
     private static final int MAX_NAME = 48;
 
     private final UUID newcomer;
@@ -22,14 +16,6 @@ public class S2CRankChangePacket {
     private final String displacedName;
     private final int rank;
 
-    /**
-     * 构造网络包。
-     *
-     * @param newcomer      新上位的人
-     * @param newcomerName  他的名字
-     * @param displacedName 被挤下去的人的名字，没有则为 null
-     * @param rank          名次，从 1 起
-     */
     public S2CRankChangePacket(UUID newcomer, String newcomerName, @Nullable String displacedName, int rank) {
         this.newcomer = newcomer;
         this.newcomerName = newcomerName;
@@ -37,11 +23,6 @@ public class S2CRankChangePacket {
         this.rank = rank;
     }
 
-    /**
-     * 写入缓冲区。
-     *
-     * @param buf 目标缓冲区
-     */
     public void encode(FriendlyByteBuf buf) {
         buf.writeUUID(this.newcomer);
         buf.writeUtf(this.newcomerName, MAX_NAME);
@@ -52,12 +33,6 @@ public class S2CRankChangePacket {
         buf.writeVarInt(this.rank);
     }
 
-    /**
-     * 从缓冲区读取。
-     *
-     * @param buf 源缓冲区
-     * @return 网络包
-     */
     public static S2CRankChangePacket decode(FriendlyByteBuf buf) {
         UUID newcomer = buf.readUUID();
         String newcomerName = buf.readUtf(MAX_NAME);
@@ -66,7 +41,7 @@ public class S2CRankChangePacket {
         return new S2CRankChangePacket(newcomer, newcomerName, displacedName, rank);
     }
 
-    /** 客户端收到后弹横幅；由客户端入口登记，专用服务端上一直是 null。 */
+    // 由客户端入口登记，专用服务端上一直是 null
     @FunctionalInterface
     public interface Receiver {
         void accept(UUID newcomer, String newcomerName, @Nullable String displacedName, int rank);
@@ -79,9 +54,6 @@ public class S2CRankChangePacket {
         receiver = value;
     }
 
-    /**
-     * 主线程处理：交给客户端弹横幅。
-     */
     public void handle() {
         Receiver target = receiver;
         if (target != null) {

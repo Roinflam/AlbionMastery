@@ -9,9 +9,7 @@ import com.flameforge.albionmastery.weapon.WeaponCatalog;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * COMMON 配置加载、重载之后要做的事。平台在自己的配置事件里判断是 {@link MasteryConfig#COMMON_SPEC} 后转调。
- */
+// 平台在自己的配置事件里判断是 MasteryConfig.COMMON_SPEC 后转调
 public final class MasteryConfigEvents {
 
     private MasteryConfigEvents() {

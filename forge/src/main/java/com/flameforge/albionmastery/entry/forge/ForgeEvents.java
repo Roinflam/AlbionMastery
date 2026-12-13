@@ -31,10 +31,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * Forge 总线上的订阅，一个事件一个优先级只订一次，转调 {@link AmEntry}。
- * 优先级和拆分前各处理器上的一致：受伤事件 HIGH 是攻击方加伤，LOW 是受击方特化。
- */
+// 一个事件一个优先级只订一次；受伤事件 HIGH 是攻击方加伤，LOW 是受击方特化
 @Mod.EventBusSubscriber(modid = AmMod.MOD_ID)
 public final class ForgeEvents {
 

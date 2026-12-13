@@ -9,7 +9,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-/** 一个 SimpleChannel，判别字节就是登记表里的 id；版本不符由 FML 握手拒绝。 */
+// 判别字节就是登记表里的 id；版本不符由 FML 握手拒绝
 public final class ForgeAmNet implements AmNet {
 
     private final SimpleChannel channel;

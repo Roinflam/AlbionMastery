@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** 服务端收到开火键、开始拉栓：把拉栓的人登记给 {@code GunData.startBolt}。只在 0.8.9.2 档应用。 */
+// GunData.startBolt 拿不到人，由 FireKeyMessage.handleGunBolt 这一层登记；只在 0.8.9.2 档应用
 @Mixin(FireKeyMessage.class)
 public abstract class SwBoltMixin {
 

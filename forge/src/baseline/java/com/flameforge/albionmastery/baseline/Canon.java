@@ -18,10 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * 把对象展开成和遍历顺序无关的文字：字段按声明顺序（父类在前、不写字段名，改名不影响），
- * 表和集合按展开后的文字排序，列表和数组保持原顺序。
- */
+// 字段按声明顺序展开、父类在前、不写字段名，改名不影响；表和集合按展开后的文字排序，列表和数组保持原顺序
 final class Canon {
 
     private Canon() {

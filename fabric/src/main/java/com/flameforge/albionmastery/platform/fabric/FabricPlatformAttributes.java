@@ -18,7 +18,7 @@ public final class FabricPlatformAttributes implements PlatformAttributes {
     // 原版的实体交互距离，reach-entity-attributes 的距离属性是在它上面加的值
     private static final double DEFAULT_ENTITY_REACH = 3.0D;
 
-    /** 主入口调一次。玩家属性表由 Mixin 加，这里只登记注册名（存档和同步包按注册名认属性）。 */
+    // 玩家属性表由 Mixin 加，这里只登记注册名（存档和同步包按注册名认属性）
     public static void register() {
         for (SpecVisualAttributes.Entry entry : SpecVisualAttributes.ALL) {
             Registry.register(BuiltInRegistries.ATTRIBUTE, new ResourceLocation(AmMod.MOD_ID, entry.path()), entry.get());

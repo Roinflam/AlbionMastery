@@ -10,10 +10,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * 客户端的来源表：原版近战、弓弩两个一直在，其余由各来源在构造阶段登记的工厂第一次取用时创建。
- * 只有 Forge 才有的来源，工厂方法在 forge 模块的 {@code ClientSourceFactories}。
- */
+// 其余来源由各自在构造阶段登记的工厂，第一次取用时创建。
+// 只有 Forge 才有的来源，工厂在 forge 模块的 ClientSourceFactories。
 public final class ClientSources {
 
     @Nullable

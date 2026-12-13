@@ -7,7 +7,6 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** 后坐倍率：枪的后坐动画和镜头上跳都乘它，只在客户端取。 */
 @Mixin(RecoilFeature.class)
 public abstract class RecoilFeatureMixin {
 

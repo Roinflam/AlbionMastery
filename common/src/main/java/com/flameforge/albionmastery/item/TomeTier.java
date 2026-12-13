@@ -5,7 +5,7 @@ import net.minecraft.world.item.Rarity;
 import javax.annotation.Nullable;
 import java.util.Locale;
 
-/** 专精之书的档位，从低到高。顺序就是配置快照里经验数组的顺序，只能往后加。 */
+// 顺序就是配置快照里经验数组的顺序，只能往后加
 public enum TomeTier {
     ADEPT("adept", Rarity.UNCOMMON, 2_000),
     EXPERT("expert", Rarity.UNCOMMON, 4_000),
@@ -23,7 +23,6 @@ public enum TomeTier {
         this.defaultXp = defaultXp;
     }
 
-    /** 配置和战利品列表里写的名字。 */
     public String id() {
         return this.id;
     }

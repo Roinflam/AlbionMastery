@@ -11,10 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * 专精之书进哪些战利品表。每行「战利品表=档位=概率」，表名可以带 * 通配
- * （如 {@code dungeons_arise:chests/*_treasure}）；同一张表同一档命中多行时取概率最高的一行。
- */
+// 同一张表同一档命中多行时取概率最高的一行
 public final class TomeLoot {
 
     public static final TomeLoot EMPTY = new TomeLoot(Map.of(), List.of());
@@ -120,7 +117,6 @@ public final class TomeLoot {
         return Pattern.compile(regex.toString());
     }
 
-    /** 这张表各档的概率，没有就是空表。 */
     public Map<TomeTier, Float> chancesFor(ResourceLocation table) {
         Map<TomeTier, Float> found = this.exact.get(table);
         if (this.wildcards.isEmpty()) {

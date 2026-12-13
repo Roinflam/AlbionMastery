@@ -18,16 +18,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * TACZ 1.2 起的枪声特化。和 1.1.x 的 {@code GunSoundMixin} 改的是同几个参数，只是这一版的音效方法都改调
- * {@code SoundData} 版的 {@code playClientSound}：开枪、消音开枪走 9 参，换弹、拉栓、掏枪走 5 参。
- *
- * <p>枪包写死音量 / 音调时，传进去的值会被 {@code SoundData.resolve*} 丢掉，所以改参数时把倍率记进
- * {@link TaczSoundScaling}，由 {@code GunSoundDataMixin} 在用了枪包值时补乘。
- * 别的玩家的第三人称枪声由服务端按开枪者的特化改过音量，这里只在枪包写死音量时把同一个倍率补回去。
- *
- * <p>编译用的 TACZ 里没有 {@code SoundData}，这里的描述符只写成字符串，不引用这个类。
- */
+// 和 1.1.x 的 GunSoundMixin 改的是同几个参数，只是这一版音效方法改调 SoundData 版的 playClientSound：开枪、消音开枪走 9 参，换弹、拉栓、掏枪走 5 参
+// 枪包写死音量 / 音调时传进去的值会被 SoundData.resolve* 丢掉，所以把倍率记进 TaczSoundScaling，由 GunSoundDataMixin 补乘
+// 别人的第三人称枪声服务端已按开枪者的特化改过音量，这里只在枪包写死音量时补回同一个倍率
+// 编译用的 TACZ 里没有 SoundData，描述符只写成字符串，不引用这个类
 @Mixin(value = SoundPlayManager.class)
 public abstract class GunSoundMixin120 {
 

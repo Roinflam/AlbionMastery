@@ -28,11 +28,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * 内嵌的配置库读不了配置文件时会把整份改回默认值（个别值不合规格时只改这几个），改之前只留一份
- * {@code <文件名>-1.toml.bak}，日志里一行，别处看不出来。这里盯着本模组的这份备份：开服时和每隔几秒看一次，
- * 比上次看到的新，就拿备份和现在的文件逐项比，有值被改掉的记 WARN、告诉在线的管理员；没人在线时留着，管理员进服再说。
- */
+// 内嵌的配置库读不了配置文件时会把整份改回默认值，只留一份 <文件名>-1.toml.bak，日志里一行，别处看不出来
+// 所以盯着这份备份：比上次新就逐项比，有值被改掉的记 WARN 并告诉在线管理员；没人在线时留着，管理员进服再说
 public final class FabricConfigBackups {
 
     // 配置库的备份名：-1 最新，再备份时依次挪到 -2 … -5
@@ -157,7 +154,6 @@ public final class FabricConfigBackups {
                 .withStyle(ChatFormatting.GOLD);
     }
 
-    /** 每个键的值，键是「节.键」；读不了返回 null。 */
     @Nullable
     private static Map<String, Object> read(Path toml) {
         try (Reader r = Files.newBufferedReader(toml, StandardCharsets.UTF_8)) {

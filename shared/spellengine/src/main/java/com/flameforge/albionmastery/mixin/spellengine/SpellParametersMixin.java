@@ -12,12 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * 施法时间和冷却按特化缩放，两端都走（服务端开始施法、客户端预测和读条），各读各的数据。
- *
- * <p>施法时间只注 {@code getCastTimeDetails}：{@code getCastDuration} 只给提示框用，施法流程不调它。
- * 冷却只注三个参数的那个：两个参数的委托给它，两个都注会在玩家身上乘两遍。
- */
+// 施法时间只注 getCastTimeDetails：getCastDuration 只给提示框用，施法流程不调它
+// 冷却只注三个参数的那个：两个参数的委托给它，两个都注会在玩家身上乘两遍
 @Mixin(SpellParameters.class)
 public abstract class SpellParametersMixin {
 

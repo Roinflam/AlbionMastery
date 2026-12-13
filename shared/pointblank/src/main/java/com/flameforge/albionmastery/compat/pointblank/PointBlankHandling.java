@@ -10,12 +10,7 @@ import javax.annotation.Nullable;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-/**
- * 手感类特化（换弹、掏枪、散布、射速、弹匣、后坐）的取值，各 Mixin 只管转调。
- *
- * <p>射速、后坐、弹匣三处 Point Blank 不传持枪人。射速、后坐只在客户端算，按本机玩家取；
- * 弹匣在换弹的两个入口（它们带玩家）里记下当前玩家，别处在客户端按本机玩家取，服务端取不到就不改。
- */
+// 射速、后坐、弹匣三处 Point Blank 不传持枪人：射速、后坐只在客户端算，按本机玩家取；弹匣在换弹的两个入口（带玩家）里记下当前玩家，别处在客户端按本机玩家取，服务端取不到就不改
 public final class PointBlankHandling {
 
     // 1200 发/分：它的全自动由客户端每帧判间隔，再快服务端也不限，只是手感失真
@@ -24,13 +19,12 @@ public final class PointBlankHandling {
     @Nullable
     private static Supplier<Player> localPlayer;
 
-    // 只在服务端主线程或客户端主线程上用，进出成对
+    // 按线程一份，进出成对
     private static final ThreadLocal<Holder> HOLDER = ThreadLocal.withInitial(Holder::new);
 
     private PointBlankHandling() {
     }
 
-    /** 客户端入口登记；返回的是本机玩家，不在客户端主线程上时返回 null。 */
     static void setLocalPlayer(Supplier<Player> supplier) {
         localPlayer = supplier;
     }
@@ -101,7 +95,6 @@ public final class PointBlankHandling {
         return factor == 1.0D ? original : Math.max(1, (int) Math.round(original * factor));
     }
 
-    /** 换弹入口：期间取弹匣容量按这个玩家算。 */
     public static int withHolder(@Nullable LivingEntity entity, IntSupplier body) {
         Holder holder = HOLDER.get();
         LivingEntity previous = holder.entity;
@@ -113,7 +106,6 @@ public final class PointBlankHandling {
         }
     }
 
-    /** 不带特化的原始值（分类型用的基础弹匣）。 */
     static int withoutHolder(IntSupplier body) {
         Holder holder = HOLDER.get();
         holder.suppressed++;

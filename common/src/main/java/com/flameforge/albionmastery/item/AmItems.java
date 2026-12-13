@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
 
-/** 模组自己的物品。注册由各平台做，注册好的对象登记到这里给公共代码用。 */
 public final class AmItems {
 
     private static final Map<TomeTier, Supplier<? extends Item>> TOMES = new EnumMap<>(TomeTier.class);
@@ -40,7 +39,7 @@ public final class AmItems {
         return supplier == null ? null : supplier.get();
     }
 
-    /** 提示框里显示的经验数；客户端入口换成读服务端同步过来的快照。 */
+    // 客户端换成读服务端同步过来的快照
     public static void setTomeXpView(ToLongFunction<TomeTier> view) {
         tomeXpView = view;
     }
@@ -49,11 +48,9 @@ public final class AmItems {
         return tomeXpView.applyAsLong(tier);
     }
 
-    /** 往一张战利品表里加的一个池：每次生成按概率出一本这一档的书。 */
     public record TomePool(TomeTier tier, LootPool.Builder pool) {
     }
 
-    /** 这张战利品表要加哪几档专精之书；不加返回空表。 */
     public static List<TomePool> tomePools(ResourceLocation tableId) {
         Map<TomeTier, Float> chances = MasteryConfig.tomeLoot().chancesFor(tableId);
         if (chances.isEmpty()) {

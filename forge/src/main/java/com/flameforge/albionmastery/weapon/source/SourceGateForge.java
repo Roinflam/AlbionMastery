@@ -9,10 +9,7 @@ import javax.annotation.Nullable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * 闸门的 Forge 实现。只用 {@link FMLLoader#getLoadingModList()}，Mixin 插件阶段和模组构造阶段都能用，
- * 两边看到的是同一份模组清单，判断结果一致。
- */
+// 只用 FMLLoader.getLoadingModList()，Mixin 插件阶段和模组构造阶段都能用，两边看到同一份模组清单
 public final class SourceGateForge implements SourceEnvironment {
 
     public static final SourceGateForge INSTANCE = new SourceGateForge();

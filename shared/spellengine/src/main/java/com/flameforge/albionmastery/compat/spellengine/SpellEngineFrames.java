@@ -9,19 +9,12 @@ import net.minecraft.world.entity.LivingEntity;
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 
-/**
- * 正在结算的 Spell Engine 法术伤害，一层一次 {@code target.hurt}。法术命中时别的模组跟着打出的
- * 连带伤害也以施法者为攻击者，所以只认栈顶这一层自己的伤害源、自己的目标。
- *
- * <p>不引用 Spell Engine 的类：伤害归属裁决里会问到它，没装 Spell Engine 时也不能出错。
- * 只在服务端主线程用。
- */
+// 法术命中时别的模组跟着打出的连带伤害也以施法者为攻击者，所以只认栈顶这一层自己的伤害源、自己的目标
+// 不引用 Spell Engine 的类：伤害归属裁决里会问到它，没装时也不能出错；按线程一份
 public final class SpellEngineFrames {
 
-    /**
-     * {@code source} 为 null 的是近战技能：Spell Engine 让施法者对目标走一遍原版 {@code attack}，
-     * 伤害源在里面才建出来，这一层认施法者本人对目标的「玩家攻击」。
-     */
+    // source 为 null 的是近战技能：Spell Engine 让施法者对目标走一遍原版 attack，伤害源在里面才建出来
+    // 这一层认施法者本人对目标的「玩家攻击」
     public record Frame(ServerPlayer caster, LivingEntity target, @Nullable DamageSource source, ResolvedWeapon spell) {
 
         boolean covers(DamageSource damage) {
@@ -51,9 +44,7 @@ public final class SpellEngineFrames {
         }
     }
 
-    /**
-     * 这一下是不是栈顶那次法术伤害本身。{@code victim} 为 null 时（只按伤害源问的裁决）只比伤害源和攻击者。
-     */
+    // victim 为 null 时（只按伤害源问的裁决）只比伤害源和攻击者
     @Nullable
     public static Frame match(DamageSource source, @Nullable LivingEntity victim, ServerPlayer attacker) {
         Frame top = STACK.get().peek();

@@ -16,23 +16,13 @@ import java.util.Map;
 import java.util.Set;
 import com.flameforge.albionmastery.weapon.compat.WeaponOverrides;
 
-/**
- * 客户端武器注册表。
- *
- * <p>把各个 {@link IWeaponProvider} 收集到的武器整理成「来源 -&gt; 类型 -&gt; 武器」的三层结构，
- * 供专精界面直接使用。
- *
- * <p>构建时机：每次打开专精界面时重建一次。整个过程只是遍历几百个索引项，开销可以忽略，
- * 好处是玩家中途 {@code /tacz reload} 换了枪包也能立刻反映出来。
- */
+// 每次打开专精界面时重建，只是遍历几百个索引项；玩家中途 /tacz reload 换了枪包也能立刻反映。
 public final class ClientWeaponRegistry {
 
-    /** 武器类型的展示顺序，按「从轻到重」排，界面上看着有规律。 */
     private static final List<String> TYPE_ORDER = List.of(
             "pistol", "smg", "rifle", "shotgun", "sniper", "mg", "rpg", "melee",
             "head", "chest", "legs", "feet");
 
-    /** 已注册的来源。后续接入拔刀剑时在这里追加即可。 */
     private static final List<IWeaponProvider> PROVIDERS = new ArrayList<>();
 
     static {
@@ -42,35 +32,21 @@ public final class ClientWeaponRegistry {
         }
     }
 
-    /** 上一次构建出来的来源列表。 */
     private static List<WeaponSource> sources = List.of();
 
-    /** 武器键 -> 武器条目。 */
     private static Map<String, WeaponEntry> weaponByKey = Map.of();
 
-    /** 类型键 -> 显示名称。 */
     private static Map<String, Component> typeNames = Map.of();
 
-    /** 清单是不是该重建了。 */
     private static boolean dirty = true;
 
     private ClientWeaponRegistry() {
     }
 
-    /**
-     * 追加一个武器来源。
-     *
-     * @param provider 来源实现
-     */
     public static void registerProvider(IWeaponProvider provider) {
         PROVIDERS.add(provider);
     }
 
-    /**
-     * 重新构建注册表。
-     *
-     * @return 构建出来的来源列表（来源 -&gt; 类型 -&gt; 武器，三层都已排序）
-     */
     public static List<WeaponSource> rebuild() {
         dirty = false;
         List<WeaponEntry> collected = new ArrayList<>();
@@ -82,7 +58,6 @@ public final class ClientWeaponRegistry {
             }
             providerById.put(provider.providerId(), provider);
             if (!WeaponKeys.isKnownProvider(provider.providerId())) {
-                // 没登记的来源在配置里没有自己的倍率键，服主调不到它
                 AmMod.LOGGER.warn("[albionmastery] 武器来源「{}」没有登记进 WeaponKeys.ALL_PROVIDERS，"
                         + "配置里不会有它的专精伤害倍率那一行", provider.providerId());
             }
@@ -130,7 +105,6 @@ public final class ClientWeaponRegistry {
             group.weapons().add(entry);
         }
 
-        // 类型内部：先按来源给的排序值，再按显示名，保证顺序稳定
         Comparator<WeaponEntry> weaponOrder = Comparator
                 .comparingInt(WeaponEntry::sort)
                 .thenComparing((WeaponEntry entry) -> entry.displayName().getString())
@@ -162,19 +136,11 @@ public final class ClientWeaponRegistry {
         return sources;
     }
 
-    /**
-     * @return 上一次构建出来的来源列表
-     */
     public static List<WeaponSource> sources() {
         return sources;
     }
 
-    /**
-     * 确保注册表已经构建过。
-     *
-     * <p>升级提示需要武器名与图标，但玩家可能一次都没打开过专精界面，
-     * 那时注册表还是空的。这里在第一次用到时补建一次。
-     */
+    // 升级提示要武器名和图标，玩家可能一次都没开过专精界面，那时注册表还是空的，第一次用到时补建
     public static void ensureBuilt() {
         if (dirty || sources.isEmpty() || anyProviderStale()) {
             rebuild();
@@ -190,47 +156,23 @@ public final class ClientWeaponRegistry {
         return false;
     }
 
-    /**
-     * 已经构建好的来源列表，没建过或者标记过期时先建一次。
-     *
-     * <p>专精界面每次打开都要这份清单。以前是每次打开都从头重扫一遍整个物品注册表
-     * （大型整合包里一两万件物品、四个来源各扫一遍），开界面那一下要卡十几毫秒；
-     * 现在只在真的可能变了的时候重建：换存档、收到服务端全量同步、数据包 / 标签重载。
-     *
-     * @return 来源列表
-     */
+    // 只在可能变了时重建，不在每次开界面时重扫：物品注册表上万件，重扫要卡十几毫秒。
+    // 可能变的时机：换存档、收到服务端全量同步、数据包 / 标签重载。
     public static List<WeaponSource> builtSources() {
         ensureBuilt();
         return sources;
     }
 
-    /**
-     * 标记清单过期，下次用到时重建。
-     *
-     * <p>什么时候该叫：进出存档、收到服务端的全量同步（服主可能改了配置）、
-     * 标签或数据包重载（武器判定读标签）、枪包重载。
-     */
+    // 该叫的时机：进出存档、收到服务端全量同步（配置可能变了）、标签 / 数据包重载（武器判定读标签）、枪包重载
     public static void invalidate() {
         dirty = true;
     }
 
-    /**
-     * 按武器键查询武器条目。
-     *
-     * @param key 武器键
-     * @return 武器条目；未收录时返回 null
-     */
     @Nullable
     public static WeaponEntry weaponByKey(@Nullable String key) {
         return key == null ? null : weaponByKey.get(key);
     }
 
-    /**
-     * 按类型键取回类型分组。
-     *
-     * @param typeKey 类型键
-     * @return 类型分组；未收录时返回 null
-     */
     @Nullable
     public static WeaponTypeGroup typeGroup(String typeKey) {
         for (WeaponSource source : sources) {
@@ -243,12 +185,6 @@ public final class ClientWeaponRegistry {
         return null;
     }
 
-    /**
-     * 按总体键取回来源。
-     *
-     * @param overallKey 总体键
-     * @return 来源；未收录时返回 null
-     */
     @Nullable
     public static WeaponSource source(String overallKey) {
         for (WeaponSource source : sources) {
@@ -259,23 +195,11 @@ public final class ClientWeaponRegistry {
         return null;
     }
 
-    /**
-     * 查询类型的显示名称。
-     *
-     * @param typeKey 类型键
-     * @return 显示名称；未收录时回落到类型标识本身
-     */
     public static Component typeName(String typeKey) {
         Component name = typeNames.get(typeKey);
         return name == null ? Component.literal(WeaponKeys.typeOf(typeKey)) : name;
     }
 
-    /**
-     * 查询来源的显示名称。
-     *
-     * @param overallKey 总体键
-     * @return 显示名称
-     */
     public static Component sourceName(String overallKey) {
         for (WeaponSource source : sources) {
             if (source.overallKey().equals(overallKey)) {

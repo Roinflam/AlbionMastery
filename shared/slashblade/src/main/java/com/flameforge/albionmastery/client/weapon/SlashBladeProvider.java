@@ -26,30 +26,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * 拔刀剑来源。
- *
- * <p>刀的清单来自 {@code SlashBlade.getSlashBladeDefinitionRegistry(Level)} —— 一个数据包注册表，
- * 装了几个附属包就能读到几个包的刀，不需要任何手写配置。
- *
- * <p><b>类型层用命名空间</b>，也就是「这把刀是哪个附属包出的」。拔刀剑的定义文件里没有通用的
- * 分类字段：{@code creativeGroup} 实测八成的刀都没填，{@code sword_type} 是状态（附魔/封印）
- * 而不是分类。命名空间是唯一 100% 覆盖且对玩家有意义的维度。
- *
- * <p><b>形态刀</b>：有的附属包让一把刀切形态（绮梦真我的初汐切成「拂晓故世」之类），做法是直接改刀的
- * 翻译键，于是 {@code getBladeId} 解析出来的是一个定义表里没有的 ID。专精照这个 ID 记（双端一致），
- * 可树上没有它的节点：手拿形态刀按 B 找不到节点，等级也没处看。所以除了定义表，
- * 玩家身上带着的刀、专精记录里有的刀也一起列进来。
- *
- * <p>注意：本类直接引用了拔刀剑的类型，只有在 {@link WeaponResolver#isSlashBladeLoaded()}
- * 为真时才允许被加载与调用。
- */
+// 类型层用命名空间（哪个附属包出的刀）：定义文件里没有通用的分类字段，creativeGroup 八成的刀没填，sword_type 是状态不是分类
+// 形态刀：有的附属包让一把刀切形态（直接改翻译键），getBladeId 解析出的 ID 定义表里没有，专精照它记，树上却没节点；所以定义表之外，玩家身上带的刀、专精记录里有的刀也列进来
+// 本类直接引用拔刀剑的类型，只有 WeaponResolver.isSlashBladeLoaded() 为真时才能加载和调用
 public final class SlashBladeProvider implements IWeaponProvider {
 
-    /** 单例。 */
     public static final SlashBladeProvider INSTANCE = new SlashBladeProvider();
 
-    /** 上次收集时列进去的全部武器键，用来判断有没有新冒出来的形态刀。 */
     private Set<String> listedKeys = Set.of();
 
     private SlashBladeProvider() {
@@ -176,15 +159,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
         return false;
     }
 
-    /**
-     * 定义表以外、但该在树上出现的刀：玩家身上带着的，以及专精记录里有的。
-     *
-     * <p>身上带着的直接拿那件物品当图标；只在记录里的，借同一附属包里名字最接近的那把定义刀，
-     * 把翻译键改成形态刀的，名字和刀模就都对了（形态刀和本体共用一个物品类）。
-     *
-     * @param registry 拔刀剑定义表
-     * @return 刀 ID -&gt; 图标，按发现顺序
-     */
+    // 身上带着的直接拿那件物品当图标；只在记录里的借定义刀的图标（见 borrowIcon）
     private Map<ResourceLocation, ItemStack> extraBlades(Registry<SlashBladeDefinition> registry) {
         Map<ResourceLocation, ItemStack> found = new LinkedHashMap<>();
         LocalPlayer player = Minecraft.getInstance().player;
@@ -222,14 +197,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
         }
     }
 
-    /**
-     * 给只在记录里出现的形态刀找个图标：按下划线从后往前截，找同包里最长的那把定义刀
-     * （{@code clear_dream_samsara} → {@code clear_dream}），换上形态刀的翻译键。
-     *
-     * @param registry 拔刀剑定义表
-     * @param id       形态刀 ID
-     * @return 图标；找不到本体时为空
-     */
+    // 按下划线从后往前截，找同包里最长的那把定义刀（clear_dream_samsara → clear_dream），换上形态刀的翻译键，名字和刀模就都对了；形态刀和本体共用一个物品类
     private static ItemStack borrowIcon(Registry<SlashBladeDefinition> registry, ResourceLocation id) {
         String path = id.getPath();
         for (int cut = path.lastIndexOf('_'); cut > 0; cut = path.lastIndexOf('_', cut - 1)) {
@@ -247,21 +215,17 @@ public final class SlashBladeProvider implements IWeaponProvider {
         return ItemStack.EMPTY;
     }
 
-    /**
-     * 刀 ID 反推翻译键，和拔刀剑 {@code parseBladeID} 互逆：{@code ns:path} ↔ {@code item.ns.path}。
-     */
+    // 和拔刀剑的 parseBladeID 互逆：ns:path ↔ item.ns.path
     private static String translationKeyOf(ResourceLocation id) {
         return "item." + id.getNamespace() + "." + id.getPath();
     }
 
     @Override
     public Component typeName(String type) {
-        // 1) 允许用本模组的语言文件覆盖某个附属包的显示名
         String overrideKey = "albionmastery.type." + providerId() + "." + type;
         if (I18n.exists(overrideKey)) {
             return Component.translatable(overrideKey);
         }
-        // 2) 命名空间基本都对应一个已安装的模组，直接用模组名
         Optional<String> modName = Platform.get().modDisplayName(type);
         if (modName.isPresent() && !modName.get().isBlank()) {
             return Component.literal(modName.get());
@@ -269,15 +233,7 @@ public final class SlashBladeProvider implements IWeaponProvider {
         return Component.literal(type);
     }
 
-    /**
-     * 构造节点图标。
-     *
-     * <p>{@code SlashBladeDefinition.getBlade()} 直接给出一把配置好的成品刀，
-     * 比 TACZ 那边还省事，不用自己拼 NBT。
-     *
-     * @param definition 刀的定义
-     * @return 物品堆，失败时返回 {@link ItemStack#EMPTY}
-     */
+    // SlashBladeDefinition.getBlade() 直接给出配置好的成品刀，不用自己拼 NBT
     private static ItemStack createIcon(SlashBladeDefinition definition) {
         try {
             ItemStack stack = definition.getBlade();
@@ -288,13 +244,6 @@ public final class SlashBladeProvider implements IWeaponProvider {
         }
     }
 
-    /**
-     * 解析显示名称。
-     *
-     * @param icon       图标物品堆
-     * @param definition 刀的定义
-     * @return 显示名称
-     */
     private static Component resolveDisplayName(ItemStack icon, SlashBladeDefinition definition) {
         if (!icon.isEmpty()) {
             return icon.getHoverName();

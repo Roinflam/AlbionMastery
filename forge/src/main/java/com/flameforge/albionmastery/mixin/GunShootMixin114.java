@@ -10,11 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Slice;
 
-/**
- * TACZ 1.1.4 的散布和弹速。这一版 {@code shootOnce} 按字符串键从配件缓存取属性：
- * 先取 {@code "inaccuracy"} 算腰射散布（第一个 {@code Math.max(FF)F}），开镜时再取 {@code "aim_inaccuracy"}
- * 覆盖掉（第二个），之后 {@code "ammo_speed"} 取弹速。
- */
+// 1.1.4 的 shootOnce 按字符串键从配件缓存取属性：先取 inaccuracy 算腰射散布（第一个 Math.max(FF)F），开镜时再取 aim_inaccuracy 覆盖掉（第二个），之后 ammo_speed 取弹速
 @Mixin(value = ModernKineticGunScriptAPI.class, remap = false)
 public abstract class GunShootMixin114 {
 

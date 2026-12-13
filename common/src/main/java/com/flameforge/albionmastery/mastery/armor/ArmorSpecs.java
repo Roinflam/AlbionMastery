@@ -19,12 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 身上穿着的防具合起来生效的特化。
- *
- * <p>特化按部位各配各的；穿着的几件里同系的只算一个（突破过的优先，再比等级），
- * 所以全身同时生效的最多是四个系各一个，和一件武器的四个槽一样多。
- */
+// 穿着的几件里同系的只算一个（突破过的优先，再比等级），全身最多四个系各一个，和一件武器的四个槽一样多
 public final class ArmorSpecs {
 
     private static final Map<UUID, Cached> SERVER_CACHE = new ConcurrentHashMap<>();
@@ -100,7 +95,6 @@ public final class ArmorSpecs {
         return result == null ? SpecializationValues.NEUTRAL : result;
     }
 
-    /** 四个部位都穿着防具、而且来自同一个模组。 */
     public static boolean fullSetOfOneMod(Player player) {
         String namespace = null;
         for (EquipmentSlot slot : ArmorSupport.SLOTS) {
@@ -118,7 +112,6 @@ public final class ArmorSpecs {
         return true;
     }
 
-    /** 这件防具属性加成的最终比例：专精等级加成 × 特化的基础加成倍率（× 套装共鸣）。 */
     public static double bonusRatio(Player player, @Nullable MasteryData data, MasteryConfig.Snapshot snapshot,
                                     ResolvedWeapon piece, SpecializationValues body) {
         if (data == null) {

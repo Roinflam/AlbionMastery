@@ -13,35 +13,18 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/**
- * 网络包登记表和发包入口。通道、版本握手由平台实现管，各平台照 {@link #PACKETS} 登记。
- *
- * <p>数据流基本是单向的：服务端为唯一权威，客户端只接收专精数据用于界面显示。
- * C2S 包只有三种：切换特化（只带一个特化键，解锁条件与冷却全部由服务端重新校验）、
- * 要排行榜、要某个人的专精数据（后两种服务端会限流）。客户端说什么都不作数。
- */
+// 服务端为唯一权威，客户端只接收专精数据用于界面显示；C2S 包里客户端说什么都不作数，服务端全部重新校验，
+// 要排行榜和要他人专精数据的还会限流。通道和版本握手由平台实现管，各平台照 PACKETS 登记。
 public final class NetworkHandler {
 
-    /**
-     * 协议版本，客户端与服务端不一致时拒绝连接。
-     *
-     * <p>版本 4 的配置快照增加法术范围保护开关，且升级经验曲线翻倍。
-     * 版本 5 排行榜请求 / 回包加了搜索字段，新增罗盘管理操作包。
-     * 版本 10 配置快照末尾加了每级段位经验，新增段位晋升包，排行榜排序多了段位。
-     * 版本 11 特化改成 4 槽 + 分级：配置快照换成新的养成规则并加单件武器倍率，全量同步加特化等级 / 突破 / 退点冷却，
-     * 新增升级 / 突破 / 重置请求，选特化的槽位放到 1～4。
-     * 版本 12 接入铁枪（Iron's Arms 'n Artifice）：特化数值表末尾追加弹射、追踪、人物反冲、满膛首发、
-     * 弹射后命中、改装件附带伤害六项，旧端读同步包会错位。
-     * 版本 13 新增 Spell Engine、简易刀剑、卓越前线、Point Blank 四个来源的特化，特化数值表末尾追加技能伤害、技能冷却两项。
-     * 版本 14 新增防具来源的特化，特化数值表末尾追加防具的十四项。
-     * 版本 15 配置快照末尾加分阶段等级上限和专精之书经验，全量同步末尾加已解锁的阶段数。
-     * 两端必须一起更新，避免旧客户端误读数据包或显示错误等级。
-     */
+    // 协议版本，客户端与服务端不一致时拒绝连接；两端必须一起更新，旧客户端会误读数据包或显示错误等级。
+    // 配置快照、特化数值表、全量同步的字段只能在末尾追加（旧端读同步包会错位），每追加一次就升一版。
+    // 版本 12 起特化数值表末尾依次追加了铁枪六项、技能伤害 / 冷却两项、防具十四项。
     public static final String PROTOCOL_VERSION = "15";
 
     public static final ResourceLocation CHANNEL_ID = AMIds.of("main");
 
-    // id 就是线上的包编号：新包一律追加在末尾，前面的顺序不动
+    // id 就是包编号：新包一律追加在末尾，前面的顺序不动
     public static final List<PacketDef<?>> PACKETS = List.of(
             toClient(0, S2CSyncMasteryPacket.class, S2CSyncMasteryPacket::encode,
                     S2CSyncMasteryPacket::decode, S2CSyncMasteryPacket::handle),
@@ -49,7 +32,6 @@ public final class NetworkHandler {
                     S2CUpdateMasteryPacket::decode, S2CUpdateMasteryPacket::handle),
             toServer(2, C2SSelectSpecializationPacket.class, C2SSelectSpecializationPacket::encode,
                     C2SSelectSpecializationPacket::decode, C2SSelectSpecializationPacket::handle),
-            // 排行榜：两问两答，外加一条前三易主的通知
             toServer(3, C2SRequestLeaderboardPacket.class, C2SRequestLeaderboardPacket::encode,
                     C2SRequestLeaderboardPacket::decode, C2SRequestLeaderboardPacket::handle),
             toClient(4, S2CLeaderboardPacket.class, S2CLeaderboardPacket::encode,
@@ -60,13 +42,10 @@ public final class NetworkHandler {
                     S2CPlayerMasteryPacket::decode, S2CPlayerMasteryPacket::handle),
             toClient(7, S2CRankChangePacket.class, S2CRankChangePacket::encode,
                     S2CRankChangePacket::decode, S2CRankChangePacket::handle),
-            // 罗盘里的管理按钮
             toServer(8, C2SAdminActionPacket.class, C2SAdminActionPacket::encode,
                     C2SAdminActionPacket::decode, C2SAdminActionPacket::handle),
-            // 段位晋升动画
             toClient(9, S2CMasteryRankUpPacket.class, S2CMasteryRankUpPacket::encode,
                     S2CMasteryRankUpPacket::decode, S2CMasteryRankUpPacket::handle),
-            // 特化升级 / 突破 / 重置
             toServer(10, C2SSpecProgressPacket.class, C2SSpecProgressPacket::encode,
                     C2SSpecProgressPacket::decode, C2SSpecProgressPacket::handle)
     );
@@ -85,9 +64,7 @@ public final class NetworkHandler {
     private NetworkHandler() {
     }
 
-    /**
-     * 在模组构造阶段调用。平台实现第一次取用时建通道、照登记表登记，Forge 要求这一步在构造阶段做完。
-     */
+    // Forge 要求通道在构造阶段建好；平台实现第一次取用时建通道、照登记表登记。
     public static void register() {
         AmNet.get();
     }
@@ -100,21 +77,10 @@ public final class NetworkHandler {
         return def;
     }
 
-    /**
-     * 向服务端发包，只能在客户端调用。
-     *
-     * @param message 网络包
-     */
     public static void sendToServer(Object message) {
         AmNet.get().sendToServer(message);
     }
 
-    /**
-     * 向指定玩家发包。
-     *
-     * @param player  目标玩家
-     * @param message 网络包
-     */
     public static void sendTo(ServerPlayer player, Object message) {
         AmNet.get().sendTo(player, message);
     }

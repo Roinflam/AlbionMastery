@@ -37,31 +37,21 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
-/**
- * 拔刀剑的战斗逻辑，只收原版类型。拔刀剑的事件两个平台不是一套类型，订阅在各平台的薄入口里。
- *
- * <p>伤害一律在命中时一处算全，不走挥砍事件：召唤剑、Drive、审判斩和连段里直接判定的几招都不发挥砍事件。
- * 召唤剑吃「幻影剑」；Drive、审判斩吃「刀身」和「SA」；挥砍和斩击特效吃「刀身」，拔刀技时间窗里再吃「SA」。
- */
+// 只收原版类型，拔刀剑的事件两个平台不是一套类型，订阅在各平台的薄入口里
+// 伤害一律在命中时一处算全，不走挥砍事件：召唤剑、Drive、审判斩和连段里直接判定的几招都不发挥砍事件
 public final class SlashBladeCombat {
 
-    /** 拔刀剑把「这一下怎么击退」存在目标身上的键。 */
     private static final String KNOCKBACK_FACTOR = "knockback_factor";
 
     private static final String TAG_SLASH_ART = "albionmastery_slash_art";
 
-    /** 拔刀技开始后多少 tick 内的斩击算作拔刀技的一部分。 */
     private static final int SLASH_ART_WINDOW_TICKS = 30;
 
-    /** 玩家 -&gt; 最近一次放拔刀技的世界 tick。只在服务端主线程读写。 */
     private static final Map<UUID, Long> SLASH_ART_TICKS = new ConcurrentHashMap<>();
 
     private SlashBladeCombat() {
     }
 
-    /**
-     * @return 要写回的伤害；不归拔刀剑管时原样返回
-     */
     public static float onBladeHurt(LivingEntity target, DamageSource source, float amount) {
         if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
             return amount;
@@ -111,9 +101,8 @@ public final class SlashBladeCombat {
         if (Math.abs(multiplier - 1.0D) > 1.0E-6D) {
             result = (float) (amount * multiplier);
         }
-        // 拔刀剑的击退不走原版那套：出手前先把「这一下怎么击退」写进目标身上，它自己的击退监听读这个值，
-        // 多数招式写的是「不击退」并直接取消击退事件，挂在后面的监听根本收不到。
-        // 所以有这个值就直接缩放它（不击退的招式缩放了还是不击退，这是拔刀剑连段的设计），没有才走通用那套
+        // 拔刀剑的击退不走原版那套：出手前把「这一下怎么击退」写进目标身上，它自己的监听读这个值，多数招式写的是「不击退」并直接取消击退事件，挂在后面的监听收不到
+        // 所以有这个值就直接缩放它（不击退的招式缩放了还是不击退，这是连段的设计），没有才走通用那套
         CompoundTag persistent = SlashBladeStates.persistentData(target);
         if (persistent.contains(KNOCKBACK_FACTOR)) {
             if (spec.knockback() != 1.0D) {
@@ -126,7 +115,6 @@ public final class SlashBladeCombat {
         return result;
     }
 
-    /** 拔刀技时间窗里生成的召唤剑打上「拔刀技」标记。 */
     public static void onSummonedSwordSpawn(Entity entity, Level level, boolean loadedFromDisk) {
         if (level.isClientSide() || loadedFromDisk
                 || !(entity instanceof EntityAbstractSummonedSword sword)
@@ -138,10 +126,7 @@ public final class SlashBladeCombat {
         }
     }
 
-    /**
-     * 记下玩家放了拔刀技。拔刀技由好几段斩击组成，事件本身分不出「普通连段还是拔刀技」，
-     * 所以发动时打个时间戳，之后一小段时间里的斩击都按拔刀技算。
-     */
+    // 拔刀技由好几段斩击组成，事件本身分不出「普通连段还是拔刀技」，所以发动时打个时间戳，之后一小段时间里的斩击都按拔刀技算
     public static void recordSlashArt(boolean canceled, @Nullable LivingEntity entity,
                                       @Nullable SlashArts.ArtsType type, @Nullable ResourceLocation combo) {
         if (canceled || !(entity instanceof ServerPlayer player)) {
@@ -168,12 +153,7 @@ public final class SlashBladeCombat {
         return true;
     }
 
-    /**
-     * 按特化倍率缩放这次加到刀上的刀魂数，带小数时按概率取整，长期平均正好是倍率。
-     *
-     * @param player 击杀者；刀魂事件只带刀，由平台入口找出来
-     * @return 要写回的刀魂数；不用改时原样返回
-     */
+    // 带小数时按概率取整，长期平均正好是倍率
     public static int scaleProudSoul(@Nullable ServerPlayer player, ItemStack blade, int count) {
         if (player == null || player.getMainHandItem() != blade || count <= 0) {
             return count;

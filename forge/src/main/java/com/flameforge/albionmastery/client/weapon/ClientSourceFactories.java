@@ -10,9 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/**
- * 各来源客户端清单的工厂，登记处只引用方法，专用服上不会加载到客户端的类。
- */
+// 登记处只引用工厂方法，专用服不会加载到客户端的类
 public final class ClientSourceFactories {
 
     private ClientSourceFactories() {

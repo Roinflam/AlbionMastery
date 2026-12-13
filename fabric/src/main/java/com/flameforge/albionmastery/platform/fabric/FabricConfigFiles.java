@@ -10,11 +10,9 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * 第一次起服时 COMMON 配置文件还不存在：配置库登记时先补出一份默认文件，加载回调里特化数值迁移又写一次，
- * 文件监视线程看到改动去读、去改正，和主线程随后那次保存在 Windows 上撞成「文件被另一进程占用」，登记直接抛出、起服失败。
- * 登记之前自己按规格写好一份（带当前的特化数值版本号），配置库读到的就是一份正确的文件，和第二次起服一样。
- */
+// 第一次起服时 COMMON 文件还不存在：配置库登记时补出默认文件，加载回调里特化数值迁移又写一次，
+// 文件监视线程去读、去改正，和主线程随后的保存在 Windows 上撞成「文件被另一进程占用」，登记抛出、起服失败
+// 所以登记之前自己按规格写好一份（带当前的特化数值版本号），和第二次起服一样
 public final class FabricConfigFiles {
 
     private FabricConfigFiles() {

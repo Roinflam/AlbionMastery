@@ -12,30 +12,19 @@ import net.minecraftforge.common.util.LazyOptional;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/**
- * 玩家专精数据的 Capability 定义。
- *
- * <p>数据挂在 Player 实体上，跟随存档持久化；死亡重生时由
- * {@code PlayerEvent.Clone} 负责继承。
- */
+// 死亡重生时数据靠 PlayerEvent.Clone 继承
 public final class MasteryCapability {
 
-    /** Capability 实例，由 {@code RegisterCapabilitiesEvent} 注册后可用。 */
     public static final Capability<MasteryData> MASTERY = CapabilityManager.get(new CapabilityToken<>() {
     });
 
     private MasteryCapability() {
     }
 
-    /**
-     * 挂载到玩家实体上的 Capability 提供者。
-     */
     public static class Provider implements ICapabilitySerializable<CompoundTag> {
 
-        /** 实际的数据对象。 */
         private final MasteryData data = new MasteryData();
 
-        /** 惰性包装，避免每次查询都新建对象。 */
         private final LazyOptional<MasteryData> optional = LazyOptional.of(() -> this.data);
 
         @Nonnull
@@ -54,9 +43,7 @@ public final class MasteryCapability {
             this.data.deserializeNBT(nbt);
         }
 
-        /**
-         * 使 LazyOptional 失效，实体被移除时调用，防止持有过期引用。
-         */
+        // 实体被移除时要调，否则别处抓着的 LazyOptional 还指着旧数据
         public void invalidate() {
             this.optional.invalidate();
         }

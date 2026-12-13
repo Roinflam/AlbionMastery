@@ -7,24 +7,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.damagesource.DamageSource;
 import javax.annotation.Nullable;
 
-/**
- * 击杀奖励的事件侧入口。
- *
- * <p>击杀专精经验按被杀生物<b>实际掉落的经验值</b>来给，打一只鸡和打一只凋灵不该给一样多。
- *
- * <p>这里读到的值<b>不保证</b>是最终值——{@code LOWEST} 只是个优先级桶，同桶内按注册顺序执行，
- * 别的模组也用 LOWEST 时谁先谁后是不确定的。所以这里只把结果暂存下来，
- * 交给 {@code ForgeEventFactoryMixin} 用真正的最终值覆盖；
- * Mixin 万一没生效，暂存项会在 tick 末尾被兜底发放。详见 {@link MasteryExperienceHook}。
- */
+// 读到的经验值不保证是最终值：LOWEST 只是优先级桶，同桶内别的模组也用 LOWEST 时先后不确定。
+// 所以只暂存，交给 ForgeEventFactoryMixin 用最终值覆盖；Mixin 没生效时暂存项在 tick 末尾兜底发放，见 MasteryExperienceHook
 public final class KillRewardHandler {
 
     private KillRewardHandler() {
     }
 
-    /**
-     * 生物掉落经验时暂存一次击杀奖励。
-     */
     public static void onExperienceDrop(LivingEntity entity, @Nullable Player attacker, int originalExperience, int droppedExperience) {
         if (!MasteryExperienceHook.isEligibleKill(entity, attacker)
                 || !(attacker instanceof ServerPlayer player)) {
@@ -39,12 +28,8 @@ public final class KillRewardHandler {
                 Math.max(0, originalExperience), dropped);
     }
 
-    /**
-     * 自定义 NPC 被玩家杀死：按它编辑页里设的掉落经验给专精经验。
-     *
-     * <p>NPC 大多不掉原版经验，掉落经验那条路不会触发，所以单独挂死亡事件。
-     * 谁算击杀者和别处一样看伤害源的 {@code getEntity()}，子弹、法术都能追到玩家。
-     */
+    // NPC 大多不掉原版经验，掉落经验那条路不触发，所以单独挂死亡事件；
+    // 击杀者和别处一样看伤害源的 getEntity()，子弹、法术都追得到玩家
     public static void onNpcDeath(LivingEntity entity, DamageSource source) {
         if (!MasteryExperienceHook.isCustomNpc(entity)) {
             return;

@@ -49,7 +49,6 @@ class LevelCapTest {
         assertEquals(40, on.levelCap(1));
         assertEquals(100, on.levelCap(2));
         assertEquals(100, on.levelCap(9));
-        // 阶段写得比等级上限还高时以等级上限为准
         assertEquals(100, snapshot(true, 500).levelCap(0));
         assertEquals(100, snapshot(false, 20, 40).levelCap(0));
     }

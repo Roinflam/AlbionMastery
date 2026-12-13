@@ -11,14 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 铁魔法 3.15 之前没有冷却事件，冷却特化和补放跳冷却改在 {@code MagicManager.addCooldown} 里做。
- *
- * <p>只在旧版档放行（见 {@code IronsRules}），新版走 {@code SpellCooldownHandler}，两条路同时开会乘两次。
- * 改的是 getEffectiveSpellCooldown 的返回值而不是 PlayerCooldowns.addCooldown 的参数：
- * 旧版随后发给客户端的同步包用的也是这个局部变量，只改参数的话客户端冷却条对不上。
- * 补放跳冷却在方法开头整个取消，连同步包一起不发。
- */
+// 铁魔法 3.15 之前没有冷却事件，所以冷却特化和补放跳冷却改在 MagicManager.addCooldown 里做；只在旧版档放行，新版走 SpellCooldownHandler，两条路同时开会乘两次
+// 改 getEffectiveSpellCooldown 的返回值而不是 PlayerCooldowns.addCooldown 的参数：旧版随后发给客户端的同步包用的也是这个局部变量，只改参数客户端冷却条对不上；补放跳冷却在方法开头整个取消，同步包一起不发
 @Mixin(value = MagicManager.class, remap = false)
 public abstract class LegacySpellCooldownMixin {
 

@@ -26,7 +26,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/** 碰 Spell Engine 类的部分，只在闸门判定启用之后才会被调到。 */
+// 只在闸门判定启用之后才会被调到
 public final class SpellEngineSupport {
 
     private static final String SPELL_POWER = "spell_power";
@@ -64,10 +64,8 @@ public final class SpellEngineSupport {
         return ofSpell(idOf(holder, level), holder.value());
     }
 
-    /**
-     * 学派 → 类型。魔法学派按学派 id 分；物理学派（近战、双持、防御、生命几个都用原版近战伤害）并成近战技能，
-     * 弓箭的并成远程技能。别的模组加的魔法学派带上命名空间，冒号换成点号（冒号在武器键里另有用处）。
-     */
+    // 物理学派（近战、双持、防御、生命几个都用原版近战伤害）并成近战技能，弓箭的并成远程技能
+    // 别的模组加的魔法学派带上命名空间，冒号换成点号（冒号在武器键里另有用处）
     public static String typeOf(@Nullable SpellSchool school) {
         if (school == null || school.id == null) {
             return WeaponKeys.TYPE_UNKNOWN;
@@ -82,7 +80,7 @@ public final class SpellEngineSupport {
         return SPELL_POWER.equals(id.getNamespace()) ? id.getPath() : id.getNamespace() + "." + id.getPath();
     }
 
-    /** 进专精树、拿击杀经验的只有主动法术；被动和修饰类不是玩家放出来的。 */
+    // 被动和修饰类不是玩家放出来的，不进专精树
     static boolean listed(Spell spell) {
         return spell.type == Spell.Type.ACTIVE;
     }

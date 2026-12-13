@@ -14,173 +14,91 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 单个玩家的全部专精数据。
- *
- * <p>三张带等级的表，对应专精树上三个有等级的层：
- * <ul>
- *     <li>{@code overalls}：来源 ID -&gt; 总体专精（例如「TACZ 全部枪械」）</li>
- *     <li>{@code types}：类型键 -&gt; 武器类型专精（步枪 / 狙击 / 近战 ……）</li>
- *     <li>{@code weapons}：武器键 -&gt; 单件武器专精</li>
- * </ul>
- *
- * <p>另外维护 {@code typeLevelSum} 缓存，记录每个类型下所有武器的等级之和。
- * 「同类型其它武器每级 +0.1%」这条加成需要遍历整个类型求和，放在伤害事件里现算太浪费，
- * 用增量维护的缓存把它降成 O(1)。每个武器条目会记住自己的类型键，
- * 读档后不依赖任何外部查询就能重建这份缓存。
- */
+// typeLevelSum 增量维护类型内的等级之和：「同类型其它武器每级 +0.1%」放在伤害事件里现算太浪费
+// 每个武器条目记着自己的类型键，读档后不依赖外部查询就能重建这份缓存
 public class MasteryData {
 
-    /** 武器键 -> 条目。 */
     private final Map<String, WeaponRecord> weapons = new HashMap<>();
 
-    /** 类型键 -> 条目。 */
     private final Map<String, Entry> types = new HashMap<>();
 
-    /** 来源 ID -> 条目。 */
     private final Map<String, Entry> overalls = new HashMap<>();
 
-    /** 类型键 -> 该类型下所有武器等级之和（增量维护，不参与序列化）。 */
     private final Map<String, Integer> typeLevelSum = new HashMap<>();
-    /** 类型键 -> 已选特化的完整键。没选过的类型不在表里，按制式处理。 */
+    // 没选过的类型不在表里，按制式处理
     private final Map<String, String> specializations = new HashMap<>();
 
-    /** 全部武器等级之和（增量维护，不参与序列化）。段位按它现算，热路径上不再遍历武器表。 */
+    // 段位按它现算，热路径上不再遍历武器表
     private long totalWeaponLevels;
 
-    /** 类型键 -> 该类型下满级武器的数量（增量维护，不参与序列化）。 */
     private final Map<String, Integer> typeMaxedCount = new HashMap<>();
 
-    /**
-     * 特化键 -> 普通版等级（Lv1 起）。普通版按来源共用，特化键里本来就带着来源，不用再分一层。
-     * 0 级的不在表里。
-     */
+    // 普通版按来源共用，特化键里本来就带着来源，不用再分一层
     private final Map<String, Integer> specLevels = new HashMap<>();
 
-    /** 类型键 -> （特化键 -> 突破等级 ★1 起）。突破按类型分开。0 级的不在表里。 */
     private final Map<String, Map<String, Integer>> breakthroughs = new HashMap<>();
 
-    /** 当前的特化存档版本。0 = 改版前（只有两个槽、没有等级）的存档，登录时迁移一次。 */
+    // 0 = 改版前（只有两个槽、没有等级）的存档，登录时迁移一次
     public static final int SPEC_DATA_VERSION = 1;
 
-    /** 这份存档的特化版本，见 {@link #SPEC_DATA_VERSION}。 */
     private int specDataVersion;
 
-    /**
-     * 点数池 -> 上次重置的时刻（毫秒，系统时间）。改装点按来源一池（键是来源 ID），突破点按类型一池（键是类型键）。
-     * 冷却按池各记各的：没重置过的池没有冷却，所以改版后每一池的第一次重置都是免费的。
-     */
+    // 改装点按来源一池（键是来源 ID），突破点按类型一池（键是类型键）
+    // 没重置过的池没有冷却，所以改版后每一池的第一次重置都是免费的
     private final Map<String, Long> respecTimes = new HashMap<>();
 
-    /** 学习点：这名玩家获得专精经验时的倍率，1.0 是默认值。 */
     private double studyMultiplier = 1.0D;
 
-    /**
-     * 已经给这名玩家播过晋升的段位。段位本身由武器等级现算，这里只记「播到哪了」，
-     * 免得每次登录、重生都把晋升动画再放一遍。-1 = 从没评定过（老存档、新玩家）。
-     */
+    // 段位本身由武器等级现算，这里只记「播到哪了」，免得每次登录、重生都把晋升动画再放一遍；-1 = 从没评定过（老存档、新玩家）
     private int rankSeen = -1;
 
-    /** 分阶段等级上限已解锁到第几个阶段，0 = 一个都没解锁。没开这项功能时不起作用。 */
     private int capStage;
 
-    /**
-     * 上次段位判定以来，有没有打怪练出来的武器升级（不存盘）。
-     * 段位判定靠它决定晋升要不要通告全服：经验最后由哪一次同步冲刷出去说明不了来源，
-     * 换维度、切特化都会先触发一次全量同步，把打怪攒下的改动一并带走。
-     */
+    // 段位判定靠它决定晋升要不要通告全服：经验最后由哪一次同步冲刷出去说明不了来源
+    // 换维度、切特化都会先触发一次全量同步，把打怪攒下的改动一并带走
     private boolean gameplayWeaponLevelUp;
 
     private final Set<String> dirtyWeapons = new HashSet<>();
     private final Set<String> dirtyTypes = new HashSet<>();
     private final Set<String> dirtyOveralls = new HashSet<>();
 
-    /** 是否需要做一次全量同步。 */
     private boolean needFullSync = true;
 
-    // 读取
-
-    /**
-     * 查询单件武器的总经验。
-     *
-     * @param weaponKey 武器键
-     * @return 总经验
-     */
     public long getWeaponXp(String weaponKey) {
         WeaponRecord record = this.weapons.get(weaponKey);
         return record == null ? 0L : record.xp;
     }
 
-    /**
-     * 查询单件武器的等级。
-     *
-     * @param weaponKey 武器键
-     * @return 等级
-     */
     public int getWeaponLevel(String weaponKey) {
         WeaponRecord record = this.weapons.get(weaponKey);
         return record == null ? 0 : record.level;
     }
 
-    /**
-     * 查询武器类型的总经验。
-     *
-     * @param typeKey 类型键
-     * @return 总经验
-     */
     public long getTypeXp(String typeKey) {
         Entry entry = this.types.get(typeKey);
         return entry == null ? 0L : entry.xp;
     }
 
-    /**
-     * 查询武器类型的等级。
-     *
-     * @param typeKey 类型键
-     * @return 等级
-     */
     public int getTypeLevel(String typeKey) {
         Entry entry = this.types.get(typeKey);
         return entry == null ? 0 : entry.level;
     }
 
-    /**
-     * 查询总体专精的总经验。
-     *
-     * @param overallKey 总体键
-     * @return 总经验
-     */
     public long getOverallXp(String overallKey) {
         Entry entry = this.overalls.get(overallKey);
         return entry == null ? 0L : entry.xp;
     }
 
-    /**
-     * 查询总体专精的等级。
-     *
-     * @param overallKey 总体键
-     * @return 等级
-     */
     public int getOverallLevel(String overallKey) {
         Entry entry = this.overalls.get(overallKey);
         return entry == null ? 0 : entry.level;
     }
 
-    /**
-     * @return 学习点倍率，默认 1.0
-     */
     public double getStudyMultiplier() {
         return this.studyMultiplier;
     }
 
-    /**
-     * 设置学习点倍率。
-     *
-     * <p>会被夹到 0 到 100 之间：负数会让经验倒扣，无穷大和 NaN 会把存档写坏，
-     * 这两种都不该因为一条打错的指令就发生。
-     *
-     * @param multiplier 倍率
-     */
+    // 夹到 0 到 100：负数会让经验倒扣，无穷大和 NaN 会把存档写坏，不该因为一条打错的指令就发生
     public void setStudyMultiplier(double multiplier) {
         double value = Double.isNaN(multiplier) ? 1.0D : multiplier;
         this.studyMultiplier = Math.max(0.0D, Math.min(100.0D, value));
@@ -196,83 +114,39 @@ public class MasteryData {
         this.needFullSync = true;
     }
 
-    /**
-     * @return 已经播过晋升的段位，-1 表示从没评定过
-     */
     public int getRankSeen() {
         return this.rankSeen;
     }
 
-    /**
-     * 记下已经播过晋升的段位。
-     *
-     * @param rank 段位，负数按 -1 处理
-     */
     public void setRankSeen(int rank) {
         this.rankSeen = Math.max(-1, rank);
     }
 
-    /**
-     * 记一笔：有武器靠打怪升了级。
-     */
     public void markGameplayWeaponLevelUp() {
         this.gameplayWeaponLevelUp = true;
     }
 
-    /**
-     * 取出并清掉「有武器靠打怪升了级」的标记。
-     *
-     * @return 上次取出以来有没有
-     */
     public boolean consumeGameplayWeaponLevelUp() {
         boolean value = this.gameplayWeaponLevelUp;
         this.gameplayWeaponLevelUp = false;
         return value;
     }
 
-    /**
-     * 查询某个来源已选的特化。
-     *
-     * @param typeKey 类型键
-     * @return 特化的完整键；没选过时返回 null
-     */
     @Nullable
     public String getSpecialization(String typeKey) {
         return this.specializations.get(typeKey);
     }
 
-    /**
-     * 设置某个来源的特化。
-     *
-     * <p>不做解锁与冷却校验，那是 {@code SpecializationManager} 的事；
-     * 这里只负责存下来并标记需要同步。
-     *
-     * @param typeKey 类型键
-     * @param specKey 特化的完整键，传 null 表示清除
-     */
+    // 不做解锁与冷却校验，那是 SpecializationManager 的事
     public void setSpecialization(String typeKey, @Nullable String specKey) {
         setSpecialization(typeKey, 1, specKey);
     }
 
-    /**
-     * 某个类型某个槽位选的特化。
-     *
-     * @param typeKey 类型键
-     * @param slot    槽位，1 或 2
-     * @return 特化键；没选返回 null
-     */
     @Nullable
     public String getSpecialization(String typeKey, int slot) {
         return this.specializations.get(WeaponKeys.specSlotKey(typeKey, slot));
     }
 
-    /**
-     * 设置某个类型某个槽位的特化。
-     *
-     * @param typeKey 类型键
-     * @param slot    槽位，1 或 2
-     * @param specKey 特化键；null 表示清掉
-     */
     public void setSpecialization(String typeKey, int slot, @Nullable String specKey) {
         String key = WeaponKeys.specSlotKey(typeKey, slot);
         if (specKey == null) {
@@ -284,16 +158,8 @@ public class MasteryData {
         this.needFullSync = true;
     }
 
-    /**
-     * 这件武器有没有自己的独立配置（外圈）。
-     *
-     * <p>独立配置和类型的通用配置存在同一张表里，键分别是武器键和类型键（第二栏都带 {@code @2}），
-     * 两种键的格式不一样，不会撞。独立配置里「什么都不选」存的是制式特化的键而不是删掉，
-     * 所以两栏都空的独立配置也认得出来。
-     *
-     * @param weaponKey 武器键，可为 null
-     * @return 有返回 true
-     */
+    // 独立配置和类型的通用配置存在同一张表里，两种键的格式不一样，不会撞
+    // 独立配置里「什么都不选」存的是制式特化的键而不是删掉，所以两栏都空的独立配置也认得出来
     public boolean hasWeaponOverride(@Nullable String weaponKey) {
         if (weaponKey == null) {
             return false;
@@ -306,25 +172,11 @@ public class MasteryData {
         return false;
     }
 
-    /**
-     * 这件武器实际用哪一份配置：有独立配置就整套用它自己的（外圈），没有就用所属类型的通用配置（中圈）。
-     *
-     * <p>整套覆盖而不是按栏混用：两栏分别来自两处的话，很容易拼出同部位冲突，玩家也看不明白。
-     *
-     * @param typeKey   类型键
-     * @param weaponKey 武器键，可为 null
-     * @return 配置键：武器键或类型键
-     */
+    // 整套覆盖而不是按栏混用：两栏分别来自两处的话，很容易拼出同部位冲突，玩家也看不明白
     public String specConfigKey(String typeKey, @Nullable String weaponKey) {
         return hasWeaponOverride(weaponKey) ? weaponKey : typeKey;
     }
 
-    /**
-     * 删掉这件武器的独立配置，回到跟随类型的通用配置。
-     *
-     * @param weaponKey 武器键
-     * @return 原来有独立配置返回 true
-     */
     public boolean clearWeaponOverride(String weaponKey) {
         boolean removed = false;
         for (int slot = 1; slot <= WeaponKeys.SPEC_SLOTS; slot++) {
@@ -336,21 +188,12 @@ public class MasteryData {
         return removed;
     }
 
-    /**
-     * @param specKey 特化键
-     * @return 普通版等级，没升过是 0
-     */
     public int getSpecLevel(String specKey) {
         Integer level = this.specLevels.get(specKey);
         return level == null ? 0 : level;
     }
 
-    /**
-     * 设置普通版等级。不做点数校验，那是 {@code SpecializationManager} 的事。
-     *
-     * @param specKey 特化键
-     * @param level   等级，0 及以下表示清掉
-     */
+    // 不做点数校验，那是 SpecializationManager 的事
     public void setSpecLevel(String specKey, int level) {
         if (level <= 0) {
             this.specLevels.remove(specKey);
@@ -360,24 +203,12 @@ public class MasteryData {
         this.needFullSync = true;
     }
 
-    /**
-     * @param typeKey 类型键
-     * @param specKey 特化键
-     * @return 这个类型里的突破等级，没突破过是 0
-     */
     public int getBreakthrough(String typeKey, String specKey) {
         Map<String, Integer> perType = this.breakthroughs.get(typeKey);
         Integer star = perType == null ? null : perType.get(specKey);
         return star == null ? 0 : star;
     }
 
-    /**
-     * 设置某个类型里的突破等级。
-     *
-     * @param typeKey 类型键
-     * @param specKey 特化键
-     * @param star    突破等级，0 及以下表示清掉
-     */
     public void setBreakthrough(String typeKey, String specKey, int star) {
         if (star <= 0) {
             Map<String, Integer> perType = this.breakthroughs.get(typeKey);
@@ -393,12 +224,7 @@ public class MasteryData {
         this.needFullSync = true;
     }
 
-    /**
-     * 清掉某个来源的全部普通版等级，连带这个来源所有类型里的突破（突破依赖普通版满级）。
-     *
-     * @param providerId 来源 ID
-     * @return 原来有没有东西被清掉
-     */
+    // 连带这个来源所有类型里的突破（突破依赖普通版满级）
     public boolean clearSourceProgress(String providerId) {
         boolean changed = this.specLevels.keySet().removeIf(key -> {
             Specialization spec = Specialization.byKey(key);
@@ -411,12 +237,6 @@ public class MasteryData {
         return changed;
     }
 
-    /**
-     * 清掉某个类型的全部突破。
-     *
-     * @param typeKey 类型键
-     * @return 原来有没有
-     */
     public boolean clearTypeBreakthroughs(String typeKey) {
         boolean changed = this.breakthroughs.remove(typeKey) != null;
         if (changed) {
@@ -425,27 +245,15 @@ public class MasteryData {
         return changed;
     }
 
-    /**
-     * @return 只读的普通版等级表
-     */
     public Map<String, Integer> getSpecLevelsView() {
         return Collections.unmodifiableMap(this.specLevels);
     }
 
-    /**
-     * @return 只读的突破表（内层表也别改）
-     */
     public Map<String, Map<String, Integer>> getBreakthroughsView() {
         return Collections.unmodifiableMap(this.breakthroughs);
     }
 
-    /**
-     * 用同步下来的等级表、突破表和退点时刻整体替换本地数据，只在客户端使用。
-     *
-     * @param levels        普通版等级
-     * @param breakthroughs 突破
-     * @param respecTimes   各池上次重置的时刻（已经换算成本机时间）
-     */
+    // 只在客户端使用；退点时刻已经换算成本机时间
     public void replaceSpecProgress(Map<String, Integer> levels, Map<String, Map<String, Integer>> breakthroughs,
                                     Map<String, Long> respecTimes) {
         this.specLevels.clear();
@@ -457,29 +265,19 @@ public class MasteryData {
         this.specDataVersion = SPEC_DATA_VERSION;
     }
 
-    /** @return 这份存档的特化版本 */
     public int getSpecDataVersion() {
         return this.specDataVersion;
     }
 
-    /** @param version 特化版本 */
     public void setSpecDataVersion(int version) {
         this.specDataVersion = version;
     }
 
-    /**
-     * @param pool 点数池：来源 ID（改装点）或类型键（突破点）
-     * @return 这一池上次重置的时刻（毫秒），0 = 没重置过
-     */
     public long getRespecAt(String pool) {
         Long at = this.respecTimes.get(pool);
         return at == null ? 0L : at;
     }
 
-    /**
-     * @param pool   点数池
-     * @param millis 重置的时刻（毫秒）；0 及以下表示清掉
-     */
     public void setRespecAt(String pool, long millis) {
         if (millis <= 0L) {
             this.respecTimes.remove(pool);
@@ -489,11 +287,6 @@ public class MasteryData {
         this.needFullSync = true;
     }
 
-    /**
-     * 清掉全部退点冷却（管理指令用）。
-     *
-     * @return 原来有没有
-     */
     public boolean clearRespecTimes() {
         boolean had = !this.respecTimes.isEmpty();
         this.respecTimes.clear();
@@ -501,92 +294,50 @@ public class MasteryData {
         return had;
     }
 
-    /** @return 只读的退点时刻表 */
     public Map<String, Long> getRespecTimesView() {
         return Collections.unmodifiableMap(this.respecTimes);
     }
 
-    /**
-     * @return 全部武器等级之和（段位就按它算）
-     */
     public long getTotalWeaponLevels() {
         return this.totalWeaponLevels;
     }
 
-    /**
-     * @param typeKey 类型键
-     * @return 这个类型下满级武器的数量
-     */
     public int getMaxedWeaponCount(String typeKey) {
         Integer count = this.typeMaxedCount.get(typeKey);
         return count == null ? 0 : count;
     }
 
-    /**
-     * @return 只读的特化表视图
-     */
     public Map<String, String> getSpecializationsView() {
         return Collections.unmodifiableMap(this.specializations);
     }
 
-    /**
-     * 用同步下来的特化表整体替换本地表，只在客户端使用。
-     *
-     * @param incoming 服务端下发的特化表
-     */
+    // 只在客户端使用
     public void replaceSpecializations(Map<String, String> incoming) {
         this.specializations.clear();
         this.specializations.putAll(incoming);
     }
 
-    /**
-     * 查询某个类型下所有武器的等级之和。
-     *
-     * @param typeKey 类型键
-     * @return 等级之和
-     */
     public int getTypeLevelSum(String typeKey) {
         Integer sum = this.typeLevelSum.get(typeKey);
         return sum == null ? 0 : sum;
     }
 
-    /**
-     * @return 只读的武器表视图
-     */
     public Map<String, WeaponRecord> getWeaponsView() {
         return Collections.unmodifiableMap(this.weapons);
     }
 
-    /**
-     * @return 只读的类型表视图
-     */
     public Map<String, Entry> getTypesView() {
         return Collections.unmodifiableMap(this.types);
     }
 
-    /**
-     * @return 只读的总体表视图
-     */
     public Map<String, Entry> getOverallsView() {
         return Collections.unmodifiableMap(this.overalls);
     }
 
-    // 写入
-
-    /**
-     * 给一件武器增加经验，并同步维护类型等级之和缓存。
-     *
-     * @param weaponKey 武器键
-     * @param typeKey   该武器所属的类型键
-     * @param amount    增加的经验，非正数忽略
-     * @param curve     等级曲线
-     * @return 等级是否发生变化
-     */
     public boolean addWeaponXp(String weaponKey, String typeKey, long amount, LevelCurve curve) {
         return addWeaponXp(weaponKey, typeKey, amount, curve, curve.getMaxLevel());
     }
 
-    /** 同上，经验涨到 {@code capLevel} 级就停。 */
     public boolean addWeaponXp(String weaponKey, String typeKey, long amount, LevelCurve curve, int capLevel) {
         if (amount <= 0L) {
             return false;
@@ -606,14 +357,6 @@ public class MasteryData {
         return record.level != oldLevel;
     }
 
-    /**
-     * 给一个武器类型增加经验。
-     *
-     * @param typeKey 类型键
-     * @param amount  增加的经验
-     * @param curve   等级曲线
-     * @return 等级是否发生变化
-     */
     public boolean addTypeXp(String typeKey, long amount, LevelCurve curve) {
         return addTypeXp(typeKey, amount, curve, curve.getMaxLevel());
     }
@@ -622,14 +365,6 @@ public class MasteryData {
         return addEntryXp(this.types, this.dirtyTypes, typeKey, amount, curve, capLevel);
     }
 
-    /**
-     * 给一个总体专精增加经验。
-     *
-     * @param overallKey 总体键
-     * @param amount     增加的经验
-     * @param curve      等级曲线
-     * @return 等级是否发生变化
-     */
     public boolean addOverallXp(String overallKey, long amount, LevelCurve curve) {
         return addOverallXp(overallKey, amount, curve, curve.getMaxLevel());
     }
@@ -638,16 +373,6 @@ public class MasteryData {
         return addEntryXp(this.overalls, this.dirtyOveralls, overallKey, amount, curve, capLevel);
     }
 
-    /**
-     * 给一张普通条目表加经验的公共实现。
-     *
-     * @param target 目标表
-     * @param dirty  对应的脏键集合
-     * @param key    键
-     * @param amount 经验
-     * @param curve  等级曲线
-     * @return 等级是否发生变化
-     */
     private static boolean addEntryXp(Map<String, Entry> target, Set<String> dirty,
                                       String key, long amount, LevelCurve curve, int capLevel) {
         if (amount <= 0L) {
@@ -662,16 +387,8 @@ public class MasteryData {
         return entry.level != oldLevel;
     }
 
-    /**
-     * 加经验并夹到上限。
-     *
-     * <ul>
-     *     <li>饱和加法：曲线顶到 {@code Long.MAX_VALUE} 时，满级再加一点会溢出成负数，
-     *         负数的条目存盘时会被当成空条目丢掉，等于把进度清零。</li>
-     *     <li>已有经验比上限还高（服主把等级上限或曲线调低了）时原样保留，不往下截：
-     *         调低之后又调回去，进度还在。等级照样按新上限算。</li>
-     * </ul>
-     */
+    // 饱和加法：曲线顶到 Long.MAX_VALUE 时再加会溢出成负数，负数的条目存盘时会被当成空条目丢掉，等于进度清零
+    // 已有经验比上限还高（服主调低了等级上限或曲线）时原样保留，不往下截，调回去进度还在
     private static long addCapped(long current, long amount, long max) {
         if (current >= max) {
             return current;
@@ -683,15 +400,6 @@ public class MasteryData {
         return Math.min(max, sum);
     }
 
-    /**
-     * 直接设定一件武器的经验，用于指令与客户端接收同步包。
-     *
-     * @param weaponKey 武器键
-     * @param typeKey   类型键，允许为 null（客户端同步时会带上）
-     * @param xp        目标总经验
-     * @param curve     等级曲线
-     * @param markDirty 是否标记为待同步
-     */
     public void setWeaponXp(String weaponKey, String typeKey, long xp, LevelCurve curve, boolean markDirty) {
         long max = curve.totalXpToReach(curve.getMaxLevel());
         long clamped = Math.max(0L, Math.min(max, xp));
@@ -710,9 +418,7 @@ public class MasteryData {
         }
     }
 
-    /**
-     * 把一件武器从缓存里摘掉（改等级 / 改类型之前调）。
-     */
+    // 改等级 / 改类型之前调，改完再调 index
     private void unindex(WeaponRecord record) {
         this.totalWeaponLevels -= record.level;
         if (record.typeKey != null) {
@@ -723,9 +429,6 @@ public class MasteryData {
         }
     }
 
-    /**
-     * 把一件武器记进缓存（改完等级 / 类型之后调）。
-     */
     private void index(WeaponRecord record) {
         this.totalWeaponLevels += record.level;
         if (record.typeKey != null) {
@@ -736,9 +439,6 @@ public class MasteryData {
         }
     }
 
-    /**
-     * 按武器表现有的等级重建全部缓存。
-     */
     private void rebuildIndexes() {
         this.typeLevelSum.clear();
         this.typeMaxedCount.clear();
@@ -748,26 +448,10 @@ public class MasteryData {
         }
     }
 
-    /**
-     * 直接设定一个武器类型的经验。
-     *
-     * @param typeKey   类型键
-     * @param xp        目标总经验
-     * @param curve     等级曲线
-     * @param markDirty 是否标记为待同步
-     */
     public void setTypeXp(String typeKey, long xp, LevelCurve curve, boolean markDirty) {
         setEntryXp(this.types, this.dirtyTypes, typeKey, xp, curve, markDirty);
     }
 
-    /**
-     * 直接设定一个总体专精的经验。
-     *
-     * @param overallKey 总体键
-     * @param xp         目标总经验
-     * @param curve      等级曲线
-     * @param markDirty  是否标记为待同步
-     */
     public void setOverallXp(String overallKey, long xp, LevelCurve curve, boolean markDirty) {
         setEntryXp(this.overalls, this.dirtyOveralls, overallKey, xp, curve, markDirty);
     }
@@ -784,9 +468,6 @@ public class MasteryData {
         }
     }
 
-    /**
-     * 清空全部专精数据。
-     */
     public void clear() {
         this.weapons.clear();
         this.types.clear();
@@ -809,16 +490,7 @@ public class MasteryData {
         this.needFullSync = true;
     }
 
-    /**
-     * 按当前等级曲线重算所有条目的等级与缓存。
-     *
-     * <p>三层各有各的曲线：类型与总体的升级所需经验分别是单件武器的若干倍，
-     * 所以不能共用一条。
-     *
-     * @param weaponCurve  单件武器的曲线
-     * @param typeCurve    武器类型的曲线
-     * @param overallCurve 总体的曲线
-     */
+    // 三层各有各的曲线：类型与总体的升级所需经验分别是单件武器的若干倍，不能共用一条
     public void recomputeLevels(LevelCurve weaponCurve, LevelCurve typeCurve, LevelCurve overallCurve) {
         for (WeaponRecord record : this.weapons.values()) {
             record.level = weaponCurve.levelFor(record.xp);
@@ -833,11 +505,6 @@ public class MasteryData {
         }
     }
 
-    /**
-     * 从另一份数据整体拷贝，用于玩家死亡重生时继承专精。
-     *
-     * @param other 源数据
-     */
     public void copyFrom(MasteryData other) {
         this.weapons.clear();
         this.types.clear();
@@ -875,53 +542,30 @@ public class MasteryData {
         this.needFullSync = true;
     }
 
-    // 同步标记
-
-    /**
-     * @return 是否需要全量同步
-     */
     public boolean isNeedFullSync() {
         return this.needFullSync;
     }
 
-    /**
-     * 标记需要全量同步。
-     */
     public void markFullSync() {
         this.needFullSync = true;
     }
 
-    /**
-     * @return 是否存在待同步的增量改动
-     */
     public boolean hasDirty() {
         return !this.dirtyWeapons.isEmpty() || !this.dirtyTypes.isEmpty() || !this.dirtyOveralls.isEmpty();
     }
 
-    /**
-     * @return 待同步的武器键集合
-     */
     public Set<String> getDirtyWeapons() {
         return this.dirtyWeapons;
     }
 
-    /**
-     * @return 待同步的类型键集合
-     */
     public Set<String> getDirtyTypes() {
         return this.dirtyTypes;
     }
 
-    /**
-     * @return 待同步的总体键集合
-     */
     public Set<String> getDirtyOveralls() {
         return this.dirtyOveralls;
     }
 
-    /**
-     * 清空同步标记。
-     */
     public void clearDirty() {
         this.dirtyWeapons.clear();
         this.dirtyTypes.clear();
@@ -929,26 +573,12 @@ public class MasteryData {
         this.needFullSync = false;
     }
 
-    /**
-     * 取出某件武器记录的类型键。
-     *
-     * @param weaponKey 武器键
-     * @return 类型键；未记录时返回 null
-     */
     public String getWeaponTypeKey(String weaponKey) {
         WeaponRecord record = this.weapons.get(weaponKey);
         return record == null ? null : record.typeKey;
     }
 
-    // 序列化
-
-    /**
-     * 序列化为 NBT。
-     *
-     * <p>用 ListTag 而不是把键直接当 CompoundTag 的 key，是为了让键的字符集不受限制。
-     *
-     * @return 序列化结果
-     */
+    // 用 ListTag 而不是把键直接当 CompoundTag 的 key，键的字符集才不受限制
     public CompoundTag serializeNBT() {
         CompoundTag root = new CompoundTag();
 
@@ -1020,12 +650,7 @@ public class MasteryData {
         return root;
     }
 
-    /**
-     * 从 NBT 反序列化。本方法不计算等级，调用方必须紧接着调用
-     * {@link #recomputeLevels(LevelCurve)}。
-     *
-     * @param root 源 NBT
-     */
+    // 不计算等级，调用方必须紧接着调 recomputeLevels
     public void deserializeNBT(CompoundTag root) {
         this.weapons.clear();
         this.types.clear();
@@ -1150,20 +775,13 @@ public class MasteryData {
         }
     }
 
-    /**
-     * 一条普通专精记录：总经验 + 缓存的等级。
-     */
     public static class Entry {
 
-        /** 累计总经验。 */
         public long xp;
 
-        /** 由总经验换算出的等级，作为缓存存在，避免热路径反复二分。 */
+        // 缓存，避免热路径反复二分
         public int level;
 
-        /**
-         * @return 一份深拷贝
-         */
         public Entry copy() {
             Entry copy = new Entry();
             copy.xp = this.xp;
@@ -1172,18 +790,12 @@ public class MasteryData {
         }
     }
 
-    /**
-     * 单件武器的记录，比普通条目多记一个所属类型键。
-     *
-     * <p>记住类型是为了让 {@code typeLevelSum} 缓存能在读档后自行重建，
-     * 不必反过来去查枪械索引——那份数据在读档时不一定已经加载好。
-     */
+    // 记住类型是为了让 typeLevelSum 缓存能在读档后自行重建，不必反过来去查枪械索引，那份数据在读档时不一定已经加载好
     public static final class WeaponRecord extends Entry {
 
-        /** 所属类型键，老存档可能为 null。 */
+        // 老存档可能为 null
         public String typeKey;
 
-        /** 等级到没到上限（缓存，和 level 一起更新）。 */
         public boolean maxed;
 
         @Override

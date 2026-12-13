@@ -19,20 +19,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * 服务端这边的武器清单：已安装的枪包、刀包、拔刀剑、法术、符文和原版剑弓，一件一条。
- *
- * <p>罗盘界面用的是客户端那份清单（带图标、带翻译好的名字），服务端拿不到那些东西；
- * 但管理指令要「全部满级」「拿一把」，得知道服务端认得哪些武器、怎么造出物品，就用这份。
- * 每一条的三层键都和战斗里解析出来的一致：类型的算法直接调各来源 Support 里的同一个函数，
- * 原版剑弓则干脆拿物品过一遍 {@link WeaponResolver}。
- */
+// 罗盘界面用客户端那份清单（带图标和翻译好的名字），服务端拿不到；
+// 管理指令要「全部满级」「拿一把」，得知道服务端认得哪些武器、怎么造出物品，所以另有这份
 public final class WeaponCatalog {
 
-    /**
-     * 清单缓存多久（毫秒）。补全指令时每敲一个字都要查一次，
-     * 而枪包、数据包重载一局也就几次，半分钟的延迟完全可以接受。
-     */
+    // 补全指令每敲一个字都要查一次，而枪包、数据包重载一局没几次，所以缓存得久一点
     private static final long CACHE_MS = 600_000L;
 
     private static List<Entry> entries = List.of();
@@ -44,19 +35,9 @@ public final class WeaponCatalog {
     private WeaponCatalog() {
     }
 
-    /**
-     * 清单里的一件武器。
-     *
-     * @param weapon 三层键
-     * @param items  造出这件武器对应物品的办法；只在真要发物品时才调用，列清单时不造
-     */
     public record Entry(ResolvedWeapon weapon, Supplier<List<ItemStack>> items) {
 
-        /**
-         * 造出物品。造失败（附属模组的物品构造抛异常之类）返回空表，不往外抛。
-         *
-         * @return 物品列表，每次都是新的一份
-         */
+        // 造失败（附属模组的物品构造抛异常之类）返回空表，不往外抛
         public List<ItemStack> createItems() {
             try {
                 List<ItemStack> created = this.items.get();
@@ -74,20 +55,11 @@ public final class WeaponCatalog {
         }
     }
 
-    /**
-     * @param server 服务端
-     * @return 全部武器，按来源分组的固定顺序
-     */
     public static synchronized List<Entry> all(MinecraftServer server) {
         ensure(server);
         return entries;
     }
 
-    /**
-     * @param server     服务端
-     * @param providerId 来源 ID
-     * @return 这个来源下的全部武器
-     */
     public static synchronized List<Entry> ofSource(MinecraftServer server, String providerId) {
         ensure(server);
         List<Entry> result = new ArrayList<>();
@@ -99,20 +71,13 @@ public final class WeaponCatalog {
         return result;
     }
 
-    /**
-     * @param server    服务端
-     * @param weaponKey 武器键
-     * @return 对应的条目；服务端不认识这件武器时返回 null
-     */
     @Nullable
     public static synchronized Entry byKey(MinecraftServer server, String weaponKey) {
         ensure(server);
         return byKey.get(weaponKey);
     }
 
-    /**
-     * 丢掉缓存，下次查询重建。数据包重载、枪包重载之后调用。
-     */
+    // 数据包重载、枪包重载之后要调
     public static synchronized void invalidate() {
         builtFor = null;
         entries = List.of();
@@ -151,12 +116,7 @@ public final class WeaponCatalog {
         }
     }
 
-    /**
-     * 原版剑、斧、三叉戟和弓弩：遍历物品注册表，谁被解析成这两个来源就收谁。
-     *
-     * <p>和客户端那两个 Provider 的做法一样，拔刀剑的刀、刀包的刀虽然也是 {@code SwordItem}，
-     * 但解析器会先把它们认走，不会混进来。
-     */
+    // 拔刀剑的刀、刀包的刀虽然也是 SwordItem，但解析器会先把它们认走，不会混进来
     private static void collectItems(List<Entry> out, boolean split) {
         for (Item item : Platform.get().items()) {
             ItemStack stack = new ItemStack(item);

@@ -19,29 +19,13 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-/**
- * 甜蜜魔法的伤害加成与归属。
- *
- * <p>两件事：
- * <ol>
- *     <li>施法窗口开着的时候生成的弹体、召唤物，身上打一个「这是哪张卷轴放的」标记——
- *         弹体本身只带着法杖，不带卷轴，不打标记的话命中时认不出该算谁的账；</li>
- *     <li>命中时按那张卷轴的专精和特化加伤害。</li>
- * </ol>
- *
- * <p>为什么挂在通用的受伤事件上而不是模组自己的伤害事件：领域、持续伤害、召唤物是直接造成伤害的，
- * 走的是各自的伤害类型，只有受伤事件能一网打尽。
- */
+// 弹体只带着法杖、不带卷轴，所以施法窗口里生成的弹体和召唤物要打上「是哪张卷轴放的」的标记，命中时才认得出算谁的账
+// 挂通用受伤事件而不是模组自己的伤害事件：领域、持续伤害、召唤物直接造成伤害，走各自的伤害类型，只有受伤事件能一网打尽
 public final class SweetMagicCombatHandler {
 
     private SweetMagicCombatHandler() {
     }
 
-    /**
-     * 施法期间生成的弹体和召唤物，记上是哪张卷轴放的。
-     *
-     * @param event 实体加入世界事件
-     */
     @SubscribeEvent
     public static void onProjectileSpawn(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) {
@@ -61,11 +45,6 @@ public final class SweetMagicCombatHandler {
         SweetMagicSupport.tagProjectile(entity, weapon);
     }
 
-    /**
-     * 魔法命中：按卷轴的专精和特化加伤害。
-     *
-     * @param event 受伤事件
-     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onMagicHurt(LivingHurtEvent event) {
         float amount = event.getAmount();

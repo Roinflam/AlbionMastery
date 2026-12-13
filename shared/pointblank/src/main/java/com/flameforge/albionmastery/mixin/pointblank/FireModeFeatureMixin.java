@@ -7,9 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * 射速。只有客户端的枪状态机取它（两发之间隔多久），服务端收到开火请求不按射速校验，所以只改这一处。
- */
+// 服务端收到开火请求不按射速校验，只有客户端的枪状态机取射速，所以只改这一处
 @Mixin(FireModeFeature.class)
 public abstract class FireModeFeatureMixin {
 

@@ -12,55 +12,31 @@ import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 全量同步包（S2C）。
- *
- * <p>玩家登录、重生、切维度时下发，内容包括服务端生效中的数值配置快照，
- * 以及该玩家三层专精（总体 / 类型 / 单件武器）的全部经验。
- */
 public class S2CSyncMasteryPacket {
 
-    /** 单个包允许携带的最大条目数，防止异常数据撑爆客户端内存。 */
     private static final int MAX_ENTRIES = 20000;
 
     private final MasteryConfig.Snapshot snapshot;
 
-    /** 武器键 -> {经验, 类型键}。 */
     private final Map<String, WeaponSync> weapons;
 
-    /** 类型键 -> 经验。 */
     private final Map<String, Long> types;
 
-    /** 总体键 -> 经验。 */
     private final Map<String, Long> overalls;
 
-    /** 来源 ID -> 已选特化的完整键。 */
     private final Map<String, String> specializations;
 
-    /** 特化选择表最多接受多少条，只用来挡异常包。 */
     private static final int MAX_SPECIALIZATION_ENTRIES = 4096;
 
-    /** 特化表的键最长多少：武器键上限 256，再加第二栏的后缀。 */
+    // 武器键上限 256，再加第二栏的后缀
     private static final int MAX_SPEC_KEY = 300;
 
-    /** 学习点倍率。 */
     private final double studyMultiplier;
 
-    /** 特化等级、突破、各点数池的退点冷却。 */
     private final SpecProgress progress;
 
     private final int capStage;
 
-    /**
-     * 构造网络包。
-     *
-     * @param snapshot 配置快照
-     * @param weapons  武器经验表
-     * @param types    类型经验表
-     * @param overalls        总体经验表
-     * @param specializations 特化选择表
-     * @param studyMultiplier 学习点倍率
-     */
     public S2CSyncMasteryPacket(MasteryConfig.Snapshot snapshot,
                                 Map<String, WeaponSync> weapons,
                                 Map<String, Long> types,
@@ -79,13 +55,6 @@ public class S2CSyncMasteryPacket {
         this.studyMultiplier = studyMultiplier;
     }
 
-    /**
-     * 由玩家数据构造一个全量同步包。
-     *
-     * @param data     玩家专精数据
-     * @param snapshot 配置快照
-     * @return 网络包
-     */
     public static S2CSyncMasteryPacket of(MasteryData data, MasteryConfig.Snapshot snapshot) {
         Map<String, WeaponSync> weapons = new HashMap<>();
         for (Map.Entry<String, MasteryData.WeaponRecord> entry : data.getWeaponsView().entrySet()) {
@@ -123,11 +92,6 @@ public class S2CSyncMasteryPacket {
         return map;
     }
 
-    /**
-     * 序列化。
-     *
-     * @param buf 目标缓冲区
-     */
     public void encode(FriendlyByteBuf buf) {
         this.snapshot.write(buf);
         buf.writeVarInt(this.weapons.size());
@@ -148,12 +112,6 @@ public class S2CSyncMasteryPacket {
         buf.writeVarInt(this.capStage);
     }
 
-    /**
-     * 反序列化。
-     *
-     * @param buf 源缓冲区
-     * @return 网络包
-     */
     public static S2CSyncMasteryPacket decode(FriendlyByteBuf buf) {
         MasteryConfig.Snapshot snapshot = MasteryConfig.Snapshot.read(buf);
 
@@ -178,9 +136,7 @@ public class S2CSyncMasteryPacket {
             String typeKey = buf.readUtf(MAX_SPEC_KEY);
             String specKey = buf.readUtf(128);
             Specialization spec = Specialization.byKey(specKey);
-            // 校验和存档读取那边一致：键得是合法类型键，特化得属于这个类型所在的来源。
-            // 早先这里误把类型键当来源 ID 去和特化比，永远对不上，
-            // 结果服务端切换成功了、客户端却一条都收不到，看起来就是「切不了」
+            // 校验同存档读取：键得是合法类型键，特化得属于这个类型所在的来源
             String baseKey = WeaponKeys.specBaseKey(typeKey);
             if (spec != null && (WeaponKeys.isValidTypeKey(baseKey) || WeaponKeys.isValidWeaponKey(baseKey))
                     && spec.sourceId().equals(WeaponKeys.providerOf(baseKey))) {
@@ -198,7 +154,7 @@ public class S2CSyncMasteryPacket {
                 capStage);
     }
 
-    /** 客户端收到后写入客户端缓存；由客户端入口登记，专用服务端上一直是 null。 */
+    // 由客户端入口登记，专用服务端上一直是 null
     @FunctionalInterface
     public interface Receiver {
         void accept(MasteryConfig.Snapshot snapshot, Map<String, WeaponSync> weapons, Map<String, Long> types,
@@ -213,9 +169,6 @@ public class S2CSyncMasteryPacket {
         receiver = value;
     }
 
-    /**
-     * 主线程处理：写入客户端缓存。
-     */
     public void handle() {
         Receiver target = receiver;
         if (target != null) {
@@ -254,22 +207,9 @@ public class S2CSyncMasteryPacket {
         return size;
     }
 
-    /**
-     * 单件武器的同步载荷。
-     *
-     * @param xp      总经验
-     * @param typeKey 所属类型键，空串表示未知
-     */
     public record WeaponSync(long xp, String typeKey) {
     }
 
-    /**
-     * 特化养成的同步载荷。
-     *
-     * @param levels          特化键 -&gt; 普通版等级
-     * @param breakthroughs   类型键 -&gt; （特化键 -&gt; 突破等级）
-     * @param respecRemaining 点数池 -&gt; 退点冷却还剩多少毫秒（没冷却的不在表里）
-     */
     public record SpecProgress(Map<String, Integer> levels, Map<String, Map<String, Integer>> breakthroughs,
                                Map<String, Long> respecRemaining) {
 

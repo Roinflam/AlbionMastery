@@ -11,7 +11,6 @@ import com.flameforge.albionmastery.weapon.source.SourceGateRules;
 import com.flameforge.albionmastery.weapon.source.rules.SlashBladeRules;
 import net.minecraftforge.common.MinecraftForge;
 
-/** 拔刀剑的 Forge 事件订阅；来源本身在 shared 的 {@code compat.slashblade.SlashBladeRegistration} 里登记。 */
 public final class SlashBladeRegistration {
 
     private static final String EVENT = "mods.flammpfeil.slashblade.event.SlashBladeEvent$";

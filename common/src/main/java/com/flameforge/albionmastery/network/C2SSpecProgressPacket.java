@@ -18,22 +18,13 @@ import net.minecraft.sounds.SoundSource;
 
 import javax.annotation.Nullable;
 
-/**
- * 客户端请求升级特化、突破、重置点数。
- *
- * <p>和选特化一样，客户端只说「想做什么」，点数够不够、冷却到没到全在服务端重新算。
- */
+// 和选特化一样，客户端只说想做什么，点数够不够、冷却到没到全在服务端重新算。
 public class C2SSpecProgressPacket {
 
-    /** 要做的事。 */
     public enum Action {
-        /** 花改装点把特化升一级（{@code key} 不用，{@code specKey} 是特化）。 */
         UPGRADE,
-        /** 花突破点突破一级（{@code key} 是类型键）。 */
         BREAKTHROUGH,
-        /** 重置一个来源的改装点（{@code key} 是来源 ID）。 */
         RESPEC_SOURCE,
-        /** 重置一个类型的突破点（{@code key} 是类型键）。 */
         RESPEC_TYPE
     }
 
@@ -41,11 +32,6 @@ public class C2SSpecProgressPacket {
     private final String key;
     private final String specKey;
 
-    /**
-     * @param action  要做的事
-     * @param key     类型键 / 来源 ID，看 action
-     * @param specKey 特化键，重置时为空串
-     */
     public C2SSpecProgressPacket(Action action, String key, String specKey) {
         this.action = action;
         this.key = key == null ? "" : key;

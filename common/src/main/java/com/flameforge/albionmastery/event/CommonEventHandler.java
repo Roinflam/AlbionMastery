@@ -32,22 +32,10 @@ import javax.annotation.Nullable;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 
-/**
- * 通用（双端）事件处理。
- *
- * <p>负责：
- * <ul>
- *     <li>死亡重生 / 切维度时继承与重新同步专精数据</li>
- *     <li>把战斗中产生的大量小改动合并成定时增量同步</li>
- *     <li>在登录 / 登出 / 定时刷新时把玩家数据记进全局排行榜</li>
- * </ul>
- */
 public final class CommonEventHandler {
 
-    /** 同步节流用的 tick 计数器。 */
     private static int tickCounter = 0;
 
-    /** 排行榜定时刷新用的 tick 计数器。 */
     private static int leaderboardTickCounter = 0;
 
     private static final List<Runnable> TICK_END_TASKS = new ArrayList<>();
@@ -56,20 +44,13 @@ public final class CommonEventHandler {
     private CommonEventHandler() {
     }
 
-    /**
-     * 开始拉弓 / 上弦：按真正在用的那把弓刷新拉弓倍速。
-     *
-     * <p>上面那条按主手算，副手也能拉弓，所以开始使用的那一刻再按这把弓重挂一次。
-     */
+    // 上面那条按主手算，副手也能拉弓，所以开始使用的那一刻再按这把弓重挂一次
     public static void onUseItemStart(LivingEntity entity, ItemStack item) {
         if (entity instanceof ServerPlayer player) {
             SpecMoveSpeed.refreshDrawSpeed(player, item);
         }
     }
 
-    /**
-     * 停止拉弓：倍速按主手重算回去。
-     */
     public static void onUseItemStop(LivingEntity entity, ItemStack item) {
         if (entity instanceof ServerPlayer player
                 && BowSupport.isBowOrCrossbow(item)) {
@@ -77,35 +58,26 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 每 tick 末尾跑一遍各来源登记的收尾，排在本类的同步之后、特化之前。
-     *
-     * <p>现在只有甜蜜魔法用：施法窗口本该在施法方法返回时关掉，可一旦施法链路里有谁抛了异常，
-     * 那一步就被跳过了，窗口会一直开着，之后所有人的法力消耗、冷却都按这个人的特化算，
-     * 他射的箭还会被写上魔法归属。窗口本来就不跨 tick，每 tick 末清一次是安全的兜底。
-     */
+    // 排在本类的同步之后、特化之前。甜蜜魔法的施法窗口本该在施法方法返回时关掉，施法链路里有谁抛了异常就被跳过，窗口会一直开着，之后所有人的法力消耗、冷却都按这个人的特化算；
+    // 窗口本来就不跨 tick，每 tick 末清一次是安全的兜底
     public static void onServerTickEndSources() {
         for (Runnable task : TICK_END_TASKS) {
             task.run();
         }
     }
 
-    /**
-     * 登记一条每 tick 末的收尾。只在模组构造阶段、来源判定启用之后调。
-     */
+    // 只在模组构造阶段、来源判定启用之后调
     public static void addTickEndTask(Runnable task) {
         TICK_END_TASKS.add(task);
     }
 
-    /**
-     * 登记一条登录时的存档整理，在特化迁移和退点之前跑。只在模组构造阶段、来源判定启用之后调。
-     * 任务要能重复跑：Fabric 上加入当刻跑一次，频道登记完的登录处理里还会再跑一次。
-     */
+    // 在特化迁移和退点之前跑；只在模组构造阶段、来源判定启用之后登记。
+    // 任务要能重复跑：Fabric 上加入当刻跑一次，频道登记完的登录处理里还会再跑一次
     public static void addLoginTask(Consumer<ServerPlayer> task) {
         LOGIN_TASKS.add(task);
     }
 
-    /** 只改数据的登录整理。Fabric 加入当刻先调一次，免得推迟登录处理那几秒里先按旧数据同步出去。 */
+    // Fabric 加入当刻先调一次，免得推迟登录处理那几秒里先按旧数据同步出去
     public static void runLoginTasks(ServerPlayer player) {
         for (Consumer<ServerPlayer> task : LOGIN_TASKS) {
             try {
@@ -118,33 +90,23 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 注册调试 / 管理指令。
-     */
     public static void onRegisterCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
         MasteryCommand.register(dispatcher);
     }
 
-    /**
-     * 数据包重载（{@code /reload}）后丢掉服务端武器清单的缓存：拔刀剑的定义就在数据包里。
-     */
+    // 拔刀剑的定义在数据包里，所以 /reload 后要丢掉服务端武器清单的缓存
     public static void onDatapackSync(@Nullable ServerPlayer target) {
         if (target == null) {
             WeaponCatalog.invalidate();
         }
     }
 
-    /**
-     * 服务端关闭时丢掉武器清单缓存，别让单人世界退出后还攥着上一个服务端。
-     */
+    // 别让单人世界退出后还攥着上一个服务端
     public static void onServerStopped() {
         WeaponCatalog.invalidate();
         MasteryRankTracker.clear();
     }
 
-    /**
-     * 玩家死亡重生 / 跨维度传送时，把旧实体上的专精数据搬到新实体上。
-     */
     public static void onPlayerClone(Player original, Player fresh) {
         MasteryData oldData = MasteryHelper.get(original);
         MasteryData newData = MasteryHelper.get(fresh);
@@ -153,9 +115,6 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 玩家登录：重算等级并做一次全量同步。
-     */
     public static void onPlayerLoggedIn(Player entity) {
         if (entity instanceof ServerPlayer player) {
             // 改版前的特化存档迁移到分级特化、花超的点数退掉，都要赶在第一次全量同步之前
@@ -169,11 +128,7 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 玩家登出：把最后的数据记进排行榜，并清掉他的临时状态。
-     *
-     * <p>这一步是「下线的人也在榜上」的关键：实体马上就没了，现在不记就得等他下次上线。
-     */
+    // 实体马上就没了，现在不记就得等他下次上线
     public static void onPlayerLoggedOut(Player entity) {
         if (entity instanceof ServerPlayer player) {
             recordLeaderboard(player);
@@ -182,25 +137,15 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 记下这一 tick 玩家真正点的是谁。
-     *
-     * <p>这个事件只对玩家亲手点中的那个目标触发，横扫余伤和模组的溅射都不会触发它，
-     * 正好用来把「一次挥砍」和「顺带扫到的」分开（见 {@link MeleeSwingTracker}）。
-     */
+    // 这个事件只对玩家亲手点中的目标触发，横扫余伤和模组的溅射都不触发，
+    // 正好用来把「一次挥砍」和「顺带扫到的」分开（见 MeleeSwingTracker）
     public static void onAttackEntity(Player entity, Entity target) {
         if (entity instanceof ServerPlayer player) {
             MeleeSwingTracker.mark(player, target);
         }
     }
 
-    /**
-     * 立刻把一名玩家记进排行榜并清掉他的临时状态（限流、待刷新标记），出错只记日志不影响正常游戏。
-     *
-     * <p>总开关关着就什么都不做，连存盘文件都不会创建。
-     *
-     * @param player 玩家
-     */
+    // 总开关关着就什么都不做，连存盘文件都不会创建
     private static void recordLeaderboard(ServerPlayer player) {
         if (!MasteryConfig.COMMON.leaderboardEnable.get()) {
             return;
@@ -219,9 +164,6 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 玩家重生：重新同步。
-     */
     public static void onPlayerRespawn(Player entity) {
         if (entity instanceof ServerPlayer player) {
             syncFull(player);
@@ -230,9 +172,6 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 玩家切维度：重新同步。
-     */
     public static void onPlayerChangedDimension(Player entity) {
         if (entity instanceof ServerPlayer player) {
             syncFull(player);
@@ -240,12 +179,7 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 服务端 tick 末尾统一冲刷增量同步。
-     *
-     * <p>放在 END 阶段、且按配置的间隔节流，是为了把霰弹枪 / 高射速武器在同一 tick 内
-     * 产生的几十次经验变化合并成一个包，避免网络抖动。
-     */
+    // 放在 END 阶段、按配置的间隔节流：霰弹枪 / 高射速武器同一 tick 内会有几十次经验变化，合并成一个包免得网络抖动
     public static void onServerTickEnd(@Nullable MinecraftServer server) {
         // 兜底发放没被 Mixin 接手的击杀奖励。放在节流之前每 tick 都跑，
         // 暂存表基本永远是空的，也就不会攥着过期的玩家引用
@@ -279,11 +213,6 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 对单个玩家做一次全量同步（会先按当前曲线重算等级）。
-     *
-     * @param player 目标玩家
-     */
     public static void syncFull(ServerPlayer player) {
         MasteryData data = MasteryHelper.get(player);
         if (data == null) {
@@ -300,13 +229,6 @@ public final class CommonEventHandler {
         SpecMoveSpeed.refresh(player);
     }
 
-    /**
-     * 给排行榜打个「这个人的数据变过」的标记，下次定时刷新时记进去。
-     *
-     * <p>只是往一个集合里塞个 UUID，热路径上也不心疼。
-     *
-     * @param player 玩家
-     */
     private static void markLeaderboardChanged(ServerPlayer player) {
         if (!MasteryConfig.COMMON.leaderboardEnable.get()) {
             return;
@@ -317,11 +239,6 @@ public final class CommonEventHandler {
         }
     }
 
-    /**
-     * 冲刷单个玩家的增量改动。
-     *
-     * @param player 目标玩家
-     */
     private static void flushDirty(ServerPlayer player) {
         MasteryData data = MasteryHelper.get(player);
         if (data == null) {

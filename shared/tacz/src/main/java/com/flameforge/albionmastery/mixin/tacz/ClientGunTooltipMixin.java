@@ -34,48 +34,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.Nullable;
 
-/**
- * 把专精信息接进 TACZ 枪械的自绘提示框，<b>独立成行、紧跟在「伤害」那一行下面</b>。
- *
- * <p>补的是什么：TACZ 的枪械提示不是普通文本行，而是一个自绘的
- * {@code ClientTooltipComponent}。它把每项数据存成一个独立的 {@code MutableComponent}
- * 字段，在 {@code getText()} 里算好，然后在 {@code renderText()} 里按固定顺序、
- * 用一个手动累加的 Y 坐标一行行画出来：
- * <pre>
- *   desc → ammoName / ammoCountText → infiniteAmmoText → gunType → damage
- *        → armorIgnore → headShotMultiplier → weight → tips → packInfo
- * </pre>
- * 整块的高度由 {@code getHeight()} 按「哪些区块要显示」写死累加。
- *
- * <p>所以「在伤害下面插一行」要动三处，缺一处就会错位：
- * <ol>
- *     <li>{@code getText()}：算好这一行的内容，顺便把提示框的最大宽度撑开；</li>
- *     <li>{@code getHeight()}：总高度加 10（TACZ 一行的行高就是 10）；</li>
- *     <li>{@code renderText()}：画完伤害那一行之后，把 Y 坐标再往下推 10，
- *         在推出来的位置画我们这一行。后面的穿甲、爆头、移速会顺着新的 Y 坐标继续往下排，
- *         不用一个个去改。</li>
- * </ol>
- *
- * <p>第三处用的是 {@code @ModifyVariable} 改 Y 坐标那个局部变量（LVT 槽位 6，
- * 也就是方法开头 {@code int yOffset = y}）。定位靠切片：从「读取 damage 字段」开始，
- * 之后遇到的第一次 {@code drawInBatch} 一定是画伤害那一行——这样即使以后 TACZ
- * 在伤害前面多加几行，也不会定位到别的行上去。
- *
- * <p>这一行只在「基础信息」区块显示时才加（伤害本身就在那个区块里）。
- * 如果枪包用 hide flag 把这个区块隐藏了，没有伤害行可以挂，这一行也一起不显示。
- *
- * <p>{@code getHeight} / {@code renderText} 是 Minecraft 接口 {@code ClientTooltipComponent} 的方法，
- * 名字要跟着映射走，所以全类都不写 {@code remap = false}，只写 Mojang 名加完整描述符。
- *
- * <p>被重定向的伤害取值方法本身已经算过配件修正，因此显示值天然包含配件加成。
- */
+// TACZ 的枪械提示是自绘的：getText() 算好，renderText() 用手动累加的 Y 逐行画，getHeight() 写死高度；在伤害下面插一行要三处一起动
+// （算内容并撑宽、高度加 10、画完伤害后 Y 再推 10）。renderText() 那处用 @ModifyVariable 改 Y（LVT 槽位 6，即开头的 yOffset = y），
+// 切片从读 damage 字段开始、取其后第一次 drawInBatch，TACZ 在伤害前加行也不会错位；只在基础信息区块显示时才加，枪包用 hide flag 隐藏了它就没有伤害行可挂
+// getHeight、renderText 是 ClientTooltipComponent 接口的方法，名字跟着映射走，所以全类不写 remap = false，只写 Mojang 名加完整描述符
 @Mixin(value = ClientGunTooltip.class)
 public abstract class ClientGunTooltipMixin {
 
-    /** TACZ 提示框里一行文字的行高。 */
     private static final int ALBIONMASTERY$LINE_HEIGHT = 10;
 
-    /** TACZ 画提示文字用的光照值（0xF000F0，也就是 GUI 满亮）。 */
+    // TACZ 画提示文字用的光照值，0xF000F0（GUI 满亮）
     private static final int ALBIONMASTERY$FULL_BRIGHT = 15728880;
 
     @Shadow
@@ -85,23 +53,12 @@ public abstract class ClientGunTooltipMixin {
     @Shadow
     private int maxWidth;
 
-    /**
-     * 算好的专精行；为 null 表示这把枪没练过或者伤害行不显示，什么都不画。
-     *
-     * <p>不给初始值：{@code getText()} 是在 TACZ 的构造器里调的，
-     * 靠 Mixin 合并字段初始化器有先后顺序的坑，直接依赖 Java 默认的 null 最稳。
-     */
+    // 不给初始值：getText() 在 TACZ 的构造器里调，Mixin 合并字段初始化器有先后顺序的坑，直接依赖 Java 默认的 null 最稳
+    // 为 null 表示这把枪没练过或伤害行不显示，什么都不画
     @Unique
     @Nullable
     private Component albionmastery$masteryLine;
 
-    /**
-     * 重定向伤害取值，乘上当前玩家对这把枪的专精加成。
-     *
-     * @param stack   枪械物品堆
-     * @param gunData 枪械数据
-     * @return 加成后的伤害
-     */
     @Redirect(
             method = "getText()V",
             at = @At(
@@ -136,16 +93,6 @@ public abstract class ClientGunTooltipMixin {
         return (float) (original * MasteryClientBonus.multiplierFor(this.gun));
     }
 
-    /**
-     * 让提示里的弹匣容量也显示扩容之后的值。
-     *
-     * <p>伤害那一行是靠重定向调用点改的，弹匣容量则用 MixinExtras 的
-     * {@code @ModifyExpressionValue}——同一个类里两种注解并用没有问题，
-     * 它们改的是不同的调用点。
-     *
-     * @param original 原始容量
-     * @return 应用特化之后的容量
-     */
     @ModifyExpressionValue(
             method = "getText()V",
             at = @At(
@@ -165,11 +112,6 @@ public abstract class ClientGunTooltipMixin {
         return Math.max(1, (int) Math.round(original * values.magazine()));
     }
 
-    /**
-     * 在 TACZ 算完所有文本之后，把专精行算出来存好，并把提示框宽度撑到能装下它。
-     *
-     * @param callbackInfo 回调信息
-     */
     @Inject(method = "getText()V", at = @At("RETURN"), require = 0)
     private void albionmastery$buildMasteryLine(CallbackInfo callbackInfo) {
         this.albionmastery$masteryLine = null;
@@ -183,7 +125,6 @@ public abstract class ClientGunTooltipMixin {
             return;
         }
 
-        // 和普通武器的提示同一个格式、同一套满级特效
         MutableComponent line = MasteryFlair.titleLine(bonus, ClientMasteryCache.snapshot().maxLevel);
         this.albionmastery$masteryLine = line;
 
@@ -193,13 +134,6 @@ public abstract class ClientGunTooltipMixin {
         this.maxWidth = Math.max(this.maxWidth, font.width(line));
     }
 
-    /**
-     * 有专精行时，把整块提示的高度加一行。
-     *
-     * 注入失败只会让这一行没位置画（下面 {@code renderText} 的注入也会一起失败），不影响启动。
-     *
-     * @param callbackInfo 携带原始高度的回调
-     */
     @Inject(method = "getHeight()I", at = @At("RETURN"), cancellable = true, require = 0)
     private void albionmastery$extendHeight(CallbackInfoReturnable<Integer> callbackInfo) {
         if (this.albionmastery$masteryLine == null) {
@@ -208,27 +142,8 @@ public abstract class ClientGunTooltipMixin {
         callbackInfo.setReturnValue(callbackInfo.getReturnValueI() + ALBIONMASTERY$LINE_HEIGHT);
     }
 
-    /**
-     * 画完伤害那一行之后，把 Y 坐标往下推一行，并在推出来的位置画专精行。
-     *
-     * <p>这里改的是 {@code renderText} 里那个逐行累加的 Y 坐标（LVT 槽位 6，
-     * 方法开头的 {@code int yOffset = y}）。切片从读取 {@code damage} 字段开始，
-     * 之后第一次 {@code drawInBatch(Component, ...)} 就是画伤害的那一次；
-     * 注入点放在这次调用<b>之后</b>，此时 Y 还停在伤害行上，TACZ 自己的 {@code += 10}
-     * 要到我们返回之后才执行。所以返回 {@code y + 10}，TACZ 再加 10，
-     * 后面的穿甲 / 爆头 / 移速就自然排到了我们这一行的下面。
-     *
-     * <p>处理方法的参数在「被改的变量」之后接目标方法的完整参数表，这是 Mixin 自带的写法，
-     * 拿字体、X 坐标、矩阵和缓冲区正好够画一行字。
-     *
-     * @param yOffset 当前的 Y 坐标（伤害行所在的那一行）
-     * @param font    字体
-     * @param x       提示框左边缘 X
-     * @param y       提示框顶部 Y（原始参数，这里用不到）
-     * @param matrix  变换矩阵
-     * @param buffer  渲染缓冲
-     * @return 画完专精行之后的 Y 坐标
-     */
+    // 注入点在画伤害那次 drawInBatch 之后，此时 Y 还停在伤害行上，TACZ 自己的 += 10 要到返回后才执行，所以返回 y + 10，后面的穿甲、爆头、移速自然排到这一行下面
+    // 处理方法的参数在被改的变量后接目标方法的完整参数表，是 Mixin 自带的写法
     @ModifyVariable(
             method = "renderText(Lnet/minecraft/client/gui/Font;IILorg/joml/Matrix4f;"
                     + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V",
@@ -266,15 +181,7 @@ public abstract class ClientGunTooltipMixin {
         return lineY;
     }
 
-    /**
-     * 判断某个提示区块有没有被枪包用 hide flag 藏起来。
-     *
-     * <p>和 TACZ 自己那个私有的 {@code shouldShow} 逻辑完全一样，
-     * 这里自己写一遍是为了不去 {@code @Shadow} 一个私有方法。
-     *
-     * @param part 区块
-     * @return 要显示返回 true
-     */
+    // 和 TACZ 私有的 shouldShow 逻辑一样，自己写一遍是为了不 @Shadow 私有方法
     @Unique
     private boolean albionmastery$isPartShown(GunTooltipPart part) {
         return (GunTooltipPart.getHideFlags(this.gun) & part.getMask()) == 0;

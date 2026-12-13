@@ -9,11 +9,8 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 
-/**
- * Superb Warfare ReFabricated 的入口。它的 {@code ShootEvent} 不再走事件总线，改由 {@link ShootCallback} 的
- * {@code PRE} / {@code POST} 发（{@code GunItem.beforeShoot} / {@code afterShoot}，只在服务端）。
- * 受伤借 {@link AmEntry} 攻击方那一层，位置和 Forge 上受伤事件 HIGH 那一层相同。
- */
+// ShootEvent 在这个版本不走事件总线，改由 ShootCallback 的 PRE / POST 发（GunItem.beforeShoot / afterShoot，只在服务端）
+// 受伤借 AmEntry 攻击方那一层，位置同 Forge 上受伤事件 HIGH 那一层
 public final class SuperbWarfareFabric implements SuperbWarfarePlatform {
 
     @Override

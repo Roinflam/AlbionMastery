@@ -17,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/** Point Blank 的枪械清单：物品注册表里的 {@code GunItem}，服务端停用的不列。 */
 public final class PointBlankGunProvider implements IWeaponProvider {
 
     public static final PointBlankGunProvider INSTANCE = new PointBlankGunProvider();

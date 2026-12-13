@@ -44,25 +44,17 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 
-/**
- * Spell Engine 的伤害归属表。开发环境里没装 Spell Engine，这里模拟 {@code SpellImpacts} 里那一次 hurt：
- * 推一层施法现场、按它乘倍率，再把受伤事件交给本模组的全部监听。伤害源照 {@code SpellDamageSource} 的样子
- * （直接实体、来源实体都是施法者）；物理学派的近战、远程技能用原版「玩家攻击」「箭」两种伤害类型，
- * 魔法学派的伤害类型开发环境里没有，用原版「魔法」代替。主手武器和法术都先设到 20 级。
- */
+// 开发环境里没装 Spell Engine，这里模拟 SpellImpacts 里那一次 hurt；魔法学派的伤害类型开发环境里没有，用原版「魔法」代替
+// 伤害源照 SpellDamageSource 的样子，直接实体、来源实体都是施法者
 final class BaselineSpellEngine {
 
     private static final float AMOUNT = 10.0F;
     private static final int LEVEL = 20;
 
     private enum Frame {
-        /** 没有施法现场：对照，和主表同一格应当相同。 */
         NONE,
-        /** 这一下就是法术伤害本身。 */
         SELF,
-        /** 法术伤害结算期间、别的模组以施法者名义打出的另一下（另一个伤害源）。 */
         OTHER_SOURCE,
-        /** 同一个伤害源落在了别的目标上。 */
         OTHER_TARGET
     }
 

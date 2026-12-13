@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** 客户端点射内每发之间的间隔，TACZ 1.1.4～1.1.7 的 {@code doShoot} 比 1.1.8 起少一个 {@code float}。 */
+// TACZ 1.1.4～1.1.7 的 doShoot 比 1.1.8 起少一个 float
 @Mixin(value = LocalPlayerShoot.class, remap = false)
 public abstract class LocalBurstRateMixin114 {
 

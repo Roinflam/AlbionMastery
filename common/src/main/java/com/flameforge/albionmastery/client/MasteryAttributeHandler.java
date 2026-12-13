@@ -22,29 +22,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * 把专精加成写进物品的属性修饰符里，只改提示里的显示（仅客户端逻辑侧）。
- *
- * <p>近战武器（刀包）的伤害走的是原版 {@code generic.attack_damage} 属性：
- * {@code MeleeItem.attack()} 读玩家的攻击力属性值再乘以这一击的 factor。
- * 而物品提示里那行绿色的「+99 攻击伤害」，也正是从物品的属性修饰符渲染出来的。
- *
- * <p>所以只要在客户端改写这个修饰符，提示里显示的就直接是加成后的攻击力，
- * 不需要额外加一行「原值 -&gt; 加成后」，和枪械那边的处理思路一致。
- *
- * <p>为什么只在客户端做：属性修饰符的钩子（Forge 的 {@code ItemAttributeModifierEvent}、Fabric 的回调）只给物品堆和装备槽，
- * 拿不到持有者，服务端无法判断该用谁的专精数据。实际伤害由
- * {@code MeleeCombatHandler} 在服务端结算，两边用的是同一套加成公式。
- *
- * <p>只处理主手的 {@code ADDITION} 修饰符：按百分比生效的修饰符（比如刀包里常见的
- * 移速加成）如果也乘上倍率，语义会完全错掉。
- */
+// 只在客户端改提示里的属性修饰符：钩子只给物品堆和装备槽、拿不到持有者，服务端不知道该用谁的专精；实际伤害由 MeleeCombatHandler 在服务端结算，公式相同。
+// 只处理主手的 ADDITION：按百分比生效的修饰符（比如刀包里常见的移速加成）乘倍率语义会错。
 public final class MasteryAttributeHandler {
 
-    /**
-     * 改修饰符表的三个动作。Forge 的事件只给只读视图、增删要走事件自己的方法，Fabric 的回调直接给可改的表，
-     * 所以把「表」和「怎么改」分开传，调用一次不用新建对象。
-     */
+    // Forge 的事件只给只读视图、增删要走事件自己的方法，Fabric 的回调直接给可改的表，所以把「表」和「怎么改」分开传。
     public interface ModifierAccess<T> {
 
         Collection<AttributeModifier> get(T target, Attribute attribute);
@@ -76,15 +58,8 @@ public final class MasteryAttributeHandler {
     private MasteryAttributeHandler() {
     }
 
-    /**
-     * 取当前特化对这个来源的近身伤害倍率。
-     *
-     * <p>不同来源看的是不同字段：近战看通用伤害，拔刀剑的属性栏对应的是刀身直接攻击。
-     * 枪械的攻击力属性是枪托砸人的伤害，和专精加成没关系，返回 1 不动它。
-     *
-     * @param weapon 已解析的武器
-     * @return 倍率
-     */
+    // 不同来源看不同字段：近战看通用伤害，拔刀剑的属性栏对应刀身直接攻击。
+    // 枪械的攻击力属性是枪托砸人的伤害，和专精加成无关，返回 1 不动它。
     private static double specDamageOf(ResolvedWeapon weapon) {
         SpecializationValues values = SpecializationEffects.forData(
                 ClientMasteryCache.data(), weapon, ClientMasteryCache.snapshot());
@@ -100,24 +75,10 @@ public final class MasteryAttributeHandler {
         return 1.0D;
     }
 
-    /** 提示里「攻击距离」那一行用的修饰符 UUID，只存在于客户端的提示里。 */
     private static final UUID REACH_DISPLAY_ID = UUID.fromString("9d3b6f2a-4c8e-4a1f-b7d5-0e2c8a6f4b19");
 
-    /**
-     * 改写属性栏：攻击力乘专精和特化倍率，吃原版属性的近战
-     * （见 {@link com.flameforge.albionmastery.weapon.WeaponKeys#VANILLA_ATTRIBUTE_MELEE_PROVIDERS}）
-     * 的攻速和攻击距离也按特化显示。
-     *
-     * <p><b>只在客户端逻辑侧做。</b>这个钩子两边都会触发，单人世界和开局域网的房主那里，
-     * 服务端线程也会走到这个处理器——那边算出来的修饰符是真的会挂到实体身上的，
-     * 要是也改了，攻击力就会被放大两次（服务端命中时还会再乘一次专精倍率），
-     * 连拿着剑的怪都会吃到玩家的加成。
-     *
-     * @param stack     物品
-     * @param slot      装备槽
-     * @param modifiers 这个物品在这个槽上的修饰符表
-     * @param access    改表的方式
-     */
+    // 只在客户端逻辑侧做：单人世界和局域网房主那里服务端线程也会走到这个钩子，那边算出的修饰符会真的挂到实体上，
+    // 改了就会放大两次（服务端命中时还会再乘一次专精倍率），连拿着剑的怪都会吃到玩家的加成。
     public static <T> void rewrite(ItemStack stack, EquipmentSlot slot, T modifiers, ModifierAccess<T> access) {
         if (!ClientPlatform.get().isClientLogicThread()) {
             return;
@@ -162,13 +123,8 @@ public final class MasteryAttributeHandler {
         }
     }
 
-    /**
-     * 把某个属性上主手的「加法」修饰符改写成乘过倍率之后的样子。
-     *
-     * <p>原版在主手攻击力、攻速这两行会把玩家的基础值加进去一起显示，
-     * 这里按「(基础 + 修饰) * 倍率 - 基础」换算，保证提示里的总值就是实际生效的值。
-     * 按百分比生效的修饰符（比如刀包里常见的移速加成）不动，乘上倍率语义就全错了。
-     */
+    // 原版在主手攻击力、攻速这两行会把玩家基础值加进去一起显示，所以按「(基础 + 修饰) * 倍率 - 基础」换算，提示里的总值才是实际生效的值。
+    // 百分比修饰符（比如刀包里常见的移速加成）不动，乘倍率语义就错了。
     private static <T> void rescale(T modifiers, ModifierAccess<T> access, LocalPlayer player, Attribute attribute,
                                     double multiplier) {
         if (Math.abs(multiplier - 1.0D) <= 1.0E-6D) {

@@ -21,10 +21,8 @@ import net.spell_engine.api.spell.registry.SpellRegistry;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * 法术清单取自客户端世界里同步来的法术注册表（数据包驱动，进世界后才有），名字和图标照 Spell Engine
- * 自己法术书界面的规则：{@code spell.<命名空间>.<路径>.name}、{@code <命名空间>:textures/spell/<路径>.png}。
- */
+// 法术清单取自客户端世界里同步来的法术注册表（数据包驱动，进世界后才有）
+// 名字和图标照 Spell Engine 自己法术书界面的规则：spell.<命名空间>.<路径>.name、<命名空间>:textures/spell/<路径>.png
 public final class SpellEngineProvider implements IWeaponProvider {
 
     public static final SpellEngineProvider INSTANCE = new SpellEngineProvider();

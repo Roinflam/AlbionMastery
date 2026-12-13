@@ -13,9 +13,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * 甜蜜魔法的客户端来源：中圈按元素分，外圈是每一张魔法卷轴。
- */
 public final class SweetMagicProvider implements IWeaponProvider {
 
     public static final SweetMagicProvider INSTANCE = new SweetMagicProvider();
@@ -41,7 +38,6 @@ public final class SweetMagicProvider implements IWeaponProvider {
     @Override
     public void collect(List<WeaponEntry> out) {
         int sort = 0;
-        // 直接遍历注册表本身，不再复制一份临时表
         for (Item registered : Platform.get().items()) {
             ItemStack stack = new ItemStack(registered);
             ResolvedWeapon resolved = SweetMagicSupport.resolve(stack);

@@ -14,10 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Forge 的 ItemAttributeModifierEvent。不用 Fabric API 的 ModifyItemAttributeModifiersCallback：它只挂在
- * 「物品没有 AttributeModifiers NBT」那条分支上，NBT 写过属性的武器收不到；RETURN 在两条分支汇合之后，和 Forge 事件同位。
- */
+// 不用 Fabric API 的 ModifyItemAttributeModifiersCallback：它只挂在「物品没有 AttributeModifiers NBT」那条分支上，
+// NBT 写过属性的武器收不到；RETURN 在两条分支汇合之后，和 Forge 的 ItemAttributeModifierEvent 同位
 @Mixin(ItemStack.class)
 public abstract class ItemStackAttributeDisplayMixin {
 

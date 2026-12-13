@@ -14,11 +14,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 简易刀剑的武器：命名空间 {@code simplyswords} 下的剑类物品，以及别的模组打进它种类标签的物品。
- * 类型照它自己判武器种类的顺序（WeaponImplicitRegistry.resolveWeaponType）：逐件登记 → 种类标签 → 物品名后缀，
- * 都不中归 {@code other}，规则见 {@link SimplySwordsKinds}。
- */
+// 类型照它自己判武器种类的顺序（WeaponImplicitRegistry.resolveWeaponType）：逐件登记 → 种类标签 → 物品名后缀，都不中归 other
 public final class SimplySwordsSupport {
 
     public static final String NAMESPACE = "simplyswords";

@@ -21,30 +21,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
 import net.minecraftforge.event.TickEvent;
 
-/**
- * 新生魔艺的专精效果。
- *
- * <p>它的法术数值不像铁魔法那样有一个「法术强度」总闸：伤害是「基础 + 增幅数 × 每级」，
- * 治疗也是，效果时长也是，加法不是乘法，没法在一个地方乘倍率。所以分三路：
- * <ul>
- *     <li><b>伤害</b>：{@code SpellDamageEvent.Pre} 直接乘（强度 × 条件 × 暴击 × 连击）；</li>
- *     <li><b>治疗、效果时长</b>：每个效果结算前后有 {@code EffectResolveEvent.Pre / Post}，
- *         在这个窗口里记下「谁在放、强度多少」，窗口内发生的回血（{@code LivingHealEvent}）
- *         和上效果（{@code MobEffectEvent.Added}）按强度放大。结算是同步的、单线程的，
- *         窗口里发生的事一定是这个效果引起的；</li>
- *     <li><b>法力</b>：{@code SpellCostCalcEvent} 乘上特化倍率和专精折扣。</li>
- * </ul>
- * 新生魔艺没有冷却机制，冷却那一项对它不起作用。
- *
- * <p>方法签名里有新生魔艺的事件类，没装时不能让事件总线去反射它，由主类判断装了才手动注册。
- */
+// 法术数值是「基础 + 增幅数 × 每级」的加法，没有铁魔法那样可以乘倍率的总闸，所以伤害、治疗 / 效果时长、法力分三路接
+// 治疗和效果时长靠 EffectResolveEvent.Pre / Post 圈出结算窗口，窗口内的回血和上效果按强度放大；结算同步、单线程，窗口里的事一定是这个效果引起的
 public final class ArsCombatHandler {
 
-    /** 当前正在结算的效果的施法者和强度倍率。 */
     private record Resolving(ServerPlayer caster, double strength, int tick) {
     }
 
-    // 维度分组并行时各组线程各结算各的；tick 末尾的兜底只清得到主线程，读的时候再核一次 tick
+    // 多线程结算时各线程各结算各的；tick 末尾的兜底只清得到主线程，读的时候再核一次 tick
     private static final ThreadLocal<Resolving> RESOLVING = new ThreadLocal<>();
 
     private ArsCombatHandler() {
@@ -62,11 +46,6 @@ public final class ArsCombatHandler {
         return current;
     }
 
-    /**
-     * 效果结算开始：记下施法者和这个法术的强度。
-     *
-     * @param event 结算事件
-     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onEffectResolvePre(EffectResolveEvent.Pre event) {
         RESOLVING.remove();
@@ -82,12 +61,7 @@ public final class ArsCombatHandler {
         }
     }
 
-    /**
-     * 每 tick 末尾兜底清一次：别的模组取消了结算事件时魔艺不发 Post，记录会一直留着，
-     * 之后任何实体的回血、药水效果都会被缩放。
-     *
-     * @param event 服务端 tick 事件
-     */
+    // 别的模组取消结算事件时魔艺不发 Post，记录会一直留着，之后任何实体的回血、药水效果都会被缩放，所以每 tick 末尾兜底清一次
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
@@ -95,21 +69,11 @@ public final class ArsCombatHandler {
         }
     }
 
-    /**
-     * 效果结算结束：清掉记录，别让窗口外的回血也被放大。
-     *
-     * @param event 结算事件
-     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEffectResolvePost(EffectResolveEvent.Post event) {
         RESOLVING.remove();
     }
 
-    /**
-     * 结算窗口内的回血按强度放大（治疗符文、再生之类）。
-     *
-     * @param event 回血事件
-     */
     @SubscribeEvent
     public static void onLivingHeal(LivingHealEvent event) {
         // 单人世界客户端线程也会走到这里，读的却是服务端线程设的静态值；特化自己的回血也不放大
@@ -123,11 +87,6 @@ public final class ArsCombatHandler {
         event.setAmount((float) (event.getAmount() * current.strength()));
     }
 
-    /**
-     * 结算窗口内上的效果按强度延长持续时间（加速、缓慢、燃烧之类）。
-     *
-     * @param event 效果添加事件
-     */
     @SubscribeEvent
     public static void onEffectAdded(MobEffectEvent.Added event) {
         if (event.getEntity().level().isClientSide()) {
@@ -149,11 +108,6 @@ public final class ArsCombatHandler {
         }
     }
 
-    /**
-     * 法术伤害结算前乘倍率。
-     *
-     * @param event 伤害事件
-     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onSpellDamage(SpellDamageEvent.Pre event) {
         if (event.isCanceled() || event.damage <= 0.0F || event.context == null) {
@@ -163,7 +117,7 @@ public final class ArsCombatHandler {
             return;
         }
         Spell spell = event.context.getSpell();
-        // 登记「接下来这一下伤害是哪个法术打的」：吸血、命中特效、击杀回血、嗜战在通用处理里按它认武器
+        // 吸血、命中特效、击杀回血、嗜战在通用处理里按这里登记的法术认武器
         SpecializationValues spec = ArsNouveauSupport.spellSpec(player, spell);
         DamageAttribution.beginArsDamage(player, ArsNouveauSupport.primaryWeapon(spell), spec);
         // 特化数值上面刚算过，直接传进去复用，别让它在里面再合并一遍全部符文
@@ -179,32 +133,14 @@ public final class ArsCombatHandler {
         }
     }
 
-    /**
-     * 法术伤害结算完：撤掉登记。
-     *
-     * <p>吸血以前在这里按「请求伤害」算，没扣护甲、也不按目标剩余血量封顶，打满抗性的目标照样全额回；
-     * 现在交给 {@code SpecializationCombatHandler}，按实际扣掉的血算，和别的武器一致。
-     *
-     * @param event 伤害事件
-     */
+    // 吸血不在这里算：按「请求伤害」算会没扣护甲、也不按目标剩余血量封顶，交给 SpecializationCombatHandler 按实际扣掉的血算
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onSpellDamagePost(SpellDamageEvent.Post event) {
         DamageAttribution.endArsDamage();
     }
 
-    /**
-     * 法力消耗按特化倍率和专精折扣缩放。
-     *
-     * @param event 法力计算事件
-     */
-    /**
-     * 魔艺投射物出生：按形态 / 主效果特化缩放飞行速度、增加穿透。
-     *
-     * <p>和弓箭同一个做法：投射物在 {@code addFreshEntity} 之前已经 {@code shoot} 过、穿透也按增幅符文算好了，
-     * 加入世界时直接改速度和剩余穿透数。区块重新加载进来的旧投射物不再改，否则每加载一次快一截。
-     *
-     * @param event 实体加入世界事件
-     */
+    // 和弓箭同一个做法：投射物在 addFreshEntity 之前已经 shoot 过、穿透也按增幅符文算好了，加入世界时直接改速度和剩余穿透数
+    // 区块重新加载进来的旧投射物不再改，否则每加载一次快一截
     @SubscribeEvent
     public static void onProjectileSpawn(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || event.loadedFromDisk()

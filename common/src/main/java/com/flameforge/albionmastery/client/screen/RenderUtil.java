@@ -18,34 +18,16 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 专精界面用的图形绘制工具。
- *
- * <p>{@code GuiGraphics} 只能画轴对齐矩形，而这套界面需要大量六边形、斜线和扇形，
- * 所以直接用 {@link Tesselator} 生成三角形。
- *
- * <p>所有图元统一用 {@link VertexFormat.Mode#TRIANGLES} 提交，一次
- * {@link #begin()} / {@link #end()} 之间可以攒下整屏的节点与连线，最终只产生一次绘制调用。
- */
+// GuiGraphics 只能画轴对齐矩形，这套界面要大量六边形、斜线和扇形，所以直接用 Tesselator 出三角形
+// begin() / end() 之间攒下整屏的节点和连线，最终只产生一次绘制调用
 public final class RenderUtil {
 
-    /** 画圆时的分段数。 */
-    /** 圆的最少分段数：再少就明显是多边形了。 */
     private static final int CIRCLE_SEGMENTS = 28;
 
-    /** 圆的最多分段数：整圈画到这个数再大也看不出区别，只是白费顶点。 */
     private static final int CIRCLE_SEGMENTS_MAX = 720;
 
-    /**
-     * 按屏幕半径算整圈该分几段：大约每像素半径一段。
-     *
-     * <p>固定 28 段在半径几十像素时够圆，放大到几百上千像素就能看出棱角——
-     * 圆环是整个界面里半径最大的东西，放大一点就露馅。按半径给段数，
-     * 半径 300 像素 300 段，弦长约 6 像素、弦高不到 0.02 像素，肉眼是圆的。
-     *
-     * @param radius 屏幕半径
-     * @return 整圈的分段数
-     */
+    // 固定 28 段在半径几十像素时够圆，放大到几百上千就能看出棱角，圆环又是界面里半径最大的东西
+    // 所以按半径给段数：300 像素 300 段，弦高不到 0.02 像素
     private static int segmentsFor(float radius) {
         return Math.max(CIRCLE_SEGMENTS, Math.min(CIRCLE_SEGMENTS_MAX, (int) Math.ceil(radius)));
     }
@@ -53,11 +35,6 @@ public final class RenderUtil {
     private RenderUtil() {
     }
 
-    /**
-     * 开始一批图元绘制。
-     *
-     * @return 用于写入顶点的缓冲
-     */
     public static BufferBuilder begin() {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -68,27 +45,13 @@ public final class RenderUtil {
         return buffer;
     }
 
-    /**
-     * 结束并提交本批图元。
-     */
     public static void end() {
         Tesselator.getInstance().end();
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
 
-    // 六边形
-
-    /**
-     * 计算一个平顶六边形的六个顶点。
-     *
-     * <p>阿尔比恩的专精盘用的就是六边形节点，这里保持一致。
-     *
-     * @param cx     中心 X
-     * @param cy     中心 Y
-     * @param radius 外接圆半径
-     * @return 顶点数组，每项为 {x, y}
-     */
+    // 阿尔比恩的专精盘用的就是平顶六边形节点，这里保持一致
     public static float[][] hexagon(float cx, float cy, float radius) {
         float[][] points = new float[6][2];
         for (int i = 0; i < 6; i++) {
@@ -98,18 +61,11 @@ public final class RenderUtil {
         return points;
     }
 
-    /** 单位六边形六个角的余弦，偏移 30 度得到平顶六边形。整张图每帧要画上万次，现算三角函数太亏。 */
+    // 偏移 30 度得到平顶六边形；整张图每帧要画上万次，现算三角函数太亏
     private static final float[] UNIT_COS = unitHexagon(true);
 
-    /** 单位六边形六个角的正弦。 */
     private static final float[] UNIT_SIN = unitHexagon(false);
 
-    /**
-     * 算单位六边形的角点分量。
-     *
-     * @param cosine true 取余弦，false 取正弦
-     * @return 六个分量
-     */
     private static float[] unitHexagon(boolean cosine) {
         float[] out = new float[6];
         for (int i = 0; i < 6; i++) {
@@ -119,34 +75,8 @@ public final class RenderUtil {
         return out;
     }
 
-    /**
-     * 以扇形三角化的方式填充一个凸多边形。
-     *
-     * @param buffer 顶点缓冲
-     * @param matrix 变换矩阵
-     * @param points 顶点数组
-     * @param argb   颜色
-     */
-    /**
-     * 把一张方形贴图裁成六边形画出来，六边形和节点同形，方形贴图的四个角直接切掉。
-     *
-     * <p>为什么不用 {@code blit}：法术图标是不带透明通道的 16x16 方块，整块贴上去就是一个方框
-     * 戳在圆润的六边形节点里，非常突兀。这里用带纹理坐标的三角形画：六边形的每个顶点
-     * 对应贴图上的一个位置，中间由显卡插值，等于把贴图「剪」成了六边形。
-     *
-     * <p>{@code crop} 控制往里裁多少：1.0 时六边形顶点正好落在贴图边缘，0.9 就再往里收一成，
-     * 把贴图四周那圈通常是背景的像素也切掉。
-     *
-     * <p>自成一次绘制调用，不进 {@link #begin()} 那个批次（批次是纯色的，没有纹理坐标）。
-     *
-     * @param matrix  变换矩阵
-     * @param texture 贴图
-     * @param cx      中心 X
-     * @param cy      中心 Y
-     * @param radius  六边形外接圆半径
-     * @param crop    裁边比例，0~1
-     * @param alpha   整体透明度，0~1
-     */
+    // 不用 blit：法术图标是不带透明通道的 16x16 方块，整块贴上去就是方框戳在圆润的六边形节点里；改用带纹理坐标的三角形，等于把贴图剪成六边形
+    // 自成一次绘制调用，不进 begin() 那个批次（批次是纯色的，没有纹理坐标）
     public static void texturedHexagon(Matrix4f matrix, ResourceLocation texture,
                                        float cx, float cy, float radius, float crop, float alpha) {
         if (radius <= 0.0F || alpha <= 0.0F) {
@@ -195,19 +125,8 @@ public final class RenderUtil {
         }
     }
 
-    /**
-     * 把多边形裁掉 {@code yThreshold} 以上的部分，只保留下半部分再填充。
-     *
-     * <p>用来做「节点随等级从底部往上填满」的效果——阿尔比恩专精盘最标志性的表现。
-     * 用的是 Sutherland–Hodgman 算法对单条半平面做裁剪，凸多边形裁完仍是凸多边形，
-     * 可以直接扇形三角化。
-     *
-     * @param buffer     顶点缓冲
-     * @param matrix     变换矩阵
-     * @param points     原始顶点
-     * @param yThreshold 分界线，只保留 y &gt;= 此值的部分
-     * @param argb       颜色
-     */
+    // 用来做「节点随等级从底部往上填满」的效果
+    // Sutherland–Hodgman 对单条半平面裁剪，凸多边形裁完仍是凸多边形，可以直接扇形三角化
     public static void polygonClippedBelow(BufferBuilder buffer, Matrix4f matrix,
                                            float[][] points, float yThreshold, int argb) {
         List<float[]> output = new ArrayList<>(points.length + 2);
@@ -233,15 +152,6 @@ public final class RenderUtil {
         }
     }
 
-    /**
-     * 沿多边形各边画描边。
-     *
-     * @param buffer 顶点缓冲
-     * @param matrix 变换矩阵
-     * @param points 顶点数组
-     * @param width  线宽
-     * @param argb   颜色
-     */
     public static void polygonOutline(BufferBuilder buffer, Matrix4f matrix,
                                       float[][] points, float width, int argb) {
         int n = points.length;
@@ -252,18 +162,6 @@ public final class RenderUtil {
         }
     }
 
-    // 圆与线
-
-    /**
-     * 画一个实心圆。
-     *
-     * @param buffer 顶点缓冲
-     * @param matrix 变换矩阵
-     * @param cx     圆心 X
-     * @param cy     圆心 Y
-     * @param radius 半径
-     * @param argb   颜色
-     */
     public static void disc(BufferBuilder buffer, Matrix4f matrix,
                             float cx, float cy, float radius, int argb) {
         float a = alpha(argb);
@@ -283,19 +181,6 @@ public final class RenderUtil {
         }
     }
 
-    /**
-     * 画一个圆环 / 圆弧。
-     *
-     * @param buffer     顶点缓冲
-     * @param matrix     变换矩阵
-     * @param cx         圆心 X
-     * @param cy         圆心 Y
-     * @param inner      内半径
-     * @param outer      外半径
-     * @param argb       颜色
-     * @param startAngle 起始角（弧度）
-     * @param sweep      扫过角度（弧度）
-     */
     public static void ring(BufferBuilder buffer, Matrix4f matrix,
                             float cx, float cy, float inner, float outer,
                             int argb, double startAngle, double sweep) {
@@ -335,18 +220,6 @@ public final class RenderUtil {
         }
     }
 
-    /**
-     * 画一条有宽度的直线。
-     *
-     * @param buffer 顶点缓冲
-     * @param matrix 变换矩阵
-     * @param x1     起点 X
-     * @param y1     起点 Y
-     * @param x2     终点 X
-     * @param y2     终点 Y
-     * @param width  线宽
-     * @param argb   颜色
-     */
     public static void line(BufferBuilder buffer, Matrix4f matrix,
                             float x1, float y1, float x2, float y2, float width, int argb) {
         float dx = x2 - x1;
@@ -372,15 +245,8 @@ public final class RenderUtil {
         buffer.vertex(matrix, x2 + nx, y2 + ny, 0.0F).color(r, g, b, a).endVertex();
     }
 
-    // 发光与渐变（段位晋升动画用）
-
-    /**
-     * 开始一批叠加混合的图元：颜色直接加到底色上，越叠越亮，只适合画光。
-     *
-     * <p>必须配 {@link #endAdditive()}，它会把混合函数恢复成默认。
-     *
-     * @return 用于写入顶点的缓冲
-     */
+    // 颜色直接加到底色上，越叠越亮，只适合画光
+    // 必须配 endAdditive()，它会把混合函数恢复成默认
     public static BufferBuilder beginAdditive() {
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
@@ -391,9 +257,6 @@ public final class RenderUtil {
         return buffer;
     }
 
-    /**
-     * 结束叠加混合的一批图元，混合函数恢复默认。
-     */
     public static void endAdditive() {
         Tesselator.getInstance().end();
         RenderSystem.defaultBlendFunc();
@@ -401,27 +264,12 @@ public final class RenderUtil {
         RenderSystem.disableBlend();
     }
 
-    /**
-     * 写一个带颜色的顶点。
-     *
-     * @param buffer 顶点缓冲
-     * @param matrix 变换矩阵
-     * @param x      X
-     * @param y      Y
-     * @param argb   颜色
-     */
     public static void vertex(BufferBuilder buffer, Matrix4f matrix, float x, float y, int argb) {
         buffer.vertex(matrix, x, y, 0.0F)
                 .color((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, (argb >>> 24) & 0xFF)
                 .endVertex();
     }
 
-    /**
-     * 四个顶点各自带颜色的四边形（按 0-1-2、0-2-3 拆成两个三角形）。
-     *
-     * @param buffer 顶点缓冲
-     * @param matrix 变换矩阵
-     */
     public static void gradientQuad(BufferBuilder buffer, Matrix4f matrix,
                                     float x0, float y0, int c0, float x1, float y1, int c1,
                                     float x2, float y2, int c2, float x3, float y3, int c3) {
@@ -433,17 +281,6 @@ public final class RenderUtil {
         vertex(buffer, matrix, x3, y3, c3);
     }
 
-    /**
-     * 径向渐变的圆：中心一种颜色，边缘另一种颜色。
-     *
-     * @param buffer      顶点缓冲
-     * @param matrix      变换矩阵
-     * @param cx          圆心 X
-     * @param cy          圆心 Y
-     * @param radius      半径
-     * @param centerArgb  中心颜色
-     * @param edgeArgb    边缘颜色
-     */
     public static void radialGradient(BufferBuilder buffer, Matrix4f matrix, float cx, float cy, float radius,
                                       int centerArgb, int edgeArgb) {
         if (radius <= 0.0F) {
@@ -460,18 +297,6 @@ public final class RenderUtil {
         }
     }
 
-    /**
-     * 内外沿颜色不同的圆环。
-     *
-     * @param buffer     顶点缓冲
-     * @param matrix     变换矩阵
-     * @param cx         圆心 X
-     * @param cy         圆心 Y
-     * @param inner      内半径
-     * @param outer      外半径
-     * @param innerArgb  内沿颜色
-     * @param outerArgb  外沿颜色
-     */
     public static void ringGradient(BufferBuilder buffer, Matrix4f matrix, float cx, float cy,
                                     float inner, float outer, int innerArgb, int outerArgb) {
         if (outer <= inner || outer <= 0.0F) {
@@ -493,17 +318,6 @@ public final class RenderUtil {
         }
     }
 
-    /**
-     * 两边虚化的光环：半径处最亮，向内外各 {@code halfWidth} 渐隐到透明。冲击波用。
-     *
-     * @param buffer    顶点缓冲
-     * @param matrix    变换矩阵
-     * @param cx        圆心 X
-     * @param cy        圆心 Y
-     * @param radius    半径
-     * @param halfWidth 半宽
-     * @param argb      颜色
-     */
     public static void softRing(BufferBuilder buffer, Matrix4f matrix, float cx, float cy,
                                 float radius, float halfWidth, int argb) {
         int clear = argb & 0x00FFFFFF;
@@ -511,19 +325,6 @@ public final class RenderUtil {
         ringGradient(buffer, matrix, cx, cy, radius, radius + halfWidth, argb, clear);
     }
 
-    /**
-     * 两端颜色不同的线段，拖尾的火花用：尾端给透明色，头端给亮色。
-     *
-     * @param buffer 顶点缓冲
-     * @param matrix 变换矩阵
-     * @param x1     起点 X
-     * @param y1     起点 Y
-     * @param x2     终点 X
-     * @param y2     终点 Y
-     * @param width  线宽
-     * @param argb1  起点颜色
-     * @param argb2  终点颜色
-     */
     public static void gradientLine(BufferBuilder buffer, Matrix4f matrix, float x1, float y1, float x2, float y2,
                                     float width, int argb1, int argb2) {
         float dx = x2 - x1;
@@ -541,18 +342,6 @@ public final class RenderUtil {
                 x2 + nx, y2 + ny, argb2);
     }
 
-    /**
-     * 一道横向的光：中心最亮，向左右两个尖端和上下两边线性渐隐，整体是一枚压扁的菱形，
-     * 两头自然收尖，像镜头上拉出的一道光。
-     *
-     * @param buffer        顶点缓冲
-     * @param matrix        变换矩阵
-     * @param cx            中心 X
-     * @param cy            中心 Y
-     * @param halfLength    半长
-     * @param halfThickness 中心处的半厚
-     * @param argb          中心颜色
-     */
     public static void lightStreak(BufferBuilder buffer, Matrix4f matrix, float cx, float cy,
                                    float halfLength, float halfThickness, int argb) {
         if (halfLength <= 0.0F || halfThickness <= 0.0F) {
@@ -577,19 +366,6 @@ public final class RenderUtil {
         vertex(buffer, matrix, left, cy, clear);
     }
 
-    /**
-     * 四边羽化的矩形：内部是给定颜色，四周向外渐隐到透明。给文字垫一块看不出边的暗底。
-     *
-     * @param buffer   顶点缓冲
-     * @param matrix   变换矩阵
-     * @param x0       内部左边
-     * @param y0       内部上边
-     * @param x1       内部右边
-     * @param y1       内部下边
-     * @param featherX 左右羽化宽度
-     * @param featherY 上下羽化宽度
-     * @param argb     颜色
-     */
     public static void softRect(BufferBuilder buffer, Matrix4f matrix, float x0, float y0, float x1, float y1,
                                 float featherX, float featherY, int argb) {
         int clear = argb & 0x00FFFFFF;
@@ -609,42 +385,16 @@ public final class RenderUtil {
         gradientQuad(buffer, matrix, x1, y1, argb, ox1, y1, clear, ox1, oy1, clear, x1, oy1, clear);
     }
 
-    /**
-     * 实心小菱形。
-     *
-     * @param buffer 顶点缓冲
-     * @param matrix 变换矩阵
-     * @param cx     中心 X
-     * @param cy     中心 Y
-     * @param radius 中心到尖角的距离
-     * @param argb   颜色
-     */
     public static void diamond(BufferBuilder buffer, Matrix4f matrix, float cx, float cy, float radius, int argb) {
         gradientQuad(buffer, matrix, cx, cy - radius, argb, cx + radius, cy, argb,
                 cx, cy + radius, argb, cx - radius, cy, argb);
     }
 
-    // 颜色工具
-
-    /**
-     * 按系数缩放颜色的透明度。
-     *
-     * @param argb  原色
-     * @param scale 系数
-     * @return 新颜色
-     */
     public static int withAlpha(int argb, float scale) {
         int a = (int) (((argb >>> 24) & 0xFF) * Math.max(0.0F, Math.min(1.0F, scale)));
         return (a << 24) | (argb & 0x00FFFFFF);
     }
 
-    /**
-     * 按系数调整亮度。
-     *
-     * @param argb  原色
-     * @param scale 系数，小于 1 变暗，大于 1 变亮
-     * @return 新颜色
-     */
     public static int scaleBrightness(int argb, float scale) {
         int a = (argb >>> 24) & 0xFF;
         int r = clamp255((int) (((argb >> 16) & 0xFF) * scale));
@@ -653,14 +403,6 @@ public final class RenderUtil {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    /**
-     * 两色线性插值。
-     *
-     * @param from 起始色
-     * @param to   目标色
-     * @param t    插值系数
-     * @return 混合后的颜色
-     */
     public static int lerpColor(int from, int to, float t) {
         float k = Math.max(0.0F, Math.min(1.0F, t));
         int a = (int) (((from >>> 24) & 0xFF) + (((to >>> 24) & 0xFF) - ((from >>> 24) & 0xFF)) * k);
@@ -670,10 +412,7 @@ public final class RenderUtil {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    /**
-     * 浮点坐标画字。原版 {@code GuiGraphics} 只有 int 坐标的重载，浮点那个是 Forge 补丁加的，
-     * 这里照它的实现原样写一份，两个加载器上画出来一样。
-     */
+    // 原版 GuiGraphics 只有 int 坐标的重载，浮点那个是 Forge 补丁加的；照它的实现写一份，两个加载器上画出来一样
     public static int drawString(GuiGraphics guiGraphics, Font font, @Nullable String text, float x, float y,
                                  int color, boolean shadow) {
         if (text == null) {

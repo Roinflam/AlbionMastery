@@ -42,44 +42,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 一个武器类型（或一件武器的独立配置）的特化页面。
- *
- * <p>特化分普通版 Lv1～Lv5 和突破版 ★1～★5：普通版花来源的改装点升级、按来源共用；
- * 突破版要普通版满级，再花这个类型的突破点，只能装进突破槽。默认四个槽（普通、突破、普通、突破）。
- *
- * <p>同一套数据、按钮和请求有三种摆法，玩家在顶栏切换（写回客户端配置 {@code specScreenLayout}）：
- * <ul>
- *     <li><b>A</b>：左栏列出槽位、点数、合计效果，右边卡片两列；</li>
- *     <li><b>B</b>（默认）：槽位横排在顶上，左边窄栏放点数和合计效果，卡片三列；</li>
- *     <li><b>C</b>：左栏槽位，中栏只列名字和等级，右栏是选中那项的每级数值表、按钮和「装上之后和现在比」。
- *         窗口窄于 {@value #C_MIN_WIDTH} 像素时三栏放不下，按 B 显示（配置里存的值不变）。</li>
- * </ul>
- *
- * <p>操作：先点槽位选中它，再点卡片把特化装进去；再点一次已经装在这个槽里的卡片就是卸下，右键槽位也能卸下。
- * 卡片右下角的按钮升级 / 突破。卡片上的效果一项一行（名字靠左、数值右对齐，收益和代价之间一条细线），
- * 放不下只列前几项、末尾写「+N 项」，鼠标停在卡片上会弹出完整的每级数值表。
- * 鼠标停在卡片上时，左栏的合计效果换成「装进选中槽之后」的预览，变了的行亮起来，没了的行划掉。
- *
- * <p>点数、门槛、能不能装都在服务端重新判一遍；服务端的结果提示本来发在物品栏上方，被这个不透明的界面挡住了，
- * 这里在底部原样再显示一遍。看别人的罗盘时同样能打开，只能看不能点。
- *
- * <p>上手引导有三层，三种布局都有：
- * <ul>
- *     <li><b>引导条</b>：B 版在槽位条下面、A / C 版在顶栏下面，按选中的槽列出该走的几步（普通槽三步、突破槽四步，
- *         做完打勾、当前那步高亮），后面一句「下一步」按玩家现状生成，要点的按钮外面套一圈呼吸的金框；
- *         点那句话把列表滚到目标。能收起（写回客户端配置 {@code specGuideBar}）。</li>
- *     <li><b>分步遮罩</b>：第一次打开时压暗整页，依次照亮槽位、卡片、点数框、要突破的那张卡，各配一段说明，
- *         说明里的数字从 {@link SpecRules} 生成；看完记下版本号（{@code specGuideVersion}），顶栏「?」随时重看，
- *         重看时收起的引导条也重新打开。</li>
- *     <li><b>原地说明</b>：空槽写收什么、锁住的槽带进度条、点数框悬停列出点数来源、卡片角标「可升级 / 可突破」、
- *         重置按钮写退几点、底栏跟着选中的槽说怎么装。引导条开着时底栏和空槽不再重复引导条那句话。</li>
- * </ul>
- */
+// 服务端的结果提示本来发在物品栏上方，被这个不透明的界面挡住，所以底部再显示一遍。
+// 点数、门槛、能不能装都在服务端重新判；看别人的罗盘时能打开，只读。
 public class SpecializationScreen extends Screen {
 
     private static final int HEADER_HEIGHT = 20;
-    /** 左栏底部的界面大小按钮；是界面的字段、不随 init 重建，改了档重新 init 后卡片还开着。 */
+    // 不随 init 重建：改档会重新 init，卡片要保持打开
     private final ScaleKnob scaleKnob = new ScaleKnob(() -> init(Minecraft.getInstance(), this.width, this.height));
     private static final int MARGIN = 8;
     private static final int LINE = 10;
@@ -95,35 +63,24 @@ public class SpecializationScreen extends Screen {
     private static final int SLOT_ROW_HEIGHT = 25;
     private static final int SLOT_TILE_HEIGHT = 42;
     private static final int LIST_ROW_HEIGHT = 13;
-    /** C 版列表里两个分组之间的空隙（第一个分组上面不留）。 */
     private static final int LIST_GROUP_GAP = 5;
-    /** 卡片上最多几行效果（含「+N 项」那一行）。 */
     private static final int CARD_EFFECT_LINES = 5;
-    /** 名字和右对齐的数值之间至少空几像素。 */
     private static final int NAME_VALUE_GAP = 4;
-    /** 窗口（GUI 像素）窄于这个宽度时，C 版的三栏放不下，按 B 显示。 */
     private static final int C_MIN_WIDTH = 560;
     private static final double SCROLL_STEP = 22.0D;
-    /** 发出请求之后多久之内，底部显示服务端发来的结果提示。 */
     private static final long FEEDBACK_WINDOW_MS = 6000L;
-    /** 重置按钮点第一下之后，多久之内再点一下才算确认。 */
     private static final long CONFIRM_WINDOW_MS = 3000L;
 
-    /** 上手引导的版本：引导内容大改时 +1，看过旧版的玩家会再弹一次。 */
+    // 引导内容大改时 +1，看过旧版的玩家会再弹一次
     private static final int GUIDE_VERSION = 1;
-    /** 引导条高：1 框 + 1 空 + 12 步骤块 + 1 空 + 1 框。 */
+    // 1 框 + 1 空 + 12 步骤块 + 1 空 + 1 框
     private static final int BAR_HEIGHT = 16;
-    /** 步骤号 / 问号小方块，和一行字的格子一样高。 */
     private static final int BADGE = 8;
-    /** 顶栏「?」按钮宽。 */
     private static final int QUESTION_WIDTH = 16;
-    /** 分步遮罩说明框宽（窄窗口另算）。 */
     private static final int CALLOUT_WIDTH = 220;
     private static final int CALLOUT_NARROW_WIDTH = 196;
-    /** 分步遮罩压暗的颜色（黑，约 62% 不透明）。 */
     private static final int OVERLAY = 0x9E000000;
     private static final int TOUR_STEPS = 4;
-    /** 勾号（8×8，# 是点亮的像素）。 */
     private static final String[] CHECK = {
             "........",
             "......#.",
@@ -137,7 +94,6 @@ public class SpecializationScreen extends Screen {
     private static final int TEXT_FAINT = 0xFF6F634C;
     private static final int CARD_EDGE = 0xFF2C2314;
     private static final int CHIP_EDGE = 0xFF3A2E18;
-    /** 突破相关（突破槽、突破星、突破点）的颜色。 */
     private static final int BREAK = 0xFFFFB27A;
     private static final int DIVIDER = 0x4D6B5223;
     private static final int GREEN = 0xFF7FD06A;
@@ -150,24 +106,20 @@ public class SpecializationScreen extends Screen {
     private final Component typeName;
     private final Screen parent;
     private final boolean viewOnly;
-    /** 这个来源的特化（不含制式），按枚举顺序，也就是按分组排好的。 */
     private final List<Specialization> specs;
 
-    /** 武器键：null 表示改的是类型的通用配置（中圈），否则是这件武器的独立配置（外圈）。 */
+    // null 是类型的通用配置（中圈），否则是这件武器的独立配置（外圈）
     @Nullable
     private final String weaponKey;
 
     @Nullable
     private EditBox searchBox;
 
-    /** 当前只看哪一组；null 表示全部（只有 A、B 有分组筛选）。 */
     @Nullable
     private String familyFilter;
 
-    /** 选中的槽位，1 起；0 表示还没定（第一次 init 时挑一个）。 */
     private int selectedSlot;
 
-    /** C 版右栏正在看的特化。 */
     @Nullable
     private Specialization detailSpec;
 
@@ -178,49 +130,41 @@ public class SpecializationScreen extends Screen {
     private double detailScroll;
     private double detailMaxScroll;
 
-    /** 本帧鼠标停着的卡片（A、B）。 */
     @Nullable
     private Specialization hoveredSpec;
 
-    /** 本帧要画的悬停面板，所有东西画完再画，压在最上面。 */
+    // 所有东西画完再画，压在最上面
     @Nullable
     private Runnable pendingTooltip;
 
-    /** 本帧的鼠标位置（走遮罩、鼠标在界面大小卡片上时挪到界面外），给「字被截断时悬停看全文」用。 */
+    // 走遮罩、鼠标在界面大小卡片上时挪到界面外
     private int tipMouseX = -10000;
     private int tipMouseY = -10000;
 
-    /** 本帧画出来的可点区域（屏幕坐标，已经扣过滚动和裁剪），点击时倒着找，后画的在上面。 */
+    // 点击时倒着找，后画的在上面；坐标已扣过滚动和裁剪
     private final List<Hit> hits = new ArrayList<>();
 
-    /** 最近一次发请求的时刻，用来决定要不要显示动作栏提示。 */
     private long lastRequestMs = -FEEDBACK_WINDOW_MS;
 
-    /** 点了第一下、等确认的重置按钮（点数池的键），和确认的截止时刻。 */
     @Nullable
     private String armedPool;
     private long armedUntil;
 
-    /** 卡片效果的缓存：特化 + 版本 + 等级 → 拆好的效果。快照换了整体作废。 */
+    // 快照换了整体作废
     private final Map<String, SpecDescriber.Entries> entryCache = new HashMap<>();
     @Nullable
     private MasteryConfig.Snapshot entryCacheSnapshot;
 
-    /** 本帧的版面。 */
     private Regions regions = new Regions(SpecScreenLayout.B, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    /** 分步遮罩走到第几步（0 起），-1 = 没在走。 */
     private int tourStep = -1;
-    /** 打开页面时检查过要不要自动弹引导（缩放窗口也会走 init，只查一次）。 */
+    // 缩放窗口也会走 init，只查一次
     private boolean tourChecked;
-    /** 遮罩已经为哪一步把目标滚进视野。 */
     private int tourScrolledFor = -1;
 
-    /** 本帧的引导状态（引导条开着或者在走遮罩时才算）。 */
     @Nullable
     private Guide guide;
 
-    // 本帧记下的几块位置（屏幕坐标 x, y, 宽, 高），给引导条的金框、遮罩照亮和「点那句话滚过去」用
     @Nullable
     private int[] slotsRect;
     @Nullable
@@ -241,7 +185,6 @@ public class SpecializationScreen extends Screen {
     private int[] breakBoxRect;
     private final Map<Specialization, int[]> cardRects = new HashMap<>();
     private final Map<Specialization, int[]> buttonRects = new HashMap<>();
-    /** 卡片 / 列表行在列表内容里的 Y（不扣滚动），滚到目标时用。 */
     private final Map<Specialization, Integer> contentY = new HashMap<>();
     @Nullable
     private int[] detailProgressRect;
@@ -249,31 +192,14 @@ public class SpecializationScreen extends Screen {
     private int[] detailEquipRect;
     @Nullable
     private int[] selectedSlotRect;
-    /** 点了引导条那句话、等下一帧滚过去的目标（筛掉了要先清筛选，位置下一帧才有）。 */
     @Nullable
     private Specialization pendingFocus;
 
-    /**
-     * @param data     要显示的专精数据（自己的是客户端缓存那一份，别人的是拿来的副本）
-     * @param typeKey  武器类型键
-     * @param typeName 类型显示名
-     * @param parent   返回到哪个界面
-     * @param viewOnly 是否只读
-     */
     public SpecializationScreen(MasteryData data, String typeKey, Component typeName, Screen parent,
                                 boolean viewOnly) {
         this(data, typeKey, typeName, null, null, parent, viewOnly);
     }
 
-    /**
-     * @param data       要显示的专精数据
-     * @param typeKey    武器类型键
-     * @param typeName   类型显示名
-     * @param weaponKey  武器键；null 表示改类型的通用配置
-     * @param weaponName 武器显示名，改通用配置时为 null
-     * @param parent     返回到哪个界面
-     * @param viewOnly   是否只读
-     */
     public SpecializationScreen(MasteryData data, String typeKey, Component typeName, @Nullable String weaponKey,
                                 @Nullable Component weaponName, Screen parent, boolean viewOnly) {
         super(Component.translatable("gui.albionmastery.spec_page.title",
@@ -298,7 +224,6 @@ public class SpecializationScreen extends Screen {
 
     @Override
     protected void init() {
-        // 专精界面共用自己的界面缩放：先换档，宽高按换完的那一档重算（窗口改大小、改档也走这里）
         int[] scaled = ScreenScale.apply(this.minecraft);
         this.width = scaled[0];
         this.height = scaled[1];
@@ -327,9 +252,6 @@ public class SpecializationScreen extends Screen {
         computeRegions();
     }
 
-    /**
-     * 打开时先选中哪个槽：第一个开了但空着的；没有就第一个开了的；都没开选槽 1。
-     */
     private int initialSlot() {
         MasteryConfig.Snapshot snapshot = ClientMasteryCache.snapshot();
         int firstOpen = 0;
@@ -347,19 +269,11 @@ public class SpecializationScreen extends Screen {
         return firstOpen == 0 ? 1 : firstOpen;
     }
 
-    // 版面
-
-    /**
-     * 实际按哪一版摆：配置是 C 但窗口太窄时按 B。
-     */
     private SpecScreenLayout effectiveLayout() {
         SpecScreenLayout configured = MasteryConfig.CLIENT.specScreenLayout.get();
         return configured == SpecScreenLayout.C && this.width < C_MIN_WIDTH ? SpecScreenLayout.B : configured;
     }
 
-    /**
-     * 算各栏边界。三版的差别基本都在这里，后面的画法按这些边界走。
-     */
     private void computeRegions() {
         SpecScreenLayout layout = effectiveLayout();
         int footerTop = this.height - MARGIN - FOOTER_HEIGHT;
@@ -382,7 +296,6 @@ public class SpecializationScreen extends Screen {
             case C -> sideWidth = Mth.clamp(this.width * 26 / 100, 140, 190);
             default -> sideWidth = Mth.clamp(this.width * 30 / 100, 150, 210);
         }
-        // A、C 没有槽位条，引导条放在顶栏下面，整页往下让
         if (bar && layout != SpecScreenLayout.B) {
             barTop = HEADER_HEIGHT + 6;
             sideTop = barTop + BAR_HEIGHT + 4;
@@ -412,7 +325,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /** B 版槽位条排几行：每格窄于 80 像素时四个槽排成两行（427 宽的小窗口一行四格还有 99 像素，放得下）。 */
     private int stripRows() {
         int count = rules().slotCount;
         return count > 2 && stripTileWidth(count) < 80 ? 2 : 1;
@@ -426,8 +338,6 @@ public class SpecializationScreen extends Screen {
     private int stripTileWidth(int columns) {
         return (this.width - MARGIN * 2 - 4 * (columns - 1)) / columns;
     }
-
-    // 绘制
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
@@ -445,9 +355,7 @@ public class SpecializationScreen extends Screen {
             this.selectedSlot = 1;
         }
         Regions r = this.regions;
-        // 界面大小按钮在左栏底部最左（位置和 drawSide 里给它让出的那格一致）
         this.scaleKnob.place(r.sideLeft(), r.sideBottom() - SIDE_BUTTON_HEIGHT, SIDE_BUTTON_HEIGHT);
-        // 走遮罩时底下的页面不响应鼠标：悬停、预览、悬停面板都不出；鼠标在界面大小按钮或它的卡片上时也一样
         boolean touring = this.tourStep >= 0;
         if (touring) {
             this.scaleKnob.close();
@@ -504,7 +412,6 @@ public class SpecializationScreen extends Screen {
         this.scaleKnob.render(guiGraphics, touring ? -10000 : mouseX, touring ? -10000 : mouseY);
         guiGraphics.pose().popPose();
         if (touring) {
-            // 遮罩期间只认说明框上的按钮
             this.hits.clear();
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(0.0F, 0.0F, 450.0F);
@@ -531,7 +438,6 @@ public class SpecializationScreen extends Screen {
         this.contentY.clear();
     }
 
-    /** 两块矩形的并（null 当空）。 */
     private static int[] union(@Nullable int[] a, int x, int y, int width, int height) {
         if (a == null) {
             return new int[]{x, y, width, height};
@@ -543,9 +449,6 @@ public class SpecializationScreen extends Screen {
         return new int[]{left, top, right - left, bottom - top};
     }
 
-    /**
-     * 顶栏：标题、来源名、只读提示、布局切换、返回。
-     */
     private void drawHeader(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         guiGraphics.fill(0, 0, this.width, HEADER_HEIGHT, MasteryPalette.PANEL);
         guiGraphics.fill(0, HEADER_HEIGHT - 1, this.width, HEADER_HEIGHT, MasteryPalette.EDGE);
@@ -556,14 +459,12 @@ public class SpecializationScreen extends Screen {
                 configured.name() + (configured != this.regions.layout() ? "*" : ""));
         int layoutWidth = this.font.width(layoutLabel) + 12;
         int layoutX = backX - 4 - layoutWidth;
-        // 「?」重看上手引导（只读时没有）
         int questionX = this.viewOnly ? layoutX : layoutX - 4 - QUESTION_WIDTH;
 
         int cursor = MARGIN;
         int titleRoom = questionX - 8 - cursor;
         String title = ellipsis(this.title.getString(), titleRoom);
         guiGraphics.drawString(this.font, title, cursor, textY, MasteryPalette.GOLD_BRIGHT, false);
-        // 和标题里的「 · 」同样的间距
         cursor += this.font.width(title) + this.font.width(" ");
         String source = "· " + I18n.get("albionmastery.source." + this.providerId);
         int extra = this.viewOnly ? this.font.width(I18n.get("gui.albionmastery.spec_page.view_only")) + 8 : 0;
@@ -646,11 +547,6 @@ public class SpecializationScreen extends Screen {
         }));
     }
 
-    /**
-     * 描边按钮，和罗盘界面左下角那两个同一个样子。
-     *
-     * @param primary 醒目一点（突破、可以确认的操作）
-     */
     private void drawButton(GuiGraphics guiGraphics, int x, int y, int width, int height, Component label,
                             boolean hover, boolean enabled, boolean primary) {
         int background = !enabled ? MasteryPalette.withAlpha(MasteryPalette.PANEL, 0x80) : hover ? MasteryPalette.withAlpha(MasteryPalette.PANEL_HOVER, 0xF0) : MasteryPalette.withAlpha(MasteryPalette.PANEL, 0xC0);
@@ -673,11 +569,6 @@ public class SpecializationScreen extends Screen {
                 focused ? MasteryPalette.GOLD : MasteryPalette.GOLD_DARK);
     }
 
-    /**
-     * 分组筛选：「全部」加上每个分组一个小按钮，放不下自动换行。
-     *
-     * @return 筛选区的底边
-     */
     private int drawChips(GuiGraphics guiGraphics, int mouseX, int mouseY, int left, int right, int top) {
         int x = left;
         int y = top;
@@ -721,11 +612,6 @@ public class SpecializationScreen extends Screen {
         return y + CHIP_HEIGHT;
     }
 
-    // 槽位
-
-    /**
-     * B 版：槽位横排在最上面，太窄时排成两行。
-     */
     private void drawStrip(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, Regions r,
                            int mouseX, int mouseY) {
         int columns = stripColumns();
@@ -748,9 +634,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * B 版的一个槽：顶上一道色条（普通金、突破橙），槽名、种类，装着的特化和等级；没开的写差什么。
-     */
     private void drawSlotTile(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, SlotView view, int x, int y,
                               int width, boolean hover) {
         boolean selected = view.slot() == this.selectedSlot;
@@ -772,14 +655,12 @@ public class SpecializationScreen extends Screen {
         guiGraphics.drawString(this.font, ellipsis(label, tag.isEmpty() ? inner : inner - fw(tag) - NAME_VALUE_GAP),
                 x + PAD, y + 6, view.unlocked() ? MasteryPalette.TEXT_DIM : TEXT_FAINT, false);
         if (!view.unlocked()) {
-            // 「类型 100 级解锁」+ 进度条「72 / 100」
             Need need = need(view.slot(), snapshot);
             guiGraphics.drawString(this.font, ellipsis(need.text(), inner), x + PAD, y + 18, TEXT_FAINT, false);
             drawNeedProgress(guiGraphics, need, x + PAD, x + width - PAD, y + 29);
             return;
         }
         if (view.spec() == null) {
-            // 选中的空槽写收什么；引导条收起时再写一句怎么装（开着时引导条那句已经说了）
             boolean guide = selected && !this.viewOnly;
             String first = guide && this.regions.barTop() == 0
                     ? I18n.get(this.regions.layout() == SpecScreenLayout.C
@@ -809,9 +690,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * A、C 版左栏的一个槽：左边一道色条，第一行槽名和种类，第二行装着的特化（等级点右对齐）或者差什么。
-     */
     private int drawSlotRow(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, SlotView view, int x, int y,
                             int width, boolean hover) {
         boolean selected = view.slot() == this.selectedSlot;
@@ -835,7 +713,6 @@ public class SpecializationScreen extends Screen {
                 left, y + 3, view.unlocked() ? MasteryPalette.TEXT_DIM : TEXT_FAINT, false);
         int lineY = y + 14;
         if (!view.unlocked()) {
-            // 一行放下：「类型 100 级解锁」靠左，「72 / 100」靠右，中间放得下就画进度条
             Need need = need(view.slot(), snapshot);
             String count = need.now() + " / " + need.need();
             float countWidth = fw(count) - 1.0F;
@@ -871,7 +748,6 @@ public class SpecializationScreen extends Screen {
                 return true;
             }
             if (button == 1 && !this.viewOnly && view.spec() != null) {
-                // 右键卸下这个槽
                 this.selectedSlot = view.slot();
                 sendSelect(view.slot(), null);
                 return true;
@@ -880,14 +756,11 @@ public class SpecializationScreen extends Screen {
         }));
     }
 
-    /**
-     * 槽名和右上角小字一行放不下时先保住槽名、小字不画：选中有亮框，普通 / 突破有顶上的色条，小字只是重复。
-     */
+    // 放不下先保住槽名：选中有亮框，普通 / 突破有顶上的色条，小字只是重复
     private String fitSlotTag(String label, String tag, float room) {
         return fw(label) + NAME_VALUE_GAP + fw(tag) <= room ? tag : "";
     }
 
-    /** 槽右上角的小字：选中时「装到这里」，否则是「普通 / 突破」。 */
     private String slotTag(SlotView view, boolean selected) {
         if (selected && !this.viewOnly) {
             return I18n.get("gui.albionmastery.spec_page.place_here");
@@ -901,23 +774,16 @@ public class SpecializationScreen extends Screen {
         return view.breakthrough() ? I18n.get("gui.albionmastery.spec_page.break_name", name) : name;
     }
 
-    /** 槽里装着的名字放不下时先去掉突破标记（突破槽有色条，下一行有星），还放不下再截断。 */
     private String slotSpecName(SlotView view, float room) {
         String name = slotSpecName(view);
         return fw(name) <= room ? name : I18n.get(view.spec().nameKey());
     }
 
-    /** 空槽收什么：突破槽「只收突破过的（★1 起）」，普通槽「收普通版（Lv1 起）」。 */
     private String acceptsText(SlotView view) {
         return I18n.get(view.breakthrough() ? "gui.albionmastery.spec_page.slot_accepts_break"
                 : "gui.albionmastery.spec_page.slot_accepts_normal");
     }
 
-    /**
-     * 锁住的槽的进度：右边「72 / 100」，左边到 {@code left} 之间放进度条（窄于 12 像素不画）。
-     *
-     * @param y 这一行字的顶
-     */
     private void drawNeedProgress(GuiGraphics guiGraphics, Need need, int left, int right, int y) {
         String count = need.now() + " / " + need.need();
         drawRight(guiGraphics, count, right, y, MasteryPalette.TEXT_DIM);
@@ -925,7 +791,6 @@ public class SpecializationScreen extends Screen {
         if (barRight - left < 12) {
             return;
         }
-        // 3 像素高，竖直居中在字格里（字格 8 高，亮的是上 7 行）
         int barTop = y + 2;
         guiGraphics.fill(left, barTop, barRight, barTop + 3, 0x806B5223);
         int filled = (int) ((long) (barRight - left) * Mth.clamp(need.now(), 0, need.need()) / Math.max(1, need.need()));
@@ -934,13 +799,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * 槽没开时差什么（短句 + 现在 / 要求），给原地说明的进度条用。
-     *
-     * @param text 「类型 100 级解锁」
-     * @param now  现在几级
-     * @param need 要几级
-     */
     private record Need(String text, int now, int need) {
     }
 
@@ -960,21 +818,12 @@ public class SpecializationScreen extends Screen {
         return new Need(I18n.get(gateKey("gui.albionmastery.spec_page.need_weapon_short"), gate), now, gate);
     }
 
-    // 左栏
-
-    /**
-     * 左栏：现在改的是哪一份配置、（武器页）这把武器过没过门槛、点数、（A、C）槽位、合计效果，
-     * 底部界面大小按钮 + 两个重置按钮。
-     * 合计效果按剩下的高度决定列几项，放不下写「+N 项」；固定部分本身放不下时左栏可以滚动。
-     */
     private void drawSide(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, Regions r,
                           int mouseX, int mouseY) {
         int left = r.sideLeft();
         int right = r.sideRight();
         int width = right - left;
         int top = r.sideTop();
-        // 底部一排：最左是界面大小按钮（和重置按钮一样高、和它的下沿对齐），重置按钮在它右边空 4 像素起排；
-        // 看别人的配置时没有重置按钮，只剩界面大小按钮
         int knob = SIDE_BUTTON_HEIGHT;
         int respecLeft = left + knob + 4;
         int respecWidth = right - respecLeft;
@@ -1011,8 +860,8 @@ public class SpecializationScreen extends Screen {
             }
         }
         cursor += 6;
-        // 合计效果能用的行数按「不滚动时」剩下的高度算，至少列三行：扣掉小节标题（LINE + 4）
-        // 和正负之间的分隔（4）；「+N 项」那行由 pickShown 在 limit 里自己留
+        // 合计效果的行数按不滚动时剩下的高度算，至少三行：扣掉小节标题（LINE + 4）和正负之间的分隔（4）；
+        // 「+N 项」那行由 pickShown 在 limit 里自己留
         int fixedEnd = cursor + (int) Math.round(this.sideScroll);
         int limit = Math.max(3, (viewBottom - fixedEnd - LINE - 4 - 4) / LINE);
         cursor = drawTotals(guiGraphics, snapshot, left, cursor, width, limit, mouseX, mouseY, top, viewBottom);
@@ -1030,17 +879,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * 左栏最上面：现在改的是哪一份配置，外加一个切换按钮。
-     *
-     * <ul>
-     *     <li>类型页：这是通用配置，本类型下没有单独配置的武器都用它；有几件单独配置的会提一句。</li>
-     *     <li>武器页、已单独配置：优先于通用配置，按钮「恢复通用配置」。</li>
-     *     <li>武器页、还在跟随：显示跟随的是哪个类型，点任意卡片就变成单独配置；按钮「改通用配置」。</li>
-     * </ul>
-     *
-     * @return 结束后的 Y
-     */
     private int drawModeBlock(GuiGraphics guiGraphics, int x, int y, int width, int mouseX, int mouseY,
                               int viewTop, int viewBottom) {
         Component headline;
@@ -1114,9 +952,6 @@ public class SpecializationScreen extends Screen {
         return I18n.exists(specific) ? specific : key;
     }
 
-    /**
-     * 武器页：这把武器过没过槽 1 的门槛（「这把武器 63 / 80 级」、段位减免几级、类型练满免门槛）。
-     */
     private int drawWeaponGate(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, int x, int y, int width) {
         int level = this.data.getWeaponLevel(this.weaponKey);
         boolean bypass = SpecializationEffects.typeBypassesGate(this.data, this.typeKey, snapshot);
@@ -1145,11 +980,6 @@ public class SpecializationScreen extends Screen {
         return cursor + 6;
     }
 
-    /**
-     * 改装点、突破点两个框：「剩 / 共」，右上角写点数从哪来（「枪械 85 级」）。
-     *
-     * @param sideBySide 两个框并排（A、C）还是上下叠（B）
-     */
     private int drawPoints(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, int x, int y, int width,
                            boolean sideBySide, int mouseX, int mouseY, int viewTop, int viewBottom) {
         String overallKey = WeaponKeys.overallKey(this.providerId);
@@ -1194,7 +1024,6 @@ public class SpecializationScreen extends Screen {
         this.modBoxRect = new int[]{modX, modY, boxWidth, POINTS_BOX_HEIGHT};
         this.breakBoxRect = new int[]{breakX, breakY, boxWidth, POINTS_BOX_HEIGHT};
         this.pointsRect = union(this.modBoxRect, breakX, breakY, boxWidth, POINTS_BOX_HEIGHT);
-        // 鼠标停在点数框上：列出点数从哪来、花在哪、下一点在几级
         if (mouseY >= viewTop && mouseY < viewBottom) {
             if (inside(mouseX, mouseY, modX, modY, boxWidth, POINTS_BOX_HEIGHT)) {
                 this.pendingTooltip = () -> drawPointsTooltip(guiGraphics, snapshot, false, mouseX, mouseY);
@@ -1205,23 +1034,17 @@ public class SpecializationScreen extends Screen {
         return end;
     }
 
-    /**
-     * 一个点数框：左上「改装点 ?」，右上点数从哪来（「枪械 85 级」），左下「剩 / 共」，右下「90 级再 +1」。
-     */
     private void drawPointsBox(GuiGraphics guiGraphics, int x, int y, int width, String label, String labelShort,
                                int available, int total, String source, String sourceShort, String next, int color) {
         guiGraphics.fill(x, y, x + width, y + POINTS_BOX_HEIGHT, MasteryPalette.withAlpha(MasteryPalette.PANEL, 0xB3));
         frame(guiGraphics, x, y, width, POINTS_BOX_HEIGHT, CARD_EDGE);
         int inner = width - PAD * 2;
-        // 标签后面跟一个「?」小方块，提示鼠标停上来能看明细；整个标签都放不下时换短说法（Artifice pts）
         if (fw(label) + 2 + BADGE > inner) {
             label = labelShort;
         }
-        // 最窄的并排框（480×270 的 A、C）短说法加「?」还放不下：去掉「?」保住整个标签，悬停照样出明细
         boolean badge = fw(label) + 2 + BADGE <= inner;
         int badgeRoom = badge ? 2 + BADGE : 0;
         float labelWidth = fw(label) + badgeRoom;
-        // 右上角放得下整句就写「枪械 85 级」，放不下只写「85 级」，再放不下不写
         String shown = labelWidth + NAME_VALUE_GAP + fw(source) <= inner ? source
                 : labelWidth + NAME_VALUE_GAP + fw(sourceShort) <= inner ? sourceShort : "";
         String labelText = ellipsis(label, inner - badgeRoom - (shown.isEmpty() ? 0 : fw(shown) + NAME_VALUE_GAP));
@@ -1242,7 +1065,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /** 来源等级再升到几级多 1 改装点；已经到顶返回 0。 */
     private int nextModLevel(MasteryConfig.Snapshot snapshot) {
         SpecRules rules = snapshot.specRules;
         int level = this.data.getOverallLevel(WeaponKeys.overallKey(this.providerId));
@@ -1255,7 +1077,6 @@ public class SpecializationScreen extends Screen {
         return 0;
     }
 
-    /** 类型等级再升到几级多 1 突破点；已经到顶返回 0。 */
     private int nextBreakLevel(MasteryConfig.Snapshot snapshot) {
         SpecRules rules = snapshot.specRules;
         int level = this.data.getTypeLevel(this.typeKey);
@@ -1268,10 +1089,6 @@ public class SpecializationScreen extends Screen {
         return 0;
     }
 
-    /**
-     * 点数框的悬停明细：一行一项来源、已花多少、剩多少，下面几行规则说明（每几级 +1、段位 / 满级武器加成、
-     * 每级花几点、重置）。数字全按当前规则算。
-     */
     private void drawPointsTooltip(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, boolean breakPool,
                                    int mouseX, int mouseY) {
         SpecRules rules = snapshot.specRules;
@@ -1375,7 +1192,6 @@ public class SpecializationScreen extends Screen {
             widest = Math.max(widest, fw(line));
         }
         int width = (int) Math.ceil(Math.min(widest, maxText));
-        // 每行左边的名字放不下时折成几行，右边的数值跟第一行
         List<List<String>> rowLabels = new ArrayList<>();
         int rowsHeight = 0;
         for (String[] row : rows) {
@@ -1423,7 +1239,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /** 「枪械每升 5 级 +1，满级 20 点；下一点在 55 级」：除不尽时只写满级给多少。 */
     private String levelRule(String name, int atMax, int maxLevel, int next) {
         String rule = atMax > 0 && maxLevel % atMax == 0
                 ? Plural.get("gui.albionmastery.spec_page.points_tip.every", maxLevel / atMax, name, maxLevel / atMax,
@@ -1432,7 +1247,6 @@ public class SpecializationScreen extends Screen {
         return next > 0 ? I18n.get("gui.albionmastery.spec_page.points_tip.with_next", rule, next) : rule;
     }
 
-    /** 普通版 Lv1～N（或突破版 ★1～N）每一级的价格。 */
     private static int[] costs(SpecRules rules, boolean breakthrough) {
         int max = breakthrough ? rules.breakthroughMax() : rules.normalMax();
         int[] costs = new int[max];
@@ -1442,7 +1256,6 @@ public class SpecializationScreen extends Screen {
         return costs;
     }
 
-    /** 「普通版 Lv1～5，每级 1 点」：每级价格不一样时写一共多少。 */
     private static String costRule(String range, int[] costs) {
         boolean same = true;
         int sum = 0;
@@ -1455,12 +1268,10 @@ public class SpecializationScreen extends Screen {
                 : I18n.get("gui.albionmastery.spec_page.points_tip.cost_total", range, sum, unit(sum));
     }
 
-    /** 价格后面的单位：英文 1 pt / 3 pts，中文都是「点」。 */
     private static String unit(int n) {
         return Plural.get("gui.albionmastery.spec_page.points_tip.unit_name", n);
     }
 
-    /** 秒数写成「24 小时」「30 分钟」。 */
     private static String duration(int seconds) {
         if (seconds > 0 && seconds % 3600 == 0) {
             return I18n.get("gui.albionmastery.spec_page.guide.hours", seconds / 3600);
@@ -1468,11 +1279,6 @@ public class SpecializationScreen extends Screen {
         return I18n.get("gui.albionmastery.spec_page.guide.minutes", Math.max(1, (seconds + 59) / 60));
     }
 
-    /**
-     * 合计效果；鼠标停在卡片上时换成「装进选中槽之后」的预览，变了的行亮起来，被替换掉的行划掉。
-     *
-     * @return 结束后的 Y
-     */
     private int drawTotals(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, int x, int y, int width,
                            int limit, int mouseX, int mouseY, int viewTop, int viewBottom) {
         SpecDescriber.Entries current = entriesOf(combined(snapshot, Map.of()));
@@ -1519,7 +1325,6 @@ public class SpecializationScreen extends Screen {
         int listTop = cursor;
         List<Row> rows = rows(shown, before, false);
         int end = drawRows(guiGraphics, rows, x, cursor, width, limit, true);
-        // 藏了几项时，鼠标停在这一块上弹出完整的
         if (hiddenCount(rows, limit) > 0 && mouseY >= viewTop && mouseY < viewBottom
                 && inside(mouseX, mouseY, x, listTop, width, end - listTop)) {
             String header = title.getString();
@@ -1532,7 +1337,6 @@ public class SpecializationScreen extends Screen {
         return respecSideBySide(width) ? SIDE_BUTTON_HEIGHT : SIDE_BUTTON_HEIGHT * 2 + 4;
     }
 
-    /** 两个重置按钮的字都放得下半宽就并排，否则上下叠。 */
     private boolean respecSideBySide(int width) {
         int half = (width - 4) / 2 - 6;
         String mod = I18n.get("gui.albionmastery.spec_page.respec_source", SpecTerms.of(this.providerId, "point")
@@ -1550,10 +1354,7 @@ public class SpecializationScreen extends Screen {
                 : I18n.get("gui.albionmastery.spec_page.respec_nothing", base);
     }
 
-    /**
-     * 底部两个重置按钮：重置这个来源的改装点 / 这个类型的突破点。冷却中写还剩多久；
-     * 点第一下变成「再点一次确认」，三秒内再点才真的发请求（退点要等一天才能再退，误点代价太大）。
-     */
+    // 点第一下变成「再点一次确认」，三秒内再点才发请求：退点要等一天才能再退，误点代价太大
     private void drawRespecButtons(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, int x, int y,
                                    int width, int mouseX, int mouseY) {
         SpecRules rules = snapshot.specRules;
@@ -1574,10 +1375,8 @@ public class SpecializationScreen extends Screen {
                     : SpecPoints.breakthroughPointsSpent(this.data, this.typeKey, rules);
             boolean enabled = remaining <= 0L && spent > 0;
             boolean armed = pool.equals(this.armedPool);
-            // 能点时写退几点，没花过写「还没花」，冷却中写还剩多久
             String label = respecLabel(base, remaining, armed, spent);
             if (this.font.width(label) > buttonWidth - 6) {
-                // 点数名长、按钮窄时换短说法，悬停看全文
                 String full = label;
                 label = respecLabel(I18n.get(source ? "gui.albionmastery.spec_page.respec_source_short"
                         : "gui.albionmastery.spec_page.respec_type_short"), remaining, armed, spent);
@@ -1611,11 +1410,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    // 卡片（A、B）
-
-    /**
-     * 卡片网格：按分组分段，每段一个小标题，卡片按列数排；一行的高度取这一行里最高的卡片。
-     */
     private void drawCardGrid(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, Regions r, int listTop,
                               int mouseX, int mouseY) {
         int left = r.mainLeft();
@@ -1737,10 +1531,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * 画一张卡片：名字和状态、等级点 / 突破星、效果（V1：一项一行）、右下角的升级 / 突破按钮。
-     * 点卡片本身是装进选中的槽（已经装在这个槽里就是卸下），点按钮是升级。
-     */
     private void drawCard(GuiGraphics guiGraphics, CardView card, int x, int y, int width, int height,
                           boolean hover, int mouseX, int mouseY, int clipTop, int clipBottom) {
         boolean equipped = card.inSlot() != 0;
@@ -1794,7 +1584,6 @@ public class SpecializationScreen extends Screen {
         drawProgressButton(guiGraphics, card, x + width - PAD, buttonY, inner, mouseX, mouseY, clipTop, clipBottom);
     }
 
-    /** 右上角状态占多宽（带框的角标算上框）。 */
     private int tagWidth(CardView card) {
         if (card.tag() == null) {
             return 0;
@@ -1802,12 +1591,6 @@ public class SpecializationScreen extends Screen {
         return card.tagFramed() ? (int) Math.ceil(fw(card.tag()) - 1.0F) + 6 : (int) Math.ceil(fw(card.tag()));
     }
 
-    /**
-     * 右上角状态：槽名、未解锁、同组冲突是纯字；「可升级 / 可突破」是带框的角标——框的外边贴着 {@code right}，
-     * 和下面数值列的右边同一列像素，字在框里左右各空 2 像素。
-     *
-     * @param y 这一行字的顶
-     */
     private void drawTag(GuiGraphics guiGraphics, CardView card, int right, int y) {
         if (card.tag() == null) {
             return;
@@ -1824,9 +1607,6 @@ public class SpecializationScreen extends Screen {
         drawRight(guiGraphics, card.tag(), right - 3, y, card.tagColor());
     }
 
-    /**
-     * 卡片右下角：升级 / 解锁 / 突破按钮；满级了写「已满级」。按钮右边对齐到 {@code right}。
-     */
     private void drawProgressButton(GuiGraphics guiGraphics, CardView card, int right, int y, int maxWidth,
                                     int mouseX, int mouseY, int clipTop, int clipBottom) {
         Progress progress = card.progress();
@@ -1857,11 +1637,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * 卡片上的等级点：普通版方点，普通版满级（或已经突破过）后接着画突破星。
-     *
-     * @return 占的宽度
-     */
     private int drawCardMarks(GuiGraphics guiGraphics, CardView card, int x, int y) {
         int width = drawPips(guiGraphics, x, y + 2, card.normalLevel(), rules().normalMax());
         if (card.normalLevel() >= rules().normalMax() || card.star() > 0) {
@@ -1871,10 +1646,6 @@ public class SpecializationScreen extends Screen {
         return width;
     }
 
-    /**
-     * 鼠标停在卡片上：旁边弹出这个特化的每级数值表，合成句（暴击、斩杀血线……）的整句列在表下面。
-     * 优先放在卡片右边，放不下放左边，都放不下贴着屏幕边。
-     */
     private void drawCardTooltip(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, CardView card,
                                  int cardX, int cardY, int cardWidth, int cardHeight) {
         int maxWidth = Math.max(160, Math.min(320, this.width - 16));
@@ -1915,7 +1686,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /** 合成句的整句（去重、按宽度折行），给悬停面板用。 */
     private List<String> fullSentences(SpecDescriber.Entries entries, int width) {
         Set<String> seen = new LinkedHashSet<>();
         for (SpecDescriber.Entry entry : entries.gains()) {
@@ -1935,11 +1705,6 @@ public class SpecializationScreen extends Screen {
         return lines;
     }
 
-    // 列表 + 详情（C）
-
-    /**
-     * C 版中栏：按分组列出名字和等级，点一行在右栏看详情。
-     */
     private void drawList(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, Regions r, int mouseX,
                           int mouseY) {
         int left = r.mainLeft();
@@ -2047,9 +1812,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * C 版右栏：选中特化的名字、分组、每级数值表、升级和装备按钮、「装上之后和现在比」。
-     */
     private void drawDetail(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, Regions r, int mouseX,
                             int mouseY) {
         int left = r.detailLeft();
@@ -2069,7 +1831,6 @@ public class SpecializationScreen extends Screen {
         guiGraphics.enableScissor(left, top, right, scrollBottom);
         this.detailClip = new int[]{left, top, width, bottom - top};
         int start = top - (int) Math.round(this.detailScroll);
-        // 顶上留 2 像素给「可升级 / 可突破」角标的框
         int cursor = start + 2;
 
         int tagWidth = card.tag() == null ? 0 : tagWidth(card) + NAME_VALUE_GAP;
@@ -2104,7 +1865,6 @@ public class SpecializationScreen extends Screen {
         Component blocked = this.viewOnly || removing ? null : equipBlocked(snapshot, spec, this.selectedSlot);
         if (!this.viewOnly) {
             cursor += 4;
-            // 装不进去的原因：放在内容最后，滚到底正好贴着下面的「装进」按钮
             if (blocked != null) {
                 for (String line : TextWrap.wrap(this.font, blocked.getString(), width)) {
                     guiGraphics.drawString(this.font, line, left, cursor, MasteryPalette.WARN, false);
@@ -2113,7 +1873,6 @@ public class SpecializationScreen extends Screen {
                 cursor += 4;
             }
 
-            // 装上之后和现在比
             if (blocked == null || removing) {
                 Map<Integer, Specialization> change = new HashMap<>();
                 change.put(this.selectedSlot, removing ? null : spec);
@@ -2143,7 +1902,6 @@ public class SpecializationScreen extends Screen {
             return;
         }
 
-        // 两个按钮：升级 / 突破、装进选中的槽 / 卸下
         int buttonWidth = (width - 4) / 2;
         Progress progress = card.progress();
         String progressLabel = progress == null ? I18n.get("gui.albionmastery.spec_page.maxed") : progress.label();
@@ -2172,7 +1930,6 @@ public class SpecializationScreen extends Screen {
                 hoverEquip, equipEnabled, false);
         this.detailProgressRect = new int[]{left, buttonsTop, buttonWidth, buttonHeight};
         this.detailEquipRect = new int[]{equipX, buttonsTop, buttonWidth, buttonHeight};
-        // 遮罩第 4 步照亮的：名字到两个按钮这一段
         int litTop = Math.max(start, top);
         this.detailRect = new int[]{left, litTop, width, bottom - litTop};
         if (equipEnabled) {
@@ -2186,24 +1943,10 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    // 每级数值表
-
-    /**
-     * 排好的数值表：表头一行项名，下面 Lv1～LvN、一条细线、★1～★M。项多到一张表放不下时，按列切成几张上下叠。
-     *
-     * @param labels   项名（按收益在前、代价在后的顺序）
-     * @param costs    哪些项是代价（数值用橙色）
-     * @param chunks   每张表包含哪几列（labels 的下标）
-     * @param colWidth 每列宽度
-     * @param rowLabel 左边等级列的宽度
-     * @param width    总宽
-     * @param height   总高
-     */
     private record TableLayout(List<String> labels, Set<String> costs, List<int[]> chunks, int[] colWidth,
                                int rowLabel, int width, int height) {
     }
 
-    // 整句比表格宽时，多出的宽度平分给每段各列，数值列的右边贴着框
     private static TableLayout stretch(TableLayout table, int target) {
         if (target <= table.width() || table.chunks().isEmpty()) {
             return table;
@@ -2272,12 +2015,6 @@ public class SpecializationScreen extends Screen {
         return new TableLayout(labels, costs, chunks, colWidth, rowLabel, width, height);
     }
 
-    /**
-     * 画数值表。当前等级那一行加框。
-     *
-     * @param currentBreak 当前高亮的是突破版那几行
-     * @param currentLevel 当前高亮第几级；0 不高亮
-     */
     private void drawTable(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, Specialization spec,
                            TableLayout table, int x, int y, boolean currentBreak, int currentLevel) {
         SpecRules rules = snapshot.specRules;
@@ -2348,22 +2085,9 @@ public class SpecializationScreen extends Screen {
         return "—";
     }
 
-    // 效果列表（V1）
-
-    /**
-     * 效果列表的一行。
-     *
-     * @param gain   是收益（+）还是代价（−）；划掉的行按原来的归属
-     * @param label  名字
-     * @param value  数值
-     * @param mark   名字和数值的颜色档：0 普通、1 变了（亮）、2 划掉、3 预览（暗）
-     */
     private record Row(boolean gain, String label, String value, int mark) {
     }
 
-    /**
-     * 把得失拆成行。给了 {@code before} 时，数值变了 / 新出现的行标亮，{@code before} 里有、现在没了的行划掉排在最后。
-     */
     private static List<Row> rows(SpecDescriber.Entries entries, @Nullable SpecDescriber.Entries before,
                                   boolean preview) {
         Map<String, String> old = new HashMap<>();
@@ -2413,11 +2137,6 @@ public class SpecializationScreen extends Screen {
         return value.equals(oldValue) ? 0 : 1;
     }
 
-    /**
-     * 放不下时挑哪几行：收益、代价都至少留一行，剩下按顺序，划掉的行最先舍。
-     *
-     * @return 要画的行（按画的顺序）
-     */
     private static List<Row> pickShown(List<Row> rows, int limit) {
         if (rows.size() <= limit) {
             return rows;
@@ -2471,12 +2190,6 @@ public class SpecializationScreen extends Screen {
         return gain && cost;
     }
 
-    /**
-     * V1 排法：一项一行，「+ / −」记号、名字靠左，数值右对齐成一列；收益在上、代价在下，中间一条细线；
-     * 放不下只列前几行，末尾右对齐写「+N 项」。卡片和左栏合计效果共用。
-     *
-     * @return 结束后的 Y
-     */
     private int drawRows(GuiGraphics guiGraphics, List<Row> rows, int x, int y, int width, int limit, boolean draw) {
         if (rows.isEmpty()) {
             if (draw) {
@@ -2543,7 +2256,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /** 合计效果藏了几项时的悬停面板：完整列表，同样的排法。 */
     private void drawRowsTooltip(GuiGraphics guiGraphics, String title, List<Row> rows, int mouseX, int mouseY) {
         float widest = fw(title);
         for (Row row : rows) {
@@ -2569,7 +2281,6 @@ public class SpecializationScreen extends Screen {
             int boxWidth = width + 12;
             int boxHeight = lines.size() * LINE + 8;
             int x = Mth.clamp(mouseX - boxWidth + 20, 4, Math.max(4, this.width - 4 - boxWidth));
-            // 鼠标下方放不下（贴着底边的重置按钮这类）就放到鼠标上方，别盖住鼠标指着的东西
             int y = mouseY + 12 + boxHeight <= this.height - 4 ? mouseY + 12
                     : Math.max(2, mouseY - 6 - boxHeight);
             panel(graphics, x, y, boxWidth, boxHeight);
@@ -2581,9 +2292,6 @@ public class SpecializationScreen extends Screen {
         };
     }
 
-    /**
-     * 字放不下被省略号截掉时，鼠标停在那一块上就浮出全文；这一帧已经有别的悬停面板就不出。
-     */
     private void tipIfClipped(GuiGraphics guiGraphics, String full, String shown, int x, int y, int width,
                               int height) {
         if (this.pendingTooltip == null && !shown.equals(full)
@@ -2613,9 +2321,6 @@ public class SpecializationScreen extends Screen {
         guiGraphics.fill(x, thumbTop, x + 2, thumbTop + thumb, MasteryPalette.GOLD);
     }
 
-    /**
-     * 底部：刚发过请求时，把服务端发来的动作栏提示（成功 / 冷却 / 点数不够……）画出来；平时是操作说明。
-     */
     private void drawFooter(GuiGraphics guiGraphics, Regions r) {
         int left = r.mainLeft();
         int right = r.layout() == SpecScreenLayout.C ? this.width - MARGIN : r.mainRight();
@@ -2639,10 +2344,8 @@ public class SpecializationScreen extends Screen {
             return;
         }
         if (r.barTop() > 0) {
-            // 引导条开着：「下一步」那句已经在上面了，这里只写通用的操作说明（右键卸下、数字键选槽这类）
             String key = r.layout() == SpecScreenLayout.C ? "gui.albionmastery.spec_page.hint_c"
                     : "gui.albionmastery.spec_page.hint";
-            // 完整、短、最短三档，挑放得下的最长那档
             String hint = I18n.get(key);
             for (String suffix : new String[]{"_short", "_tiny"}) {
                 if (fw(hint) <= right - left) {
@@ -2653,7 +2356,6 @@ public class SpecializationScreen extends Screen {
             guiGraphics.drawString(this.font, ellipsis(hint, right - left), left, y, TEXT_FAINT, false);
             return;
         }
-        // 引导条收起：底栏跟着选中的槽说这个槽收什么、怎么装
         MasteryConfig.Snapshot snapshot = ClientMasteryCache.snapshot();
         SlotView view = slotView(this.selectedSlot, snapshot);
         Seg slot = new Seg(view.label().getString(), view.breakthrough() ? BREAK : MasteryPalette.GOLD);
@@ -2676,32 +2378,16 @@ public class SpecializationScreen extends Screen {
         drawSegments(guiGraphics, segWidth(full) <= right - left ? full : brief, left, y, right - left);
     }
 
-    // 上手引导
-
     private static final String K = "gui.albionmastery.spec_page.";
     /** 拼带颜色的句子时，占位符先换成「这个字符 + 序号字母」，再按它切开。 */
     private static final char MARK = 1;
 
-    /** 一段带颜色的字。 */
     private record Seg(String text, int color) {
     }
 
-    /**
-     * 引导条上的一步。
-     *
-     * @param state 0 没做、1 做完、2 当前这步
-     */
     private record GuideStep(String label, int state) {
     }
 
-    /**
-     * 引导条的内容（按选中的槽和玩家现状算）。
-     *
-     * @param sentence 「下一步」整句
-     * @param brief    放不下时换的短句
-     * @param target   要点的特化；没有为 null
-     * @param onButton 要点的是它的升级 / 突破按钮；false = 点卡片本身装进去
-     */
     private record Guide(List<GuideStep> steps, List<Seg> sentence, List<Seg> brief,
                          @Nullable Specialization target, boolean onButton) {
     }
@@ -2710,15 +2396,6 @@ public class SpecializationScreen extends Screen {
         return !this.viewOnly && MasteryConfig.CLIENT.specGuideBar.get();
     }
 
-    /**
-     * 按选中的槽列步骤、挑下一步：
-     * <ul>
-     *     <li>普通槽：选槽 → 点卡片装进去 → 花点数升级（装着的升满算做完）；</li>
-     *     <li>突破槽：选槽 → 升满普通版 → 花突破点突破 → 装进来；</li>
-     *     <li>下一步优先装现成能装的，其次突破 / 升级离突破最近的，再次解锁新的；点数不够写下一点在几级。</li>
-     * </ul>
-     * 候选都要和别的槽不冲突、没装在别的槽里，和服务端装槽的判定一致（{@link #equipBlocked}）。
-     */
     private Guide computeGuide(MasteryConfig.Snapshot snapshot) {
         SpecRules rules = snapshot.specRules;
         int slot = this.selectedSlot;
@@ -2762,7 +2439,6 @@ public class SpecializationScreen extends Screen {
         }
 
         if (!view.unlocked()) {
-            // 一个槽都没开时没有「别的槽」可选，改说可以先把点数花起来
             boolean anyOpen = false;
             for (int other = 1; other <= rules.slotCount; other++) {
                 anyOpen |= SpecializationEffects.isSlotUnlocked(this.data, this.typeKey, other, snapshot);
@@ -2842,7 +2518,6 @@ public class SpecializationScreen extends Screen {
         return unlockOrWait(steps, snapshot, slot, modAvailable, pointSeg);
     }
 
-    /** 现成能装进这个槽的里面等级最高的（没装在别的槽、不冲突、这一版等级 &gt; 0）。 */
     @Nullable
     private Specialization equipCandidate(MasteryConfig.Snapshot snapshot, int slot, boolean breakthrough) {
         Specialization best = null;
@@ -2861,7 +2536,6 @@ public class SpecializationScreen extends Screen {
         return best;
     }
 
-    /** 没有现成能装的：点数够就指一个能解锁的，不够就说下一点在几级。 */
     private Guide unlockOrWait(List<GuideStep> steps, MasteryConfig.Snapshot snapshot, int slot, int modAvailable,
                                Seg pointSeg) {
         if (modAvailable >= snapshot.specRules.normalCost(1)) {
@@ -2913,17 +2587,11 @@ public class SpecializationScreen extends Screen {
         return new Seg(I18n.get(spec.nameKey()), MasteryPalette.GOLD_BRIGHT);
     }
 
-    /** 句子里提到的按钮名：「突破 ★1」橙、「升级 Lv4」金。 */
     private static Seg buttonSeg(boolean breakthrough, int level) {
         return breakthrough ? new Seg(I18n.get(K + "guide.btn.break", level), BREAK)
                 : new Seg(I18n.get(K + "guide.btn.upgrade", level), MasteryPalette.GOLD_BRIGHT);
     }
 
-    /**
-     * 翻译一句话，参数各自带颜色：占位符先填成标记字符，再按标记切成几段。
-     *
-     * @param color 句子本身的颜色
-     */
     private static List<Seg> segs(String key, int color, Seg... args) {
         Object[] marks = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
@@ -2952,7 +2620,6 @@ public class SpecializationScreen extends Screen {
         return out;
     }
 
-    /** 几段拼起来的宽度（含末尾 1 像素字距，和 {@link #fw} 同口径）。 */
     private float segWidth(List<Seg> segs) {
         float width = 0.0F;
         for (Seg seg : segs) {
@@ -2961,7 +2628,6 @@ public class SpecializationScreen extends Screen {
         return width;
     }
 
-    /** 一段段接着画，超出 {@code maxWidth} 的那段截断加「..」，后面的不画。 */
     private void drawSegments(GuiGraphics guiGraphics, List<Seg> segs, int x, int y, float maxWidth) {
         float cursor = x;
         float limit = x + maxWidth;
@@ -2979,10 +2645,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * 引导条：左边步骤（做完打勾、当前那步金底高亮），一条竖线，后面「下一步」那句，最右「收起」。
-     * 放不下时先把做完 / 没做的步骤缩成只剩小方块，再换短句，最后截断。点那句话把列表滚到要点的地方。
-     */
     private void drawGuideBar(GuiGraphics guiGraphics, Regions r, int mouseX, int mouseY) {
         Guide guide = this.guide;
         if (guide == null) {
@@ -2993,14 +2655,12 @@ public class SpecializationScreen extends Screen {
         int w = this.width - MARGIN * 2;
         guiGraphics.fill(x, y, x + w, y + BAR_HEIGHT, MasteryPalette.withAlpha(MasteryPalette.PANEL, 0xBF));
         frame(guiGraphics, x, y, w, BAR_HEIGHT, CARD_EDGE);
-        // 字格竖直居中在框里：框内 14 高，字格 8 高，上下各空 3
         int row = y + (BAR_HEIGHT - 2 - 8) / 2 + 1;
         int closeRight = x + w - PAD;
         String close = I18n.get(K + "guide.collapse");
         String sep = "›";
         float sepWidth = 4 + (fw(sep) - 1.0F) + 4;
 
-        // 0：步骤全写名字；1：只有当前步写名字；2：再换短句
         int level = 0;
         int[] kinds = new int[guide.steps().size()];
         float[] widths = new float[kinds.length];
@@ -3098,11 +2758,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /**
-     * 8×8 小方块（切掉四个角）。
-     *
-     * @param kind 0 没做（暗底暗字）、1 做完（绿底打勾）、2 当前（金底深色字）、3 说明（暗底问号）
-     */
     private void drawBadge(GuiGraphics guiGraphics, int x, int y, int kind, String label) {
         int fill = switch (kind) {
             case 1 -> 0x407FD06A;
@@ -3127,10 +2782,6 @@ public class SpecializationScreen extends Screen {
         drawAt(guiGraphics, Component.literal(label), x + (BADGE - (fw(label) - 1.0F)) / 2.0F, y, color);
     }
 
-    /**
-     * 引导条要点的地方套两圈金框：外圈淡金，内圈亮金按 1.6 秒一呼吸。卡片、按钮套在外面 2～3 像素
-     * （卡片间距 6、卡片内边距 5，都放得下）；C 版列表行一行挨一行，框画在行边上。
-     */
     private void drawGuideRing(GuiGraphics guiGraphics) {
         Guide guide = this.guide;
         if (guide == null || guide.target() == null) {
@@ -3167,7 +2818,6 @@ public class SpecializationScreen extends Screen {
         guiGraphics.disableScissor();
     }
 
-    /** 把列表滚到某个特化（C 版顺带在右栏打开它）；被筛选 / 搜索挡住了先清掉，位置下一帧量出来再滚。 */
     private void requestFocus(@Nullable Specialization target) {
         if (target == null) {
             return;
@@ -3197,8 +2847,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    // 分步遮罩
-
     private void startTour() {
         this.tourStep = 0;
         this.tourScrolledFor = -1;
@@ -3225,7 +2873,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /** 第 4 步讲哪张卡：引导条要点的那张，没有就列表里第一张。 */
     @Nullable
     private Specialization tourCard() {
         if (this.guide != null && this.guide.target() != null) {
@@ -3235,7 +2882,6 @@ public class SpecializationScreen extends Screen {
         return visible.isEmpty() ? (this.specs.isEmpty() ? null : this.specs.get(0)) : visible.get(0);
     }
 
-    /** 每进一步，把要照亮的那块滚进视野（左栏回到顶、卡片列表回到顶或滚到第 4 步那张卡）。 */
     private void applyTourScroll() {
         if (this.tourScrolledFor == this.tourStep) {
             return;
@@ -3248,7 +2894,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /** 这一步照亮哪一块（已经裁到所在栏的可见范围）。 */
     @Nullable
     private int[] tourSpot() {
         boolean c = this.regions.layout() == SpecScreenLayout.C;
@@ -3277,11 +2922,6 @@ public class SpecializationScreen extends Screen {
         return right > left && bottom > top ? new int[]{left, top, right - left, bottom - top} : null;
     }
 
-    /**
-     * 画遮罩：照亮的那块四周压暗、描一圈亮金，旁边一个说明框（标题、页码、几段说明、跳过 / 下一步）。
-     * 说明框先按这一步偏好的方向放（第 3 步点数框放右边，其余放下面），放不下依次试下、上、右、左，
-     * 都放不下就放在屏幕中间；箭头落在说明框和照亮块之间 6 像素的空里。
-     */
     private void drawTour(GuiGraphics guiGraphics, MasteryConfig.Snapshot snapshot, int mouseX, int mouseY) {
         int index = this.tourStep;
         int[] spot = tourSpot();
@@ -3318,7 +2958,6 @@ public class SpecializationScreen extends Screen {
         boolean last = index == TOUR_STEPS - 1;
         int calloutHeight = 6 + LINE + 3 + lines.size() * LINE + 4 + BUTTON_HEIGHT + 6;
 
-        // 箭头指向：槽位那步指选中的槽，第 2 步指第一张卡，点数框指右边中间，第 4 步指照亮块顶边中间
         int anchorX = (sx0 + sx1) / 2;
         int anchorY = (sy0 + sy1) / 2;
         int alignX = sx0 + 3;
@@ -3365,7 +3004,6 @@ public class SpecializationScreen extends Screen {
         }
         guiGraphics.fill(cx, cy, cx + calloutWidth, cy + calloutHeight, MasteryPalette.withAlpha(MasteryPalette.PANEL, 0xF5));
         frame(guiGraphics, cx, cy, calloutWidth, calloutHeight, MasteryPalette.GOLD);
-        // 4 行的小三角，尖朝照亮的那块，尖离亮金框 2 像素
         if ("below".equals(place) || "above".equals(place)) {
             int px = Mth.clamp(anchorX, cx + 8, cx + calloutWidth - 9);
             for (int k = 0; k < 4; k++) {
@@ -3425,7 +3063,6 @@ public class SpecializationScreen extends Screen {
         }
     }
 
-    /** 每一步的几段说明，数字按当前规则和这一页的来源 / 类型填。 */
     private List<Seg> tourParagraphs(int index, MasteryConfig.Snapshot snapshot) {
         SpecRules rules = snapshot.specRules;
         String c = this.regions.layout() == SpecScreenLayout.C ? "_c" : "";
@@ -3473,8 +3110,6 @@ public class SpecializationScreen extends Screen {
         return out;
     }
 
-    // 小画法
-
     private void frame(GuiGraphics guiGraphics, int x, int y, int width, int height, int color) {
         guiGraphics.fill(x, y, x + width, y + 1, color);
         guiGraphics.fill(x, y + height - 1, x + width, y + height, color);
@@ -3482,11 +3117,6 @@ public class SpecializationScreen extends Screen {
         guiGraphics.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
     }
 
-    /**
-     * 等级方点：4×4，间隔 1，点亮的实心、没点亮的空心。
-     *
-     * @return 占的宽度
-     */
     private int drawPips(GuiGraphics guiGraphics, int x, int y, int level, int total) {
         for (int i = 0; i < total; i++) {
             int px = x + i * 5;
@@ -3499,11 +3129,6 @@ public class SpecializationScreen extends Screen {
         return Math.max(0, total * 5 - 1);
     }
 
-    /**
-     * 突破星：5×5 菱形，间隔 1，点亮的实心、没点亮的只画轮廓。
-     *
-     * @return 占的宽度
-     */
     private int drawStars(GuiGraphics guiGraphics, int x, int y, int level, int total) {
         for (int i = 0; i < total; i++) {
             int px = x + i * 6;
@@ -3528,7 +3153,6 @@ public class SpecializationScreen extends Screen {
         return Math.max(0, total * 6 - 1);
     }
 
-    /** 槽里的等级：普通槽画方点，突破槽画星。 */
     private int drawLevelMarks(GuiGraphics guiGraphics, SlotView view, int x, int y) {
         return view.breakthrough() ? drawStars(guiGraphics, x, y + 1, view.level(), rules().breakthroughMax())
                 : drawPips(guiGraphics, x, y + 2, view.level(), rules().normalMax());
@@ -3547,9 +3171,7 @@ public class SpecializationScreen extends Screen {
         return this.font.getSplitter().stringWidth(text);
     }
 
-    /**
-     * 右对齐画字：文字的右边贴着 {@code right}（不含）。MC 的宽度含末尾 1 像素字距，起点 +1 之后左右留白相等。
-     */
+    // MC 的宽度含末尾 1 像素字距，起点 +1 才能左右留白相等
     private void drawRight(GuiGraphics guiGraphics, String text, int right, int y, int color) {
         drawAt(guiGraphics, Component.literal(text), right + 1 - fw(text), y, color);
     }
@@ -3589,32 +3211,19 @@ public class SpecializationScreen extends Screen {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 
-    /** 毫秒写成「23:41」（时:分，分钟向上取整）。 */
     private static String clock(long millis) {
         long minutes = (millis + 59_999L) / 60_000L;
         return String.format(Locale.ROOT, "%d:%02d", minutes / 60L, minutes % 60L);
     }
 
-    // 数据
-
     private static SpecRules rules() {
         return ClientMasteryCache.snapshot().specRules;
     }
 
-    /**
-     * @return 当前显示的这一份配置的键：武器页且这件有独立配置时是武器键，否则是类型键
-     */
     private String configKey() {
         return this.data.specConfigKey(this.typeKey, this.weaponKey);
     }
 
-    /**
-     * 某个类型下有几件武器用了独立配置（它们不受这个类型通用配置的影响）。
-     *
-     * @param data    专精数据
-     * @param typeKey 类型键
-     * @return 件数
-     */
     public static int countOverrides(MasteryData data, String typeKey) {
         Set<String> weapons = new HashSet<>();
         for (String key : data.getSpecializationsView().keySet()) {
@@ -3631,7 +3240,6 @@ public class SpecializationScreen extends Screen {
         return weapons.size();
     }
 
-    /** 某个槽里装着的特化（只认这个来源的、不是制式的），不管等级。 */
     @Nullable
     private Specialization specInSlot(int slot) {
         Specialization spec = Specialization.byKey(this.data.getSpecialization(configKey(), slot));
@@ -3641,7 +3249,6 @@ public class SpecializationScreen extends Screen {
         return spec;
     }
 
-    /** @return 这个特化装在当前配置的哪个槽，没装返回 0 */
     private int slotOf(Specialization spec) {
         for (int slot = 1; slot <= rules().slotCount; slot++) {
             if (specInSlot(slot) == spec) {
@@ -3651,18 +3258,6 @@ public class SpecializationScreen extends Screen {
         return 0;
     }
 
-    /**
-     * 一个槽的显示数据。
-     *
-     * @param slot         槽位
-     * @param breakthrough 突破槽
-     * @param unlocked     开没开（能不能往里装）
-     * @param spec         装着的特化
-     * @param level        装着的特化在这个槽里的等级（Lv 或 ★）
-     * @param active       装着的特化是不是真的在生效（等级 &gt; 0、没被前面的槽同系挡掉）
-     * @param label        槽名
-     * @param need         没开时差什么
-     */
     private record SlotView(int slot, boolean breakthrough, boolean unlocked, @Nullable Specialization spec,
                             int level, boolean active, Component label, String need) {
     }
@@ -3679,9 +3274,6 @@ public class SpecializationScreen extends Screen {
                 SpecTerms.slot(this.providerId, slot), unlocked ? "" : needText(slot, snapshot));
     }
 
-    /**
-     * 槽没开时差什么：槽自己的条件（类型 / 来源等级）没到写那条，到了就是武器门槛没过。
-     */
     private String needText(int slot, MasteryConfig.Snapshot snapshot) {
         if (!SpecializationEffects.slotConditionMet(this.data, this.typeKey, slot, snapshot)) {
             int need = SpecializationEffects.slotNeedLevel(slot, snapshot);
@@ -3697,7 +3289,6 @@ public class SpecializationScreen extends Screen {
                 SpecializationEffects.weaponGate(this.data, this.typeKey, snapshot), highestWeaponLevel());
     }
 
-    /** 这个类型里练得最高的武器几级。 */
     private int highestWeaponLevel() {
         int best = 0;
         for (MasteryData.WeaponRecord record : this.data.getWeaponsView().values()) {
@@ -3708,14 +3299,12 @@ public class SpecializationScreen extends Screen {
         return best;
     }
 
-    /** 这一页对应的武器（或类型里有武器）过了槽 1 的门槛没有。 */
     private boolean gatePassed(MasteryConfig.Snapshot snapshot) {
         return this.weaponKey != null
                 ? SpecializationEffects.weaponPassesGate(this.data, this.typeKey, this.weaponKey, snapshot)
                 : SpecializationEffects.anyWeaponPassesGate(this.data, this.typeKey, snapshot);
     }
 
-    /** 前面的槽里有没有和它同系（或者就是它）的，有就返回那个——这个槽不生效。 */
     @Nullable
     private Specialization clashingEarlier(Specialization spec, int slot) {
         for (int other = 1; other < slot; other++) {
@@ -3727,7 +3316,6 @@ public class SpecializationScreen extends Screen {
         return null;
     }
 
-    /** 除了 {@code slot} 以外的槽里，和它同系的特化（不含它自己）。 */
     @Nullable
     private Specialization clashingSpec(Specialization spec, int slot) {
         for (int other = 1; other <= rules().slotCount; other++) {
@@ -3742,12 +3330,7 @@ public class SpecializationScreen extends Screen {
         return null;
     }
 
-    /**
-     * 按槽算合计数值，规则和服务端 {@code SpecializationEffects.forData} 一致（没开的槽不算，同系只吃前面那个，
-     * 槽里等级为 0 不算），只是不看武器门槛——门槛没过时界面另外写一句提示。
-     *
-     * @param change 假设把某些槽换成别的（值为 null 表示清空），用来算「装上之后」的预览
-     */
+    // 规则同服务端 SpecializationEffects.forData，只是不看武器门槛（门槛没过时界面另写一句提示）
     private SpecializationValues combined(MasteryConfig.Snapshot snapshot, Map<Integer, Specialization> change) {
         SpecRules rules = snapshot.specRules;
         SpecializationValues result = null;
@@ -3787,7 +3370,6 @@ public class SpecializationScreen extends Screen {
         return SpecDescriber.entries(values, this.providerId);
     }
 
-    /** 某个特化某一版某一级拆好的效果，走缓存。 */
     private SpecDescriber.Entries entries(MasteryConfig.Snapshot snapshot, Specialization spec, boolean breakthrough,
                                           int level) {
         if (snapshot != this.entryCacheSnapshot) {
@@ -3803,9 +3385,6 @@ public class SpecializationScreen extends Screen {
         return cached;
     }
 
-    /**
-     * 装进某个槽会被挡住的原因；装得上返回 null。服务端会再判一遍，这里只是让玩家提前知道。
-     */
     @Nullable
     private Component equipBlocked(MasteryConfig.Snapshot snapshot, Specialization spec, int slot) {
         Component slotName = SpecTerms.slot(this.providerId, slot);
@@ -3835,40 +3414,15 @@ public class SpecializationScreen extends Screen {
         return null;
     }
 
-    /**
-     * 一张卡片的显示数据。
-     *
-     * @param inSlot       装在哪个槽，0 = 没装
-     * @param breakthrough 显示的是突破版
-     * @param level        显示的等级（预览时是 1）
-     * @param preview      还没升到这一版，显示的是 1 级的预览
-     * @param normalLevel  普通版等级
-     * @param star         这个类型里的突破等级
-     * @param levelText    等级那一行的文字
-     * @param tag          右上角的状态，可为 null
-     * @param tagFramed    右上角是带框的角标（可升级 / 可突破）
-     * @param dimmed       名字压暗（还没解锁）
-     */
     private record CardView(Specialization spec, int inSlot, boolean breakthrough, int level, boolean preview,
                             int normalLevel, int star, String levelText, @Nullable String tag, int tagColor,
                             boolean tagFramed, boolean dimmed, SpecDescriber.Entries entries,
                             @Nullable Progress progress) {
     }
 
-    /**
-     * 升级按钮。
-     *
-     * @param label        按钮文字
-     * @param enabled      点数够不够
-     * @param breakthrough 是突破（花突破点）还是升级（花改装点）
-     */
     private record Progress(String label, boolean enabled, boolean breakthrough) {
     }
 
-    /**
-     * 卡片显示哪一版：装在某个槽里就按那个槽（突破槽显示 ★）；没装就按选中的槽是普通还是突破。
-     * 那一版还是 0 级时显示 1 级的预览。
-     */
     private CardView cardView(Specialization spec, MasteryConfig.Snapshot snapshot) {
         SpecRules rules = snapshot.specRules;
         int inSlot = slotOf(spec);
@@ -3903,7 +3457,6 @@ public class SpecializationScreen extends Screen {
                     SpecTerms.slot(this.providerId, slotOf(clash)).getString(),
                     SpecTerms.of(this.providerId, "group").getString());
         } else if (progress != null && progress.enabled()) {
-            // 点数够、能往上走的卡打个角标，一眼看出现在能做什么
             framed = true;
             tag = I18n.get(progress.breakthrough() ? "gui.albionmastery.spec_page.tag_can_break"
                     : "gui.albionmastery.spec_page.tag_can_upgrade");
@@ -3913,9 +3466,6 @@ public class SpecializationScreen extends Screen {
                 framed, preview, entries(snapshot, spec, breakthrough, shownLevel), progress);
     }
 
-    /**
-     * 升级按钮：普通版没满级是「升级 / 解锁」（花改装点），满级了是「突破」（花这个类型的突破点），都满了没有按钮。
-     */
     @Nullable
     private Progress progressFor(Specialization spec, MasteryConfig.Snapshot snapshot) {
         if (this.viewOnly) {
@@ -3941,7 +3491,6 @@ public class SpecializationScreen extends Screen {
         return null;
     }
 
-    /** 按搜索框和分组筛选后的特化。 */
     private List<Specialization> filtered(MasteryConfig.Snapshot snapshot) {
         String query = this.searchBox == null ? "" : this.searchBox.getValue().trim().toLowerCase(Locale.ROOT);
         boolean chips = this.regions.layout() != SpecScreenLayout.C;
@@ -3958,10 +3507,7 @@ public class SpecializationScreen extends Screen {
         return visible;
     }
 
-    /**
-     * 搜索用的纯文本：名字、分组名、每一项效果的名字，全部小写，一项一行。
-     * 分行拼是为了关键字不会横跨两项凑出来。
-     */
+    // 分行拼是为了关键字不会横跨两项凑出来
     private String searchText(MasteryConfig.Snapshot snapshot, Specialization spec) {
         StringBuilder text = new StringBuilder(I18n.get(spec.nameKey()));
         text.append('\n').append(I18n.get(spec.familyKey()));
@@ -3979,11 +3525,6 @@ public class SpecializationScreen extends Screen {
         return "spec_family.albionmastery." + this.providerId + "." + family;
     }
 
-    // 请求
-
-    /**
-     * 点卡片：已经装在选中的槽里就卸下，否则装进去。
-     */
     private void toggleInSelectedSlot(Specialization spec) {
         if (this.viewOnly) {
             return;
@@ -3991,9 +3532,6 @@ public class SpecializationScreen extends Screen {
         sendSelect(this.selectedSlot, specInSlot(this.selectedSlot) == spec ? null : spec);
     }
 
-    /**
-     * @param spec null 表示清空这个槽（发制式）
-     */
     private void sendSelect(int slot, @Nullable Specialization spec) {
         String key;
         if (spec == null) {
@@ -4019,8 +3557,6 @@ public class SpecializationScreen extends Screen {
         this.lastRequestMs = Util.getMillis();
         playClick();
     }
-
-    // 输入
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -4150,34 +3686,19 @@ public class SpecializationScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
-    /**
-     * 本帧的版面边界。
-     *
-     * @param stripTop    B 版槽位条的顶
-     * @param stripBottom B 版槽位条的底
-     * @param detailLeft  C 版右栏的左边
-     * @param barTop      引导条的顶；0 = 不显示引导条
-     */
     private record Regions(SpecScreenLayout layout, int sideLeft, int sideTop, int sideRight, int sideBottom,
                            int mainLeft, int mainTop, int mainRight, int mainBottom,
                            int stripTop, int stripBottom, int detailLeft, int barTop) {
     }
 
-    /**
-     * 版面上的一块：分组标题（spec 为 null）或者一张卡片。坐标是内容坐标，相对列表左上角。
-     */
     private record Block(@Nullable Specialization spec, int x, int y, int width, int height,
                          @Nullable String header) {
     }
 
-    /** 点击处理：返回 true 表示处理了。 */
     private interface Click {
         boolean on(int button);
     }
 
-    /**
-     * 一块可点击区域（屏幕坐标）。
-     */
     private record Hit(int x, int y, int width, int height, Click click) {
 
         boolean contains(double mouseX, double mouseY) {

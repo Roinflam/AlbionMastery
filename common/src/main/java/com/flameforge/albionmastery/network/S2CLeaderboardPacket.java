@@ -10,26 +10,15 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 排行榜回包（S2C）。
- *
- * <p>正常情况下带前若干名和请求者自己的名次；服务端没开排行榜或者请求太频繁时只带一个状态，
- * 客户端据此显示提示，不会一直停在「加载中」。
- */
+// 没开排行榜或请求太频繁时只带一个状态，客户端靠它显示提示，不会一直停在「加载中」
 public class S2CLeaderboardPacket {
 
-    /** 单个包最多接受多少行，只用来挡异常包（和配置 topCount 的上限一致）。 */
+    // 只用来挡异常包，和配置 topCount 的上限一致
     private static final int MAX_ROWS = 500;
 
-    /**
-     * 回包状态。
-     */
     public enum Status {
-        /** 正常，带数据。 */
         OK,
-        /** 服务端没开排行榜。 */
         DISABLED,
-        /** 请求太频繁，被限流了。 */
         TOO_FAST
     }
 
@@ -38,16 +27,14 @@ public class S2CLeaderboardPacket {
     private final LeaderboardPeriod period;
     private final LeaderboardSort sort;
     private final List<LeaderboardRow> rows;
-    /** 每一行在整张榜上的名次，只有搜索时才带；null 表示名次就是下标 + 1。 */
+    // null 表示名次就是下标 + 1，只有搜索时才带
     @Nullable
     private final int[] ranks;
     private final int selfRank;
     @Nullable
     private final LeaderboardRow selfRow;
     private final int total;
-    /** 这批行是按什么搜出来的，空串表示整张榜。 */
     private final String query;
-    /** 搜到多少人，可能比 rows 多。 */
     private final int matched;
 
     private S2CLeaderboardPacket(Status status, boolean periodsEnabled, LeaderboardPeriod period,
@@ -67,40 +54,22 @@ public class S2CLeaderboardPacket {
         this.matched = matched;
     }
 
-    /**
-     * 正常回包。
-     *
-     * @param result         查询结果
-     * @param periodsEnabled 这个服务端有没有日 / 周 / 月榜（只有专用服务端才有）
-     * @return 网络包
-     */
     public static S2CLeaderboardPacket ok(MasteryLeaderboard.Result result, boolean periodsEnabled) {
         return new S2CLeaderboardPacket(Status.OK, periodsEnabled, result.period(), result.sort(),
                 result.rows(), result.ranks(), result.selfRank(), result.selfRow(), result.total(),
                 result.query(), result.matched());
     }
 
-    /**
-     * @return 「服务端没开排行榜」的回包
-     */
     public static S2CLeaderboardPacket disabled() {
         return new S2CLeaderboardPacket(Status.DISABLED, false, LeaderboardPeriod.ALL,
                 LeaderboardSort.MAXED, List.of(), null, 0, null, 0, "", 0);
     }
 
-    /**
-     * @return 「请求太频繁」的回包
-     */
     public static S2CLeaderboardPacket tooFast() {
         return new S2CLeaderboardPacket(Status.TOO_FAST, false, LeaderboardPeriod.ALL,
                 LeaderboardSort.MAXED, List.of(), null, 0, null, 0, "", 0);
     }
 
-    /**
-     * 写入缓冲区。
-     *
-     * @param buf 目标缓冲区
-     */
     public void encode(FriendlyByteBuf buf) {
         buf.writeEnum(this.status);
         buf.writeBoolean(this.periodsEnabled);
@@ -127,12 +96,6 @@ public class S2CLeaderboardPacket {
         }
     }
 
-    /**
-     * 从缓冲区读取。
-     *
-     * @param buf 源缓冲区
-     * @return 网络包
-     */
     public static S2CLeaderboardPacket decode(FriendlyByteBuf buf) {
         Status status = buf.readEnum(Status.class);
         boolean periodsEnabled = buf.readBoolean();
@@ -162,7 +125,7 @@ public class S2CLeaderboardPacket {
                 total, query, matched);
     }
 
-    /** 客户端收到后交给排行榜界面；由客户端入口登记，专用服务端上一直是 null。 */
+    // 由客户端入口登记，专用服务端上一直是 null
     @FunctionalInterface
     public interface Receiver {
         void accept(Status status, boolean periodsEnabled, LeaderboardPeriod period, LeaderboardSort sort,
@@ -177,9 +140,6 @@ public class S2CLeaderboardPacket {
         receiver = value;
     }
 
-    /**
-     * 主线程处理：交给客户端的排行榜界面。
-     */
     public void handle() {
         Receiver target = receiver;
         if (target != null) {

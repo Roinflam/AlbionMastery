@@ -16,10 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/**
- * 频道 {@code albionmastery:main}，负载是「包编号字节 + 包体」，和 Forge 的 SimpleChannel 逐字节相同。
- * 版本核对在登录阶段做，见 {@link FabricHandshake}。
- */
+// 负载是「包编号字节 + 包体」，和 Forge 的 SimpleChannel 逐字节相同；版本核对在登录阶段，见 FabricHandshake
 public final class FabricAmNet implements AmNet {
 
     // ClientboundCustomPayloadPacket 构造时超过这个数直接抛异常；Forge 会替大包分片，Fabric 不会

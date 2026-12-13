@@ -30,17 +30,8 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.Supplier;
 
-/**
- * Point Blank 的命中归属和战斗加成。
- *
- * <p>它打人用的是 {@code playerAttack(player)}，和原版挥砍分不开，伤害源里也没有枪。所以包住
- * {@code HurtingItem.hurtEntity}：进出之间记一条「玩家 + 枪 + 目标」，里面那次 {@code hurt} 的伤害源对象
- * 也记下来，裁决只认这个对象。慢速投射物（火箭、榴弹）进 {@code hurtEntity} 时手上传的是弹药，
- * 它们的爆炸又是原版爆炸伤害源，所以开火时就给投射物记上枪，直击和爆炸都按这个认。
- *
- * <p>加伤和命中经验在它调 {@code hurt} 的那一刻做（相当于 TACZ 的命中前事件），两个平台都走这里，
- * 不经平台的受伤事件。经验按加成前的伤害、而且只在这一下真的打进去了才发。
- */
+// 它打人用 playerAttack(player)，和原版挥砍分不开、伤害源里也没有枪，所以包住 HurtingItem.hurtEntity：进出之间记「玩家 + 枪 + 目标」和里面那次 hurt 的伤害源对象，裁决只认这个对象
+// 慢速投射物（火箭、榴弹）进 hurtEntity 时手上传的是弹药，爆炸又是原版伤害源，所以开火时就给投射物记上枪；加伤和命中经验在它调 hurt 的那一刻做，不经平台受伤事件，经验按加成前的伤害、只在这一下真的打进去了才发
 public final class PointBlankCombat {
 
     private static final ThreadLocal<Deque<Shot>> SHOTS = ThreadLocal.withInitial(ArrayDeque::new);
@@ -72,7 +63,6 @@ public final class PointBlankCombat {
         }
     }
 
-    /** 包住 {@code hurtEntity} 整个调用。服务端的玩家开枪才记。 */
     public static float wrapHurtEntity(LivingEntity shooter, EntityHitResult hit, @Nullable Entity projectile,
                                        @Nullable ItemStack gunStack, Supplier<Float> body) {
         if (!(shooter instanceof ServerPlayer player) || hit == null || hit.getEntity() == null) {
@@ -89,7 +79,6 @@ public final class PointBlankCombat {
         }
     }
 
-    /** {@code hurtEntity} 里那一次 {@code target.hurt(source, amount)}。 */
     public static boolean wrapShotHurt(Entity target, DamageSource source, float amount, HurtCall call) {
         Shot shot = SHOTS.get().peek();
         if (shot == null || target != shot.target) {
@@ -134,7 +123,6 @@ public final class PointBlankCombat {
         return landed;
     }
 
-    /** 它的爆炸逐个实体调 {@code hurt}；只管记过枪的投射物炸出来的那些。 */
     public static boolean wrapExplosionHurt(Entity target, DamageSource source, float amount, HurtCall call) {
         if (amount <= 0.0F || !(target instanceof LivingEntity victim)
                 || !(source.getEntity() instanceof ServerPlayer player) || victim == player || !victim.isAlive()
@@ -173,10 +161,7 @@ public final class PointBlankCombat {
         return landed;
     }
 
-    /**
-     * 这一下归不归 Point Blank。只认两样正面证据：{@code hurtEntity} 里那次 {@code hurt} 的伤害源对象，
-     * 和直接实体是开火时记过枪的投射物。主手拿着枪不算数。
-     */
+    // 只认两样正面证据：hurtEntity 里那次 hurt 的伤害源对象，和开火时记过枪的投射物；主手拿着枪不算数
     @Nullable
     static Attribution attribute(HitContext hit) {
         ResolvedWeapon fromProjectile = PointBlankSupport.fromProjectile(hit.direct());
@@ -214,7 +199,6 @@ public final class PointBlankCombat {
         MasteryHelper.awardXp(data, weapon, Math.max(1L, Math.round(raw)), snapshot);
     }
 
-    /** 击杀补弹：往打死它的那把枪的弹匣里补回一部分，不动背包。 */
     private static void refillOnKill(ServerPlayer player, ResolvedWeapon weapon, @Nullable ItemStack gunStack,
                                      LivingEntity killed) {
         ItemStack stack = gunStack;

@@ -21,36 +21,12 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.Locale;
 
-/**
- * 段位晋升动画：屏幕上方居中，整套约五秒半（传奇六秒）。
- *
- * <p>分镜：
- * <ol>
- *     <li><b>蓄力</b>（0~0.34 秒）——中线拉出一道横向光痕，旧徽章（有的话）缩小、发白、收进光里；</li>
- *     <li><b>揭晓</b>——新徽章从略大处白光一闪落定，冲击波向外扩散，一圈火花四散飞出，
- *     背后亮起缓慢旋转的光芒，两圈由弧段组成的装饰环一顺一逆地画出来；</li>
- *     <li><b>铭文</b>——小字「段位晋升 / 段位评定」字距收拢，段位名用金属色放大浮现并扫过一道流光，
- *     下面一行「段位 N · 段位经验 X」；一次连升好几段时徽章右上角挂「+N」；</li>
- *     <li><b>停留</b>——光芒呼吸、装饰环慢转、周围零星闪光，徽章和段位名再扫一次光；</li>
- *     <li><b>退场</b>——整体上移、淡出，装饰环略微外扩。</li>
- * </ol>
- * 传奇段位换成棱镜色：光芒、火花、装饰环、段位名都按色相流转，多一道冲击波，停留更久。
- *
- * <p>时间一律按墙钟（{@link Util#getMillis()}）算，从第一次真正画出来的那一帧开始计时；
- * 每帧不分配任何数组和列表，火花、闪光的参数在类加载时一次算好。
- *
- * <p>什么时候开始：本人在游戏里、没开界面（聊天框除外）、没按 F1 隐藏界面。
- * 开播之后打开背包之类的界面照样画完（画在界面之上），按 F1 时不画但照常计时。
- * 播放期间 {@link com.flameforge.albionmastery.client.MasteryToastManager} 的升级横幅会让开。
- */
+// 时间一律按墙钟（Util.getMillis()）算，从第一次真正画出来的那一帧开始计时；每帧不分配数组和列表，火花、闪光的参数在类加载时算好。
+// 本人在游戏里、没开界面（聊天框除外）、没按 F1 才开播；开播后打开背包照样画完（画在界面之上），F1 时不画但照常计时；播放期间升级横幅让开。
 public final class RankCeremony {
 
-    // 时间轴（毫秒）
-
-    /** 新徽章揭晓的时刻。 */
     private static final float REVEAL_MS = 340.0F;
 
-    /** 旧徽章消失的时刻。 */
     private static final float OLD_FADE_MS = 400.0F;
 
     private static final float TITLE_IN_MS = 760.0F;
@@ -58,12 +34,10 @@ public final class RankCeremony {
     private static final float DETAIL_IN_MS = 1300.0F;
     private static final float JUMP_IN_MS = 900.0F;
 
-    /** 段位名流光：第一次的时刻、间隔、单次时长。 */
     private static final float SHIMMER_START_MS = 1250.0F;
     private static final float SHIMMER_PERIOD_MS = 2600.0F;
     private static final float SHIMMER_MS = 800.0F;
 
-    /** 停留结束、开始退场的时刻。 */
     private static final float HOLD_END_MS = 4600.0F;
     private static final float LEGENDARY_HOLD_END_MS = 5300.0F;
 
@@ -72,19 +46,13 @@ public final class RankCeremony {
     /** 音效最多迟到多久还补放：按 F1 隐藏了一阵再打开时，不把攒下的几声一起放出来。 */
     private static final float SOUND_GRACE_MS = 500.0F;
 
-    // 文案
-
     private static final String KEY_PROMOTED = "gui.albionmastery.rank.ceremony.promoted";
     private static final String KEY_ASSESSED = "gui.albionmastery.rank.ceremony.assessed";
     private static final String KEY_DETAIL = "gui.albionmastery.rank.ceremony.detail";
 
-    /** 段位名的字间距（放大前的像素）。 */
     private static final float NAME_SPACING = 1.0F;
 
-    /** 文字底板上下的羽化宽度。 */
     private static final float SCRIM_FEATHER = 9.0F;
-
-    // 火花与闪光（类加载时按序号算好，结果固定，每帧不再分配）
 
     private static final int SPARKS = 36;
     private static final int SPARKS_LEGENDARY = 52;
@@ -125,25 +93,15 @@ public final class RankCeremony {
         }
     }
 
-    /** 正在播的一场；null 表示没有。 */
     private static Show current;
 
-    /** 排队等着的一场，还没开播的会合并成这一场。 */
     private static Show pending;
 
     private RankCeremony() {
     }
 
-    /**
-     * 排一场晋升动画。
-     *
-     * <p>还没开播的会合并：取最低的旧段位、最高的新段位，一口气连升几段只播一场；
-     * 正在播的不受影响，新的一场排在它后面。客户端设置里关了动画时什么也不做。
-     *
-     * @param oldRank 旧段位
-     * @param newRank 新段位
-     * @param initial true 表示这是功能上线后第一次评定段位（标题写「段位评定」），否则是「段位晋升」
-     */
+    // 还没开播的合并：取最低的旧段位、最高的新段位，一口气连升几段只播一场。
+    // 正在播的不受影响，新的一场排在它后面。
     public static void enqueue(int oldRank, int newRank, boolean initial) {
         if (!MasteryConfig.CLIENT.rankUpAnimation.get()) {
             return;
@@ -167,23 +125,13 @@ public final class RankCeremony {
         pending = new Show(from, to, initial);
     }
 
-    /**
-     * 清空正在播和排队的，断线时调用。
-     */
     public static void clear() {
         current = null;
         pending = null;
     }
 
-    /**
-     * 晋升动画是否正占着屏幕上方：正在播，或者排着队、这一帧就能开播。
-     *
-     * <p>后一种也算进来，是为了升级横幅在同一帧就让开，不会先弹出来再被撤回去。
-     * 上一场刚播完、{@link #current} 还没在 {@link #render} 里清掉的那一帧同样要看队列：
-     * 下一场这一帧就接着开播，横幅不能趁这一帧冒出来响一声又被撤回。
-     *
-     * @return 正占着返回 true
-     */
+    // 排着队、这一帧就能开播的也算在内，升级横幅同一帧就让开，不会先弹出来再被撤回。
+    // 上一场刚播完、current 还没在 render 里清掉的那一帧同样要看队列，否则横幅会冒出来响一声又被撤回。
     public static boolean isActive() {
         if (current != null && Util.getMillis() - current.startedAt < current.total()) {
             return true;
@@ -191,14 +139,7 @@ public final class RankCeremony {
         return pending != null && MasteryConfig.CLIENT.rankUpAnimation.get() && canStart(Minecraft.getInstance());
     }
 
-    /**
-     * 每帧调用一次：推进队列、按时放音效、画当前这一场。
-     *
-     * <p>由 {@code AmClientEntry} 调用：没开界面时在 HUD 最上层，开着界面时在界面之上，
-     * 两处互斥，保证一帧只走一次。按 F1 隐藏界面时不画，但照常计时。
-     *
-     * @param guiGraphics 绘图上下文
-     */
+    // 由 AmClientEntry 调用：没开界面时在 HUD 最上层，开着界面时在界面之上，两处互斥，保证一帧只走一次。
     public static void render(GuiGraphics guiGraphics) {
         Minecraft minecraft = Minecraft.getInstance();
         long now = Util.getMillis();
@@ -225,17 +166,11 @@ public final class RankCeremony {
         draw(guiGraphics, minecraft, current, elapsed);
     }
 
-    /**
-     * 现在能不能开播：本人在游戏里、没开界面（聊天框不算）、没隐藏界面。
-     */
     private static boolean canStart(Minecraft minecraft) {
         return minecraft.player != null && minecraft.level != null && !minecraft.options.hideGui
                 && (minecraft.screen == null || minecraft.screen instanceof ChatScreen);
     }
 
-    /**
-     * 开播：记下起始时刻，把这一场要用的文字、颜色、字宽都算好，后面每帧直接用。
-     */
     private static void begin(Show show, long now, Minecraft minecraft) {
         Font font = minecraft.font;
         show.startedAt = now;
@@ -266,12 +201,6 @@ public final class RankCeremony {
         show.jumpWidth = show.jump == null ? 0 : font.width(show.jump);
     }
 
-    // 音效
-
-    /**
-     * 按时间轴放音效：蓄力时一声信标启动，揭晓时挑战完成的号角叠紫水晶的叮，段位名浮现时再叮一声。
-     * 传奇多一声低沉的信标选能力音和一声高音。
-     */
     private static void playSounds(Show show, float elapsed, Minecraft minecraft) {
         boolean enabled = MasteryConfig.CLIENT.rankUpSound.get();
         cue(show, 0, elapsed, 40.0F, SoundEvents.BEACON_ACTIVATE, 1.45F, 0.40F, enabled, minecraft);
@@ -295,8 +224,6 @@ public final class RankCeremony {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
         }
     }
-
-    // 绘制
 
     private static void draw(GuiGraphics guiGraphics, Minecraft minecraft, Show show, float e) {
         Font font = minecraft.font;
@@ -356,13 +283,11 @@ public final class RankCeremony {
 
         int primary = show.primary;
         int accent = show.accent;
-        // 传奇的光以紫为主，青色只点缀；金属段位的光用高光色更亮
         int light = show.legendary ? primary : accent;
 
         guiGraphics.flush();
         Matrix4f matrix = guiGraphics.pose().last().pose();
 
-        // 第一层（普通混合）：压暗底、文字垫底、标题两侧的饰线、装饰环
         BufferBuilder buffer = RenderUtil.begin();
         float vignette = smooth(0.0F, 300.0F, e) * fade;
         RenderUtil.radialGradient(buffer, matrix, cx, cy, r * 2.4F,
@@ -374,7 +299,6 @@ public final class RankCeremony {
                     40.0F, SCRIM_FEATHER, EmblemPainter.withAlpha(0xFF000000, 0.46F * scrim));
         }
         if (titleIn > 0.0F) {
-            // 标题两侧各一条向外渐隐的细线，内端一颗小菱形
             float lineY = titleTop + 3.5F;
             float length = 30.0F * easeOutCubic(titleIn);
             int lineColor = EmblemPainter.withAlpha(primary, 0.85F * titleIn * fade);
@@ -388,7 +312,6 @@ public final class RankCeremony {
             RenderUtil.diamond(buffer, matrix, rightInner - 1.5F, lineY, 2.0F, lineColor);
         }
         if (detailShown && nameIn > 0.0F) {
-            // 段位名和下面那行之间一道细分隔线
             RenderUtil.lightStreak(buffer, matrix, cx, detailTop - 3.0F, nameWidth * 0.5F + 22.0F, 0.75F,
                     EmblemPainter.withAlpha(primary, 0.75F * nameIn * fade));
         }
@@ -397,7 +320,6 @@ public final class RankCeremony {
         }
         RenderUtil.end();
 
-        // 第二层（叠加）：徽章背后的光芒、横向光痕、冲击波、光晕
         buffer = RenderUtil.beginAdditive();
         float raysAlpha = smooth(420.0F, 1000.0F, e) * fade * breath * (show.legendary ? 0.26F : 0.18F);
         if (raysAlpha > 0.0F) {
@@ -435,13 +357,11 @@ public final class RankCeremony {
                 : (float) Math.exp(-(e - REVEAL_MS) / 280.0F);
         float glow = Math.max(bloom, 0.28F * breath * smooth(500.0F, 900.0F, e)) * fade;
         if (glow > 0.0F) {
-            // 光晕用金属主色，青铜是暖橙、黄金是金黄，一眼看出是哪种金属的光
             RenderUtil.radialGradient(buffer, matrix, cx, cy, r * 1.75F,
                     EmblemPainter.withAlpha(primary, 0.70F * glow), primary & 0x00FFFFFF);
         }
         RenderUtil.endAdditive();
 
-        // 徽章：旧的收进光里，新的从略大处落定
         if (show.showOld && e < OLD_FADE_MS) {
             float t = e / OLD_FADE_MS;
             float oldAlpha = smooth(0.0F, 0.18F, t) * (1.0F - smooth(0.70F, 1.0F, t));
@@ -457,7 +377,6 @@ public final class RankCeremony {
                     e / 1000.0F, shimmer, flash);
         }
 
-        // 第三层（叠加）：揭晓的白闪、光痕的白芯、火花、零星闪光
         matrix = guiGraphics.pose().last().pose();
         buffer = RenderUtil.beginAdditive();
         float flashGlow = e < REVEAL_MS ? 0.6F * smooth(200.0F, REVEAL_MS, e)
@@ -477,7 +396,6 @@ public final class RankCeremony {
         }
         RenderUtil.endAdditive();
 
-        // 文字
         drawTitle(guiGraphics, font, show, cx, titleTop, titleWidth, tracking, titleIn * fade);
         drawName(guiGraphics, font, show, cx, nameTop + 8.0F * (1.0F - easeOutCubic(nameRaw)),
                 nameScale, nameIn * fade, shimmer, hueBase);
@@ -504,9 +422,6 @@ public final class RankCeremony {
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
     }
 
-    /**
-     * 两圈装饰环：内圈十二段弧顺时针转，外圈三段长弧逆时针转，弧端各挂一颗菱形，外面一圈刻度。
-     */
     private static void drawRings(BufferBuilder buffer, Matrix4f matrix, Show show, float cx, float cy, float r,
                                   float e, float ringIn, float ringAlpha, float exitEase, float hueBase) {
         float r1 = r * 1.13F * (1.0F + 0.10F * exitEase);
@@ -544,9 +459,6 @@ public final class RankCeremony {
         }
     }
 
-    /**
-     * 徽章背后缓慢旋转的光芒，长短交错，根部亮、梢部透明。
-     */
     private static void drawRays(BufferBuilder buffer, Matrix4f matrix, Show show, float cx, float cy, float r,
                                  float e, float alpha, float exitEase, float hueBase) {
         int rays = show.legendary ? 16 : 12;
@@ -567,9 +479,6 @@ public final class RankCeremony {
         }
     }
 
-    /**
-     * 揭晓时四散的火花：带拖尾，飞出去减速、变细、淡出。
-     */
     private static void drawSparks(BufferBuilder buffer, Matrix4f matrix, Show show, float cx, float cy, float r,
                                    float e, float fade, float hueBase) {
         int count = show.legendary ? SPARKS_LEGENDARY : SPARKS;
@@ -592,9 +501,6 @@ public final class RankCeremony {
         }
     }
 
-    /**
-     * 停留时徽章周围零星亮起的十字闪光，各自错开节奏。
-     */
     private static void drawGlints(BufferBuilder buffer, Matrix4f matrix, float cx, float cy, float r, float e,
                                    float gate, int color) {
         for (int i = 0; i < GLINTS; i++) {
@@ -619,9 +525,6 @@ public final class RankCeremony {
         }
     }
 
-    /**
-     * 小字标题，字距从宽收拢到正常。
-     */
     private static void drawTitle(GuiGraphics guiGraphics, Font font, Show show, float cx, float top,
                                   float width, float tracking, float alpha) {
         int color = textColor(show.titleColor, alpha);
@@ -635,9 +538,6 @@ public final class RankCeremony {
         }
     }
 
-    /**
-     * 段位名：放大、金属色，流光扫过时逐字提亮；传奇逐字按色相流转。
-     */
     private static void drawName(GuiGraphics guiGraphics, Font font, Show show, float cx, float top,
                                  float scale, float alpha, float shimmer, float hueBase) {
         if (textColor(0xFFFFFFFF, alpha) == 0) {
@@ -647,7 +547,6 @@ public final class RankCeremony {
         pose.pushPose();
         pose.translate(cx - show.nameWidth * scale * 0.5F, top, 0.0F);
         pose.scale(scale, scale, 1.0F);
-        // 流光的位置：从左边外面扫到右边外面
         float head = shimmer < 0.0F ? Float.NaN : -16.0F + (show.nameWidth + 32.0F) * shimmer;
         float x = 0.0F;
         for (int i = 0; i < show.nameGlyphs.length; i++) {
@@ -667,9 +566,6 @@ public final class RankCeremony {
         pose.popPose();
     }
 
-    /**
-     * 连升好几段时挂在徽章右上角的「+N」，弹出来带一点回弹。
-     */
     private static void drawJump(GuiGraphics guiGraphics, Font font, Show show, float x, float y,
                                  float t, float fade) {
         float alpha = Math.min(1.0F, t * 3.0F) * fade;
@@ -693,13 +589,6 @@ public final class RankCeremony {
         pose.popPose();
     }
 
-    // 工具
-
-    /**
-     * 段位名流光的进度：揭晓后扫一次，停留期间每隔一段再扫，退场前不再起新的。
-     *
-     * @return 0~1，不在扫的时候返回 -1
-     */
     private static float shimmerPhase(float e, float holdEnd) {
         if (e < SHIMMER_START_MS || e > holdEnd) {
             return -1.0F;
@@ -708,17 +597,12 @@ public final class RankCeremony {
         return cycle < SHIMMER_MS ? cycle / SHIMMER_MS : -1.0F;
     }
 
-    /**
-     * 文字颜色乘上透明度。透明度太低时返回 0 表示别画：Font 会把透明度低于 4 的颜色当成不透明。
-     */
+    // 透明度太低时返回 0 表示别画：Font 会把透明度低于 4 的颜色当成不透明
     private static int textColor(int argb, float alpha) {
         int a = (int) (((argb >>> 24) & 0xFF) * clamp01(alpha));
         return a < 5 ? 0 : (a << 24) | (argb & 0x00FFFFFF);
     }
 
-    /**
-     * 按码点拆成单字，逐字画字距和流光用。
-     */
     private static String[] glyphs(String text) {
         String[] out = new String[text.codePointCount(0, text.length())];
         int index = 0;
@@ -750,9 +634,6 @@ public final class RankCeremony {
         return value < 0.0F ? 0.0F : Math.min(1.0F, value);
     }
 
-    /**
-     * 平滑阶跃：x 从 edge0 到 edge1 时由 0 平滑过渡到 1。
-     */
     private static float smooth(float edge0, float edge1, float x) {
         float t = clamp01((x - edge0) / (edge1 - edge0));
         return t * t * (3.0F - 2.0F * t);
@@ -767,17 +648,11 @@ public final class RankCeremony {
         return t < 0.5F ? 4.0F * t * t * t : 1.0F - (float) Math.pow(-2.0F * t + 2.0F, 3.0D) / 2.0F;
     }
 
-    /**
-     * 末尾越过 1 再回落，落定时有一下顿挫。
-     */
     private static float easeOutBack(float t) {
         float inv = t - 1.0F;
         return 1.0F + inv * inv * (2.2F * inv + 1.2F);
     }
 
-    /**
-     * 按序号和盐值算一个固定的 0~1 伪随机数：每次启动都一样，火花的样子是定的。
-     */
     private static float hash(int index, int salt) {
         int h = index * 0x27D4EB2D ^ salt * 0x165667B1;
         h ^= h >>> 15;
@@ -788,9 +663,6 @@ public final class RankCeremony {
         return (h >>> 8) / 16777216.0F;
     }
 
-    /**
-     * 一场晋升动画。开播前只有段位三个字段有意义，其余在 {@link #begin} 里填。
-     */
     private static final class Show {
 
         int oldRank;
@@ -822,9 +694,6 @@ public final class RankCeremony {
             this.initial = initial;
         }
 
-        /**
-         * @return 整场时长（毫秒）
-         */
         float total() {
             return this.holdEnd + EXIT_MS;
         }

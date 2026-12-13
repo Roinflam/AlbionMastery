@@ -19,33 +19,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import com.flameforge.albionmastery.mastery.spec.DamageAttribution;
 
-/**
- * 近战伤害处理。
- *
- * <p>lrtactical 的近战伤害是这样算出来的：
- * {@code MeleeItem.attack()} 取玩家的 {@code Attributes.ATTACK_DAMAGE} 属性值，
- * 乘上这一击的 {@code factor}，再交给 {@code IMeleeWeapon.performAttack()}，
- * 后者附加附魔与暴击加成后调用 {@code entity.hurt(source, amount)}。
- *
- * <p>它没有暴露任何服务端伤害事件（{@code MeleePreAttackEvent} 是纯客户端的，
- * 只带 {@code AbstractClientPlayer}），所以挂在减伤前的受伤入口上（Forge 上是 {@code LivingHurtEvent}），
- * 靠「伤害的直接来源就是玩家本人」来锁定近战命中——弹丸、投掷物、爆炸的
- * {@code getDirectEntity()} 都不是玩家，因此枪械弹丸伤害不会被这里重复放大
- * （那部分由 {@link GunCombatHandler} 负责）。
- *
- * <p>选择 {@code LivingHurtEvent} 而不是 {@code LivingDamageEvent}，是为了让加成在护甲
- * 减伤之前生效，语义上等同于「这把武器的伤害变高了」，而不是「无视护甲额外补伤害」。
- *
- * <p>击杀奖励不在这里发，统一由 {@link KillRewardHandler} 按生物实际掉落的经验值处理。
- */
+// lrtactical 没有暴露服务端伤害事件（MeleePreAttackEvent 是纯客户端的），所以挂在减伤前的受伤入口，靠「伤害的直接来源就是玩家本人」锁定近战命中；
+// 弹丸、投掷物、爆炸的直接来源不是玩家，枪械弹丸不会被重复放大。Forge 上用 LivingHurtEvent 不用 LivingDamageEvent，
+// 是为了让加成在护甲减伤之前生效，等同于武器伤害变高，不是无视护甲补伤害
 public final class MeleeCombatHandler {
 
     private MeleeCombatHandler() {
     }
 
-    /**
-     * 玩家直接命中造成伤害时，按专精等级放大伤害并发放经验。
-     */
     public static float onLivingHurt(LivingEntity victim, DamageSource source, float amount) {
         float result = amount;
         if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
@@ -78,15 +59,12 @@ public final class MeleeCombatHandler {
         if (weapon == null) {
             return result;
         }
-        // 拔刀剑的伤害由 SlashBladeCombatHandler 在 DoSlashEvent 里处理。
-        // 它的挥砍大多经由 EntitySlashEffect 等实体命中，本来就走不到这里，
-        // 但普通左键攻击有可能走到，不排除掉就会双倍加成
+        // 拔刀剑的伤害由 SlashBladeCombatHandler 在 DoSlashEvent 里处理；普通左键攻击有可能走到这里，不排除掉就会双倍加成
         if (WeaponKeys.PROVIDER_SLASHBLADE.equals(weapon.providerId())) {
             return result;
         }
-        // 拿着法术书 / 法杖抡人不是施法，拿着弓弩空手打人、用枪托砸人也不是射击，
-        // 拿魔法卷轴敲人更不是：这些武器的专精和特化（重型弹药 2.2 倍之类）都不该算在这一下上。
-        // 写成「只认近战来源」而不是「排除这几个来源」：以后新增的远程来源默认就不会漏进来
+        // 只认近战来源而不是排除这几个来源：以后新增的远程来源默认就不会漏进来。
+        // 拿法术书、法杖抡人不是施法，弓弩枪托砸人也不是射击，这些武器的专精和特化不该算在这一下上
         if (!WeaponKeys.isMeleeProvider(weapon.providerId())) {
             return result;
         }
@@ -111,12 +89,9 @@ public final class MeleeCombatHandler {
         MasteryHelper.Bonus bonus = MasteryHelper.computeBonus(data, weapon, snapshot);
         SpecializationValues spec = SpecializationEffects.forData(data, weapon, snapshot);
 
-        // 特化的伤害倍率独立于专精加成之外再乘一层：专精是练出来的，特化是换来的。
-        // 「看情况」的那些条件（有没有护甲、目标残不残血、自己血多少）统一由
-        // conditionalMultiplier 算，三个来源共用一份逻辑，不会这边支持那边漏
+        // 特化的伤害倍率独立于专精加成再乘一层；条件类的倍率统一由 conditionalMultiplier 算，几个来源共用一份逻辑，不会这边支持那边漏
         double multiplier = bonus.multiplier() * spec.damage()
                 * SpecializationEffects.conditionalMultiplier(spec, player, target, null)
-                // 暴击独立掷一层，连击按连续命中同一目标叠层
                 * SpecializationEffects.critMultiplier(spec, player.getRandom())
                 * ComboTracker.hit(player, target, spec);
         if (Math.abs(multiplier - 1.0D) > 1.0E-6D) {
