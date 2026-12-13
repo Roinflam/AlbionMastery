@@ -531,10 +531,11 @@ Forge 配置只会**补上缺的项**，已经写在文件里的旧值不会被�
 ```toml
 # 补录成武器：「物品id=大类」，大类可填 sword / axe / trident / other / bow / crossbow
 # 只写 id 不写大类时按 other（其它近战）算
-# 物品 id 换成「#标签」就是整个物品标签一起补；同一件物品，写 id 的那条优先于标签，标签之间先写的先中
-extraWeapons = ["examplemod:big_sword=sword", "examplemod:war_scythe", "#c:tools/spear=trident"]
+# 物品 id 换成「#标签」就是整个物品标签一起补；id 里写 * 是通配，没打标签的模组按名字成批补
+# 通配不写命名空间时匹配所有模组；同一件物品，写 id 的那条优先于标签和通配，标签和通配之间先写的先中
+extraWeapons = ["examplemod:big_sword=sword", "examplemod:war_scythe", "#c:tools/spear=trident", "examplemod:*_greatsword=sword"]
 
-# 误收进树的东西写这里，优先级最高，同样可以写「#标签」
+# 误收进树的东西写这里，优先级最高，同样可以写「#标签」和通配
 notWeapons = ["examplemod:decorative_blade"]
 ```
 
