@@ -41,7 +41,7 @@
 
 ### Supported platforms and sources
 
-Version 1.4.1 is released as four builds: Forge 1.20.1, Fabric 1.20.1, NeoForge 1.21.1 and Fabric 1.21.1 (the 1.21.1 builds come from the `1.21.1` branch). All sources are optional and can be combined freely. The table lists the minimum supported version of each mod; "–" means the mod has no build for that platform.
+Version 1.4.3 is released as four builds: Forge 1.20.1, Fabric 1.20.1, NeoForge 1.21.1 and Fabric 1.21.1 (the 1.21.1 builds come from the `1.21.1` branch). All sources are optional and can be combined freely. The table lists the minimum supported version of each mod; "–" means the mod has no build for that platform.
 
 | Source | Forge 1.20.1 | Fabric 1.20.1 | NeoForge 1.21.1 | Fabric 1.21.1 |
 | --- | --- | --- | --- | --- |
@@ -186,7 +186,7 @@ More details for server owners and developers (config, commands, how each source
 
 ### 支持的平台和来源
 
-1.4.1 共有四个版本：Forge 1.20.1、Fabric 1.20.1、NeoForge 1.21.1、Fabric 1.21.1（1.21.1 的两个版本由 `1.21.1` 分支构建）。所有来源均为可选，可任意组合。下表列出各模组支持的最低版本，「–」表示该模组没有对应平台的版本。
+1.4.3 共有四个版本：Forge 1.20.1、Fabric 1.20.1、NeoForge 1.21.1、Fabric 1.21.1（1.21.1 的两个版本由 `1.21.1` 分支构建）。所有来源均为可选，可任意组合。下表列出各模组支持的最低版本，「–」表示该模组没有对应平台的版本。
 
 | 来源 | Forge 1.20.1 | Fabric 1.20.1 | NeoForge 1.21.1 | Fabric 1.21.1 |
 | --- | --- | --- | --- | --- |
