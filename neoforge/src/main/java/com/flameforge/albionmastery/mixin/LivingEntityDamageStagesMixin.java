@@ -21,7 +21,8 @@ public abstract class LivingEntityDamageStagesMixin {
     protected Stack<DamageContainer> damageContainers;
 
     @Inject(method = "actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V",
-            at = @At("HEAD"), expect = 1, allow = 1)
+            at = @At(value = "INVOKE", target = "Ljava/util/Stack;peek()Ljava/lang/Object;", ordinal = 0),
+            expect = 1, allow = 1)
     private void albionmastery$hurtStage(DamageSource source, float amount, CallbackInfo ci) {
         DamageStages.hurt((LivingEntity) (Object) this, source, this.damageContainers);
     }

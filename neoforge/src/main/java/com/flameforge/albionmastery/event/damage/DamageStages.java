@@ -22,10 +22,10 @@ public final class DamageStages {
     private DamageStages() {
     }
 
-    // 注入点在 actuallyHurt 自己的 isInvulnerableTo 判断之前，1.20.1 的事件在判断里面，所以这里先判一次；栈空（别的模组绕过 hurt 直接调）时也不发
+    // 注入点在 isInvulnerableTo 判断之后、算护甲之前，别挪回方法开头：Unbound 会在那个判断处把容器的数写回 amount 参数，之前改的全被盖掉
     // 进来的数是 0（盾全挡）也照发：1.20.1 盾全挡后照样调 actuallyHurt，onLivingHurt 不看数
     public static void hurt(LivingEntity entity, DamageSource source, Stack<DamageContainer> containers) {
-        if (containers.isEmpty() || entity.isInvulnerableTo(source)) {
+        if (containers.isEmpty()) {
             return;
         }
         DamageContainer container = containers.peek();
