@@ -4,11 +4,11 @@ import com.flameforge.albionmastery.config.SpecializationValues;
 import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponKeys;
 import com.flameforge.albionmastery.weapon.source.DamageVerdict;
+import com.flameforge.albionmastery.weapon.source.MeleeDamage;
 import com.flameforge.albionmastery.weapon.source.SourceAdapter;
 import com.flameforge.albionmastery.weapon.source.SourceRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
@@ -78,14 +78,16 @@ public final class DamageAttribution {
 
     // 铁魔法很多法术、新生魔艺的全部伤害、荆棘反伤的直接来源也是玩家本人，靠伤害类型和真正的近战分开
     public static boolean isMeleeSwing(ServerPlayer player, DamageSource source) {
-        return source.getDirectEntity() == player && source.is(DamageTypes.PLAYER_ATTACK);
+        return MeleeDamage.isSwing(player, source);
     }
 
     // 原版横扫和不少模组的溅射、连锁，用的伤害源和亲手打的一下完全一样，只能靠这一 tick 玩家点的是谁来分（见 MeleeSwingTracker）；
     // 不分的话每个被扫到的目标都当一次完整挥砍：倍率再乘一遍、经验再发一份、吸血和命中特效各触发一次
     public static boolean isSplashHit(ServerPlayer player, DamageSource source, LivingEntity target) {
         // 有调用记录的（Point Blank 的子弹、简易刀剑的技能、法术）伤害源和挥砍一样，但不是挥砍，谈不上余伤
-        return isMeleeSwing(player, source) && !MeleeSwingTracker.isDirectTarget(player, target)
+        // 长矛一次戳穿几个目标，每个都是实打实的一击，也不算余伤
+        return isMeleeSwing(player, source) && !MeleeDamage.isModded(source)
+                && !MeleeSwingTracker.isDirectTarget(player, target)
                 && !DamageVerdict.of(source, target, player).claimed();
     }
 

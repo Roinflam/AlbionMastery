@@ -52,7 +52,7 @@ public final class MeleeCombatHandler {
         // 关掉「打玩家给经验」只是不给经验，伤害加成和特化照常生效，和枪械那边一致
         boolean giveXp = !(target instanceof Player) || MasteryConfig.COMMON.xpFromPlayerDamage.get();
 
-        ItemStack stack = MeleeAttackStack.of(player);
+        ItemStack stack = MeleeAttackStack.of(player, source);
         ResolvedWeapon weapon = WeaponResolver.resolve(stack);
         if (weapon == null) {
             return result;
