@@ -4,7 +4,6 @@ import com.flameforge.albionmastery.weapon.ResolvedWeapon;
 import com.flameforge.albionmastery.weapon.WeaponResolver;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -55,14 +54,14 @@ public final class HitContext {
     }
 
     public boolean isMeleeSwing() {
-        return source.getDirectEntity() == attacker && source.is(DamageTypes.PLAYER_ATTACK);
+        return MeleeDamage.isSwing(attacker, source);
     }
 
     // 不一定是主手（见 MeleeAttackStack），按服务端配置的近战拆分口径解析
     @Nullable
     public ResolvedWeapon held() {
         if (!heldResolved) {
-            held = WeaponResolver.resolve(MeleeAttackStack.of(attacker));
+            held = WeaponResolver.resolve(MeleeAttackStack.of(attacker, source));
             heldResolved = true;
         }
         return held;

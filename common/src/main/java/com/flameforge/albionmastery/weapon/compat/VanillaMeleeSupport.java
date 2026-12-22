@@ -43,6 +43,19 @@ public final class VanillaMeleeSupport {
     private static final TagKey<Item> FORGE_KNIVES = tag("forge", "tools/knives");
     private static final TagKey<Item> FARMERS_KNIVES = tag("farmersdelight", "tools/knives");
 
+    // 长矛核心 1.20.1 给矛打了原版剑标签、1.21.1 没打，脚本加的矛两边都不一定有标签，只有基类靠得住
+    private static final ClassValue<Boolean> SPEAR_CORE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+                if (c.getName().equals("net.minecraft.spearcore.item.SpearItem")) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
+
     private VanillaMeleeSupport() {
     }
 
@@ -80,6 +93,9 @@ public final class VanillaMeleeSupport {
         }
         if (stack.getItem() instanceof TridentItem) {
             return TYPE_TRIDENT;
+        }
+        if (SPEAR_CORE.get(stack.getItem().getClass())) {
+            return TYPE_OTHER;
         }
         if (stack.is(FORGE_SWORDS) || stack.is(VANILLA_SWORDS)) {
             return TYPE_SWORD;

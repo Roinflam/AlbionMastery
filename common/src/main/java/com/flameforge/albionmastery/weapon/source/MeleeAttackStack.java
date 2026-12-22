@@ -1,5 +1,6 @@
 package com.flameforge.albionmastery.weapon.source;
 
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -22,5 +23,10 @@ public final class MeleeAttackStack {
     public static ItemStack of(Player player) {
         ItemStack stack = override.apply(player);
         return stack != null ? stack : player.getMainHandItem();
+    }
+
+    // 长矛按住右键冲锋时可能拿在副手
+    public static ItemStack of(Player player, DamageSource source) {
+        return MeleeDamage.isModded(source) && player.isUsingItem() ? player.getUseItem() : of(player);
     }
 }
